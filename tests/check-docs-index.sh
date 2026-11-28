@@ -70,11 +70,13 @@ except subprocess.CalledProcessError as exc:
     fail.append(f"git ls-files failed: {exc}")
     names = []
 
+# Built in two parts so this script does not itself contain the stale name.
+stale = "cka-" + "track-plan"
 for name in names:
     if name.startswith("docs/superpowers/"):
         continue
-    if "cka-track-plan" in name:
-        fail.append(f"tracked file names cka-track-plan: {name}")
+    if stale in name:
+        fail.append(f"tracked file names {stale}: {name}")
         continue
     path = root / name
     if not path.is_file():
@@ -83,8 +85,51 @@ for name in names:
         text = path.read_text(encoding="utf-8")
     except (UnicodeDecodeError, OSError):
         continue
-    if "cka-track-plan" in text:
-        fail.append(f"{name} mentions cka-track-plan")
+    if stale in text:
+        fail.append(f"{name} mentions {stale}")
+
+readme_text = (root / "README.md").read_text(encoding="utf-8")
+head = "\n".join(readme_text.splitlines()[:12])
+if "https://camilool8.github.io/kubestronaut-sim/" not in head:
+    fail.append("README.md first 12 lines lack the website link")
+if "docs/README.md" not in head:
+    fail.append("README.md first 12 lines lack the docs index link")
+
+quick = re.search(r"^## Quickstart\n(.*?)(?=^## |\Z)", readme_text, re.S | re.M)
+quick_body = quick.group(1) if quick else ""
+if quick is None:
+    fail.append("README.md has no Quickstart section")
+
+
+def fenced(lang: str, text: str) -> str:
+    match = re.search(rf"```{lang}\n(.*?)```", text, re.S)
+    return match.group(1) if match else ""
+
+
+def ordered(block: str, needles: list[str], label: str) -> None:
+    if not block:
+        fail.append(f"README.md Quickstart lacks a {label} block")
+        return
+    pos = 0
+    for needle in needles:
+        found = block.find(needle, pos)
+        if found < 0:
+            fail.append(f"README.md Quickstart {label} block lacks {needle!r} in order")
+            return
+        pos = found + len(needle)
+
+
+clone = "git clone https://github.com/Camilool8/kubestronaut-sim.git"
+ordered(
+    fenced("bash", quick_body),
+    [clone, "cd kubestronaut-sim", "./sim doctor"],
+    "bash",
+)
+ordered(
+    fenced("powershell", quick_body),
+    [clone, "cd kubestronaut-sim", ".\\sim.ps1 doctor"],
+    "PowerShell",
+)
 
 if fail:
     for line in fail:
