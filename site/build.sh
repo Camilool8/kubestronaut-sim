@@ -384,6 +384,27 @@ for el in re.findall(r"<[^>]*\bdata-course-link\b[^>]*>", html):
 need(re.search(r"dataset\.courseUrl", html),
      "script must reveal data-course-link elements from dataset.courseUrl")
 
+term = re.search(r'<div class="term-body">(.*?)</div>\s*</div>', html, re.S)
+tb = term.group(1) if term else ""
+need('id="cmd-clone"' in tb and "git clone https://github.com/Camilool8/kubestronaut-sim.git" in tb,
+     "terminal must start with the clone command")
+need('id="cmd-cd"' in tb and "cd kubestronaut-sim" in tb,
+     "terminal must cd into the clone")
+need(tb.find("cmd-clone") < tb.find("cmd-cd") < tb.find("cmd-doctor") < tb.find("cmd-up"),
+     "terminal order is clone, cd, doctor, up")
+need(re.search(r'id="copy-status"[^>]*aria-live="polite"|aria-live="polite"[^>]*id="copy-status"', html),
+     "copy result needs an aria-live region")
+need(re.search(r'class="btn-secondary"[^>]*href="' + re.escape(DOCS_INDEX) + r'"', html),
+     '"Read the docs" must point at the docs index')
+need(re.search(r'<a[^>]*data-course-link[^>]*>New to Kubernetes\? Learn it first', html),
+     "hero needs the hidden learn-first link")
+need(re.search(r"<[^>]*data-course-link[^>]*>No machine for it yet\? The course needs only a browser\.", html),
+     "requirements line needs the hidden course sentence")
+need(re.search(r'class="hero-phone-note"[^>]*>[^<]*The simulator runs on a computer with Docker\.', html),
+     "phone note missing")
+need("copy failed" in html and ".catch(() => {}).then(" not in html,
+     "copy must report failure instead of swallowing it")
+
 for line in fail:
     print(f"build.sh: {line}", file=sys.stderr)
 sys.exit(1 if fail else 0)

@@ -79,6 +79,14 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--text); }
 
 /* ---- skip link ---- */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .skip-link {
   position: absolute;
   width: 1px;
@@ -352,6 +360,15 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   transition: border-color 0.15s ease;
 }
 .btn-secondary:hover { border-color: var(--border-strong); color: var(--text); }
+.hero-learn { margin: 0; padding: 0; font-size: 14px; animation: ksRise 0.6s ease 0.21s both; }
+.hero-learn:has(> [hidden]) { display: none; }
+.hero-learn a,
+.hero-reqs a,
+.exam-card-desc a,
+.exam-soon-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 /* ---- terminal card ---- */
 .term {
@@ -359,7 +376,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   border: 1px solid #232e40;
   border-radius: 10px;
   overflow: hidden;
-  max-width: 520px;
+  max-width: 560px;
   box-shadow: var(--shadow);
   animation: ksRise 0.6s ease 0.24s both;
 }
@@ -424,6 +441,15 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   font-size: 13px;
   color: var(--subtle);
   animation: ksRise 0.6s ease 0.3s both;
+}
+.hero-phone-note {
+  display: none;
+  margin: -12px 0 0;
+  font-size: 13px;
+  color: var(--secondary);
+}
+@media (max-width: 760px) {
+  .hero-phone-note { display: block; }
 }
 .orbit-caption {
   position: absolute;
