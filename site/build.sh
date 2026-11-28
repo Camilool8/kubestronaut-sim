@@ -405,6 +405,16 @@ need(re.search(r'class="hero-phone-note"[^>]*>[^<]*The simulator runs on a compu
 need("copy failed" in html and ".catch(() => {}).then(" not in html,
      "copy must report failure instead of swallowing it")
 
+for i in ("grading", "exam-ckad", "exam-cka", "exam-kcna", "cli"):
+    need(re.search(rf'\bid="{i}"', html), f"missing id #{i}")
+kcna_card = re.search(r'<li[^>]*\bdata-bank="kcna-mock"[^>]*>.*?</li>', html, re.S)
+need(kcna_card and "works on a phone" not in kcna_card.group(0),
+     'remove the unbacked "works on a phone" claim from the KCNA card')
+need(re.search(r'class="verdict-why".*?<a[^>]*data-course-link[^>]*data-course-path="04-workloads/4-4-replicasets-deployments/"[^>]*hidden', html, re.S),
+     "verdict WHY needs a hidden course link to 04-workloads/4-4-replicasets-deployments/")
+need(kcna_card and re.search(r'<a[^>]*data-course-link[^>]*hidden', kcna_card.group(0)),
+     "KCNA card needs a hidden course link")
+
 for line in fail:
     print(f"build.sh: {line}", file=sys.stderr)
 sys.exit(1 if fail else 0)

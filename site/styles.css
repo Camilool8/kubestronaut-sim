@@ -75,7 +75,7 @@ a:hover { color: var(--text); }
 svg[hidden] { display: none; }
 p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-.term :focus-visible, .ks-lb :focus-visible { outline-color: #7ba3f8; }
+.term :focus-visible, .verdict-panel :focus-visible, .ks-lb :focus-visible { outline-color: #7ba3f8; }
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--text); }
 
 /* ---- skip link ---- */
@@ -500,7 +500,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .shot-caption code { font-family: "IBM Plex Mono", monospace; font-size: 13px; color: var(--muted); }
 
 /* ---- verdict panel ---- */
-.section-verdict { border-bottom: 1px solid var(--border); }
+.section-verdict { border-bottom: 1px solid var(--border); scroll-margin-top: 70px; }
 .verdict-inner {
   display: grid;
   grid-template-columns: var(--grid-2);
@@ -545,6 +545,8 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .verdict-hl-good { background: rgba(99, 214, 138, 0.14); color: #8fd6a8; }
 .verdict-why { padding: 14px 18px; font-family: "IBM Plex Sans", sans-serif; font-size: 13.5px; line-height: 1.6; color: #9aa7ba; }
 .verdict-why-label { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: 0.1em; color: #e8c46a; }
+.verdict-why-link { color: #8fb0f0; text-decoration: underline; text-underline-offset: 3px; }
+.verdict-why-link:hover { color: #dfe5ee; }
 
 /* ---- lightbox ---- */
 .ks-lb {
@@ -634,6 +636,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 26px;
+  scroll-margin-top: 70px;
   transition: border-color 0.15s ease;
 }
 .exam-card:hover { border-color: var(--border-strong); }
@@ -686,7 +689,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .cert-chip .cert-mark { width: 16px; height: 16px; }
 
 /* ---- CLI grid ---- */
-.section-cli { border-bottom: 1px solid var(--border); }
+.section-cli { border-bottom: 1px solid var(--border); scroll-margin-top: 70px; }
 .cli-inner { padding: var(--sec-pad-y) var(--pad-x); max-width: 1200px; margin: 0 auto; box-sizing: border-box; }
 .cli-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 24px; flex-wrap: wrap; }
 .cli-title { font-size: 22px; font-weight: 600; color: var(--text); margin: 0; }

@@ -197,7 +197,7 @@
         </div>
       </section>
 
-      <section class="section-verdict">
+      <section id="grading" class="section-verdict">
         <div class="verdict-inner">
           <div data-reveal="1" class="verdict-copy">
             <h2 class="verdict-title">When a check fails, it shows you why.</h2>
@@ -223,7 +223,7 @@ spec:
     <span class="verdict-hl-good">app: inventory</span></pre>
               </div>
             </div>
-            <div class="verdict-why"><span class="verdict-why-label">WHY&nbsp;&nbsp;</span>A Service finds its Pods by label, never by name. While spec.selector matches no Pod, the Service has no endpoints at all.</div>
+            <div class="verdict-why"><span class="verdict-why-label">WHY&nbsp;&nbsp;</span>A Service finds its Pods by label, never by name. While spec.selector matches no Pod, the Service has no endpoints at all. <a class="verdict-why-link" data-course-link data-course-path="04-workloads/4-4-replicasets-deployments/" hidden href="https://camilool8.github.io/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/">Learn how Services find Pods</a></div>
           </div>
         </div>
       </section>
@@ -235,7 +235,7 @@ spec:
             <div class="exams-total">All <b class="qtotal">167</b> questions original, no exam dumps. Banks are CC BY-SA 4.0.</div>
           </div>
           <ul class="exam-grid">
-            <li data-reveal="1" class="exam-card" data-bank="ckad-mock-01">
+            <li id="exam-ckad" data-reveal="1" class="exam-card" data-bank="ckad-mock-01">
               <div class="exam-card-head">
                 <div class="exam-card-id"><svg class="cert-mark" data-cert="CKAD" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.4l8.2 4.4L12 12.2 3.8 7.8z"/><path d="M3.8 12l8.2 4.4L20.2 12"/><path d="M3.8 16.2l8.2 4.4 8.2-4.4"/></svg><span class="exam-card-name">CKAD</span></div>
                 <div class="exam-card-live">LIVE</div>
@@ -247,7 +247,7 @@ spec:
               </div>
               <p class="exam-card-desc">Hands-on, on a two-node Kubernetes 1.37 cluster. Each draw is stratified to the published domain weights and mixed across quick, core and deep tasks, so a sitting is never a wall of long multi-step questions.</p>
             </li>
-            <li data-reveal="1" class="exam-card" data-bank="cka-mock-01">
+            <li id="exam-cka" data-reveal="1" class="exam-card" data-bank="cka-mock-01">
               <div class="exam-card-head">
                 <div class="exam-card-id"><svg class="cert-mark" data-cert="CKA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="11.6" r="3.1" fill="currentColor" stroke="none"/><circle cx="12" cy="3.7" r="2.2"/><circle cx="19.1" cy="17.6" r="2.2"/><circle cx="4.9" cy="17.6" r="2.2"/><path d="M12 8.5V5.9M14.6 13.4l2.6 2.5M9.4 13.4l-2.6 2.5"/></svg><span class="exam-card-name">CKA</span></div>
                 <div class="exam-card-live">LIVE</div>
@@ -259,7 +259,7 @@ spec:
               </div>
               <p class="exam-card-desc">Hands-on, on a five-node Kubernetes 1.37 cluster with root ssh to every node, control plane included. Disruptive tasks (scheduler repair, CNI install, kubeadm upgrade, etcd restore) get their own auxiliary clusters, and Gateway API routes are graded through a real controller.</p>
             </li>
-            <li data-reveal="1" class="exam-card" data-bank="kcna-mock">
+            <li id="exam-kcna" data-reveal="1" class="exam-card" data-bank="kcna-mock">
               <div class="exam-card-head">
                 <div class="exam-card-id"><svg class="cert-mark" data-cert="KCNA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.3"/><circle cx="12" cy="5.7" r="2.15" fill="currentColor" stroke="none"/></svg><span class="exam-card-name">KCNA</span></div>
                 <div class="exam-card-live">LIVE</div>
@@ -269,7 +269,7 @@ spec:
                 <span class="fact fact-draw"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path><path d="M9 7h6M9 11h6M9 15h4"></path></svg>65 of 97 drawn</span>
                 <span class="fact fact-pass"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>75% to pass</span>
               </div>
-              <p class="exam-card-desc">Multiple-choice in the real exam's shape, weighted across the four KCNA domains on every draw. Every answer explained. No cluster involved, so it starts instantly and works on a phone.</p>
+              <p class="exam-card-desc">Multiple-choice in the real exam's shape, weighted across the four KCNA domains on every draw. Every answer explained. No cluster involved, so it starts instantly. <a data-course-link data-course-path="" hidden href="https://camilool8.github.io/kubestronaut-learn/">Learn the ideas in the course</a></p>
             </li>
             <li data-reveal="1" class="exam-soon">
               <div class="exam-soon-eyebrow">COMPLETING THE PATH</div>
@@ -283,7 +283,7 @@ spec:
         </div>
       </section>
 
-      <section class="section-cli">
+      <section id="cli" class="section-cli">
         <div class="cli-inner">
           <div data-reveal="1" class="cli-head">
             <h2 class="cli-title">The whole CLI is nine subcommands</h2>
