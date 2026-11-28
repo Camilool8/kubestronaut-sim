@@ -105,7 +105,8 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   text-decoration: none;
 }
 
-/* ---- header ---- */
+/* project-bar:start */
+[hidden] { display: none !important; }
 .site-header {
   position: sticky;
   top: 0;
@@ -128,6 +129,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   gap: 10px;
   padding: 10px 0;
   color: var(--text);
+  white-space: nowrap;
 }
 .brand-word { font-weight: 600; font-size: 15px; }
 .brand-word-tail { color: var(--accent); }
@@ -135,6 +137,15 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .nav-links { display: var(--nav-links); gap: 4px; align-items: center; }
 .nav-link { color: var(--secondary); padding: 12px 10px; }
 .nav-link:hover { color: var(--text); }
+.nav-link[aria-current="page"],
+.mobile-menu-link[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
 
 /* ---- theme pill (header) ---- */
 .theme-pill {
@@ -173,6 +184,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .gh-link:hover { border-color: var(--border-strong); }
 .gh-label { display: var(--gh-label); }
 .gh-stars {
+  display: var(--gh-label);
   font-family: "IBM Plex Mono", monospace;
   font-size: 12px;
   font-weight: 400;
@@ -241,6 +253,11 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   color: var(--secondary);
 }
 .theme-btn-lg.is-active { background: var(--accent); color: var(--accent-contrast); }
+@media (max-width: 760px) {
+  .site-nav { gap: 8px; }
+  .gh-link { padding: 10px 11px; }
+}
+/* project-bar:end */
 
 /* ---- hero / quickstart ---- */
 .top-anchor { position: relative; }

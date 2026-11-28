@@ -334,6 +334,62 @@ sys.exit(1 if fail else 0)
 PY
 }
 
+check_route() {
+  python3 - "$repo" <<'PY'
+import pathlib, re, sys
+
+repo = pathlib.Path(sys.argv[1])
+html = (repo / "site" / "index.html").read_text()
+css = (repo / "site" / "styles.css").read_text()
+fail = []
+
+COURSE_URL = "https://camilool8.github.io/kubestronaut-learn/"
+DOCS_INDEX = "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md"
+
+
+def need(cond, msg):
+    if not cond:
+        fail.append(msg)
+
+
+bar = re.search(r"<!-- project-bar:start -->(.*?)<!-- project-bar:end -->", html, re.S)
+need(bar, "no project-bar block in index.html")
+need(re.search(r"<!-- project-bar-head:start -->.*?<!-- project-bar-head:end -->", html, re.S),
+     "no project-bar-head block in index.html")
+need(re.search(r"/\* project-bar:start \*/.*?/\* project-bar:end \*/", css, re.S),
+     "no project-bar block in styles.css")
+need(re.search(r'<html[^>]*\bdata-course-url="' + re.escape(COURSE_URL) + r'"', html),
+     f'<html> lacks data-course-url="{COURSE_URL}"')
+b = bar.group(1) if bar else ""
+places = re.findall(r'<a[^>]*\bdata-place="(\w+)"', b)
+need(places[:4] == ["learn", "simulator", "docs", "github"],
+     f"desktop places are {places[:4]}")
+need(sorted(places) == sorted(["learn", "simulator", "docs", "github"] * 2),
+     f"mobile menu must repeat the four places, got {places}")
+for tag in re.findall(r'<a[^>]*\bdata-place="learn"[^>]*>', b):
+    need("data-course-link" in tag and re.search(r"\bhidden\b", tag),
+         "Learn link must carry data-course-link and hidden")
+for tag in re.findall(r'<a[^>]*\bdata-place="simulator"[^>]*>', b):
+    need('aria-current="page"' in tag, "Simulator link must be aria-current=page")
+for tag in re.findall(r'<a[^>]*\bdata-place="docs"[^>]*>', b):
+    need(DOCS_INDEX in tag, "Docs link must point at the docs index")
+for tag in re.findall(r'<a[^>]*\bdata-place="github"[^>]*>', b):
+    need('aria-label="GitHub"' in tag, "GitHub link needs a static aria-label")
+need(not re.search(r'href="#(quickstart|sitting|exams|docs)"', b),
+     "in-page anchors must leave the bar")
+need(re.search(r'<head>.*localStorage\.getItem\("ks-theme"\).*</head>', html, re.S),
+     "theme must be applied by a script in <head>")
+for el in re.findall(r"<[^>]*\bdata-course-link\b[^>]*>", html):
+    need(re.search(r"\bhidden\b", el), f"course link not hidden in source: {el[:80]}")
+need(re.search(r"dataset\.courseUrl", html),
+     "script must reveal data-course-link elements from dataset.courseUrl")
+
+for line in fail:
+    print(f"build.sh: {line}", file=sys.stderr)
+sys.exit(1 if fail else 0)
+PY
+}
+
 if [ "${1:-}" = "--check" ]; then
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
@@ -344,6 +400,7 @@ if [ "${1:-}" = "--check" ]; then
   check_og || status=1
   check_shots || status=1
   check_cert_marks || status=1
+  check_route || status=1
   if ! diff -q "$tmp/favicon.svg" "$here/favicon.svg" >/dev/null 2>&1; then
     echo "build.sh: site/favicon.svg is out of date - run site/build.sh" >&2
     status=1

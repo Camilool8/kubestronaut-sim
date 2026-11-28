@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-course-url="https://camilool8.github.io/kubestronaut-learn/">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,23 +34,32 @@
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="stylesheet" href="styles.css" />
+    <!-- project-bar-head:start -->
+    <script>
+      try {
+        var t = localStorage.getItem("ks-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+        else document.documentElement.removeAttribute("data-theme");
+      } catch (e) {}
+    </script>
+    <!-- project-bar-head:end -->
   </head>
 
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
+    <!-- project-bar:start -->
     <header class="site-header">
       <div class="site-header-inner">
-        <a href="#top" class="brand">
+        <a href="./" class="brand">
           <img src="favicon.svg" alt="" width="24" height="24" />
           <span class="brand-word">kubestronaut<span class="brand-word-tail">-sim</span></span>
         </a>
         <nav class="site-nav" aria-label="Primary">
           <div class="nav-links">
-            <a class="nav-link" href="#quickstart">Quickstart</a>
-            <a class="nav-link" href="#sitting">A sitting</a>
-            <a class="nav-link" href="#exams">Exams</a>
-            <a class="nav-link" href="#docs">Docs</a>
+            <a class="nav-link" data-place="learn" data-course-link data-course-path="" hidden href="https://camilool8.github.io/kubestronaut-learn/">Learn</a>
+            <a class="nav-link" data-place="simulator" href="./" aria-current="page">Simulator</a>
+            <a class="nav-link" data-place="docs" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md">Docs</a>
           </div>
           <span class="theme-pill" role="group" aria-label="Theme">
             <button type="button" class="theme-btn" data-set-theme="system" aria-label="Follow system theme" title="Follow system theme">
@@ -63,10 +72,10 @@
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path></svg>
             </button>
           </span>
-          <a class="gh-link" href="https://github.com/Camilool8/kubestronaut-sim">
+          <a class="gh-link" data-place="github" aria-label="GitHub" href="https://github.com/Camilool8/kubestronaut-sim">
             <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"></path></svg>
             <span class="gh-label">GitHub</span>
-            <span id="gh-stars" class="gh-stars" hidden></span>
+            <span id="gh-stars" class="gh-stars" aria-hidden="true" hidden></span>
           </a>
           <button type="button" id="menu-btn" class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu">
             <span id="menu-icon-open"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></span>
@@ -75,10 +84,10 @@
         </nav>
       </div>
       <div id="mobile-menu" class="mobile-menu" hidden>
-        <a class="mobile-menu-link" href="#quickstart">Quickstart</a>
-        <a class="mobile-menu-link" href="#sitting">A sitting</a>
-        <a class="mobile-menu-link" href="#exams">Exams</a>
-        <a class="mobile-menu-link" href="#docs">Docs</a>
+        <a class="mobile-menu-link" data-place="learn" data-course-link data-course-path="" hidden href="https://camilool8.github.io/kubestronaut-learn/">Learn</a>
+        <a class="mobile-menu-link" data-place="simulator" href="./" aria-current="page">Simulator</a>
+        <a class="mobile-menu-link" data-place="docs" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md">Docs</a>
+        <a class="mobile-menu-link" data-place="github" aria-label="GitHub" href="https://github.com/Camilool8/kubestronaut-sim">GitHub</a>
         <div class="mobile-theme-row">
           <span class="mobile-theme-label">Theme</span>
           <span class="theme-pill-lg" role="group" aria-label="Theme">
@@ -89,6 +98,7 @@
         </div>
       </div>
     </header>
+    <!-- project-bar:end -->
 
     <main id="main">
       <div id="top" class="top-anchor"></div>
@@ -327,6 +337,20 @@ spec:
         const $ = (s, el) => (el || document).querySelector(s);
         const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
 
+        /* ---- course links ---- */
+        const courseLinks = () => {
+          const base = (document.documentElement.dataset.courseUrl || "").trim();
+          if (!base) return;
+          const prefix = base.endsWith("/") ? base : base + "/";
+          $$("[data-course-link]").forEach((el) => {
+            el.hidden = false;
+            if (el.tagName === "A") {
+              el.href = prefix + (el.dataset.coursePath || "").replace(/^\//, "");
+            }
+          });
+        };
+        courseLinks();
+
         /* ---- theme ---- */
         const applyTheme = (t) => {
           if (t === "system") document.documentElement.removeAttribute("data-theme");
@@ -415,6 +439,8 @@ spec:
             $("#gh-stars").textContent =
               "★ " + (s >= 1000 ? (s / 1000).toFixed(1) + "k" : String(s));
             $("#gh-stars").hidden = false;
+            $$('[data-place="github"]').forEach((a) =>
+              a.setAttribute("aria-label", "GitHub, " + s + " stars"));
           })
           .catch(() => {});
 
