@@ -415,6 +415,16 @@ need(re.search(r'class="verdict-why".*?<a[^>]*data-course-link[^>]*data-course-p
 need(kcna_card and re.search(r'<a[^>]*data-course-link[^>]*hidden', kcna_card.group(0)),
      "KCNA card needs a hidden course link")
 
+foot = re.search(r"<footer[^>]*>(.*?)</footer>", html, re.S)
+need(foot, "footer missing")
+labels = re.findall(r'<a class="footer-link"[^>]*>([^<]+)</a>', foot.group(1) if foot else "")
+need(labels == ["Install", "Command reference", "Troubleshooting", "Write a question bank", "Self-host for a group", "API"],
+     f"footer link labels are {labels}")
+need("Clone the repository" not in (foot.group(1) if foot else ""),
+     'footer primary must read "Get it on GitHub"')
+need(re.search(r"\.footer-link\s*\{[^}]*text-decoration:\s*underline", css),
+     "footer links need an underline")
+
 for line in fail:
     print(f"build.sh: {line}", file=sys.stderr)
 sys.exit(1 if fail else 0)

@@ -724,7 +724,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .footer-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .footer-buttons .btn-primary, .footer-buttons .btn-secondary { padding: 13px 26px; }
 .footer-links { display: flex; gap: 10px 24px; font-size: 13.5px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
-.footer-link { color: var(--muted); padding: 6px 0; }
+.footer-link { color: var(--muted); padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; }
 .footer-legal { font-size: 12px; color: var(--subtle); max-width: 82ch; margin-top: 16px; line-height: 1.6; }
 
 @media (max-width: 1020px) {
