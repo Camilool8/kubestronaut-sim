@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   getCatalog,
   startControlSwitch,
@@ -15,6 +15,7 @@ import { useDesktopGate } from "../components/DesktopRequired";
 import { pathStatus } from "../lib/attemptHistory";
 import { useHostedDeployment } from "../lib/deployment";
 import { formatDuration } from "../lib/format";
+import { COURSE_URL, projectLinks } from "../lib/project";
 import { navigate } from "../lib/useHashRoute";
 import { useAsync } from "../lib/useAsync";
 import { strings } from "../strings";
@@ -380,6 +381,21 @@ export function Exams({
                   >
                     {strings.info.authorName}
                   </a>
+                </p>
+                <p>
+                  {projectLinks(COURSE_URL).map((link, index) => (
+                    <Fragment key={link.id}>
+                      {index > 0 ? " · " : null}
+                      <a
+                        className="page-footer-link"
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {link.label}
+                      </a>
+                    </Fragment>
+                  ))}
                 </p>
                 <p>{strings.info.footerLine}</p>
               </div>
