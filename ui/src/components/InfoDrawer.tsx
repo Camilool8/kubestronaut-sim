@@ -1,5 +1,6 @@
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { APP_VERSION, COURSE_URL, projectLinks } from "../lib/project";
 import { useFocusTrap } from "../lib/useFocusTrap";
 import { strings } from "../strings";
 
@@ -64,6 +65,20 @@ export function InfoDrawer({ onClose }: InfoDrawerProps) {
         <section>
           <h3>{s.disclaimerTitle}</h3>
           <p>{s.disclaimerBody}</p>
+        </section>
+
+        <section>
+          <h3>{s.projectTitle}</h3>
+          <ul className="project-links">
+            {projectLinks(COURSE_URL).map((link) => (
+              <li key={link.id}>
+                <a href={link.href} target="_blank" rel="noopener noreferrer">
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p>{`${s.versionLabel} ${APP_VERSION}`}</p>
         </section>
 
         <section>

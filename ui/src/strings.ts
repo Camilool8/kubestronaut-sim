@@ -409,6 +409,8 @@ export const strings = {
     disclaimerTitle: "Independent project",
     disclaimerBody:
       "Kubestronaut Sim is an independent open-source study tool. It is not affiliated with, endorsed by, or associated with the Cloud Native Computing Foundation, The Linux Foundation, or PSI. Kubernetes and the certification names (CKA, CKAD, CKS, KCNA, KCSA) are trademarks of The Linux Foundation.",
+    projectTitle: "Project",
+    versionLabel: "Version",
     licensesTitle: "Licenses and credits",
     authorName: "Camilo Joga",
     authorUrl: "https://cjoga.cloud",

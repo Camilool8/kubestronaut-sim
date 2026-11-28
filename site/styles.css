@@ -75,10 +75,18 @@ a:hover { color: var(--text); }
 svg[hidden] { display: none; }
 p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-.term :focus-visible, .ks-lb :focus-visible { outline-color: #7ba3f8; }
+.term :focus-visible, .verdict-panel :focus-visible, .ks-lb :focus-visible { outline-color: #7ba3f8; }
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--text); }
 
 /* ---- skip link ---- */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .skip-link {
   position: absolute;
   width: 1px;
@@ -105,7 +113,8 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   text-decoration: none;
 }
 
-/* ---- header ---- */
+/* project-bar:start */
+[hidden] { display: none !important; }
 .site-header {
   position: sticky;
   top: 0;
@@ -128,6 +137,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   gap: 10px;
   padding: 10px 0;
   color: var(--text);
+  white-space: nowrap;
 }
 .brand-word { font-weight: 600; font-size: 15px; }
 .brand-word-tail { color: var(--accent); }
@@ -135,6 +145,15 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .nav-links { display: var(--nav-links); gap: 4px; align-items: center; }
 .nav-link { color: var(--secondary); padding: 12px 10px; }
 .nav-link:hover { color: var(--text); }
+.nav-link[aria-current="page"],
+.mobile-menu-link[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
 
 /* ---- theme pill (header) ---- */
 .theme-pill {
@@ -173,6 +192,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .gh-link:hover { border-color: var(--border-strong); }
 .gh-label { display: var(--gh-label); }
 .gh-stars {
+  display: var(--gh-label);
   font-family: "IBM Plex Mono", monospace;
   font-size: 12px;
   font-weight: 400;
@@ -241,6 +261,11 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   color: var(--secondary);
 }
 .theme-btn-lg.is-active { background: var(--accent); color: var(--accent-contrast); }
+@media (max-width: 760px) {
+  .site-nav { gap: 8px; }
+  .gh-link { padding: 10px 11px; }
+}
+/* project-bar:end */
 
 /* ---- hero / quickstart ---- */
 .top-anchor { position: relative; }
@@ -335,6 +360,15 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   transition: border-color 0.15s ease;
 }
 .btn-secondary:hover { border-color: var(--border-strong); color: var(--text); }
+.hero-learn { margin: 0; padding: 0; font-size: 14px; animation: ksRise 0.6s ease 0.21s both; }
+.hero-learn:has(> [hidden]) { display: none; }
+.hero-learn a,
+.hero-reqs a,
+.exam-card-desc a,
+.exam-soon-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 /* ---- terminal card ---- */
 .term {
@@ -342,7 +376,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   border: 1px solid #232e40;
   border-radius: 10px;
   overflow: hidden;
-  max-width: 520px;
+  max-width: 560px;
   box-shadow: var(--shadow);
   animation: ksRise 0.6s ease 0.24s both;
 }
@@ -408,6 +442,15 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   color: var(--subtle);
   animation: ksRise 0.6s ease 0.3s both;
 }
+.hero-phone-note {
+  display: none;
+  margin: -12px 0 0;
+  font-size: 13px;
+  color: var(--secondary);
+}
+@media (max-width: 760px) {
+  .hero-phone-note { display: block; }
+}
 .orbit-caption {
   position: absolute;
   right: 44px;
@@ -457,7 +500,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .shot-caption code { font-family: "IBM Plex Mono", monospace; font-size: 13px; color: var(--muted); }
 
 /* ---- verdict panel ---- */
-.section-verdict { border-bottom: 1px solid var(--border); }
+.section-verdict { border-bottom: 1px solid var(--border); scroll-margin-top: 70px; }
 .verdict-inner {
   display: grid;
   grid-template-columns: var(--grid-2);
@@ -502,6 +545,8 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .verdict-hl-good { background: rgba(99, 214, 138, 0.14); color: #8fd6a8; }
 .verdict-why { padding: 14px 18px; font-family: "IBM Plex Sans", sans-serif; font-size: 13.5px; line-height: 1.6; color: #9aa7ba; }
 .verdict-why-label { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: 0.1em; color: #e8c46a; }
+.verdict-why-link { color: #8fb0f0; text-decoration: underline; text-underline-offset: 3px; }
+.verdict-why-link:hover { color: #dfe5ee; }
 
 /* ---- lightbox ---- */
 .ks-lb {
@@ -591,6 +636,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 26px;
+  scroll-margin-top: 70px;
   transition: border-color 0.15s ease;
 }
 .exam-card:hover { border-color: var(--border-strong); }
@@ -643,7 +689,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .cert-chip .cert-mark { width: 16px; height: 16px; }
 
 /* ---- CLI grid ---- */
-.section-cli { border-bottom: 1px solid var(--border); }
+.section-cli { border-bottom: 1px solid var(--border); scroll-margin-top: 70px; }
 .cli-inner { padding: var(--sec-pad-y) var(--pad-x); max-width: 1200px; margin: 0 auto; box-sizing: border-box; }
 .cli-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 24px; flex-wrap: wrap; }
 .cli-title { font-size: 22px; font-weight: 600; color: var(--text); margin: 0; }
@@ -678,7 +724,7 @@ p, .shot-caption, .exam-card-desc { text-wrap: pretty; }
 .footer-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .footer-buttons .btn-primary, .footer-buttons .btn-secondary { padding: 13px 26px; }
 .footer-links { display: flex; gap: 10px 24px; font-size: 13.5px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
-.footer-link { color: var(--muted); padding: 6px 0; }
+.footer-link { color: var(--muted); padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; }
 .footer-legal { font-size: 12px; color: var(--subtle); max-width: 82ch; margin-top: 16px; line-height: 1.6; }
 
 @media (max-width: 1020px) {

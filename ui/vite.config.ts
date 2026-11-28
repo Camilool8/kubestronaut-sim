@@ -1,6 +1,17 @@
 import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
+const fs = (await import("node:" + "fs")) as {
+  readFileSync: (path: URL, encoding: "utf8") => string;
+};
+
+const chartUrl = new URL("../deploy/helm/kubestronaut-sim/Chart.yaml", import.meta.url);
+const chart = fs.readFileSync(chartUrl, "utf8");
+const appVersion = chart.match(/^appVersion:\s*"?([^"\s]+)"?/m)?.[1];
+if (!appVersion) {
+  throw new Error(`appVersion missing from ${chartUrl}`);
+}
+
 function novncHardwareCursor(): Plugin {
   return {
     name: "novnc-hardware-cursor",
@@ -39,6 +50,10 @@ export default defineConfig({
         ws: true,
       },
     },
+  },
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+    __COURSE_URL__: JSON.stringify("https://camilool8.github.io/kubestronaut-learn/"),
   },
   test: {
     environment: "jsdom",

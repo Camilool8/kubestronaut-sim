@@ -39,6 +39,8 @@ jobs:
         run: bash tests/bank-mcq.sh
       - name: Published figures match the banks that own them
         run: bash tests/check-figures.sh
+      - name: Docs links resolve
+        run: bash tests/check-docs-index.sh
       - name: Preload exclusions
         run: sh tests/check-preload.sh
       - name: Kubernetes pins agree

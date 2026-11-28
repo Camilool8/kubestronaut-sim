@@ -334,6 +334,103 @@ sys.exit(1 if fail else 0)
 PY
 }
 
+check_route() {
+  python3 - "$repo" <<'PY'
+import pathlib, re, sys
+
+repo = pathlib.Path(sys.argv[1])
+html = (repo / "site" / "index.html").read_text()
+css = (repo / "site" / "styles.css").read_text()
+fail = []
+
+COURSE_URL = "https://camilool8.github.io/kubestronaut-learn/"
+DOCS_INDEX = "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md"
+
+
+def need(cond, msg):
+    if not cond:
+        fail.append(msg)
+
+
+bar = re.search(r"<!-- project-bar:start -->(.*?)<!-- project-bar:end -->", html, re.S)
+need(bar, "no project-bar block in index.html")
+need(re.search(r"<!-- project-bar-head:start -->.*?<!-- project-bar-head:end -->", html, re.S),
+     "no project-bar-head block in index.html")
+need(re.search(r"/\* project-bar:start \*/.*?/\* project-bar:end \*/", css, re.S),
+     "no project-bar block in styles.css")
+need(re.search(r'<html[^>]*\bdata-course-url="' + re.escape(COURSE_URL) + r'"', html),
+     f'<html> lacks data-course-url="{COURSE_URL}"')
+b = bar.group(1) if bar else ""
+places = re.findall(r'<a[^>]*\bdata-place="(\w+)"', b)
+need(places[:4] == ["learn", "simulator", "docs", "github"],
+     f"desktop places are {places[:4]}")
+need(sorted(places) == sorted(["learn", "simulator", "docs", "github"] * 2),
+     f"mobile menu must repeat the four places, got {places}")
+for tag in re.findall(r'<a[^>]*\bdata-place="learn"[^>]*>', b):
+    need("data-course-link" in tag and re.search(r"\bhidden\b", tag),
+         "Learn link must carry data-course-link and hidden")
+for tag in re.findall(r'<a[^>]*\bdata-place="simulator"[^>]*>', b):
+    need('aria-current="page"' in tag, "Simulator link must be aria-current=page")
+for tag in re.findall(r'<a[^>]*\bdata-place="docs"[^>]*>', b):
+    need(DOCS_INDEX in tag, "Docs link must point at the docs index")
+for tag in re.findall(r'<a[^>]*\bdata-place="github"[^>]*>', b):
+    need('aria-label="GitHub"' in tag, "GitHub link needs a static aria-label")
+need(not re.search(r'href="#(quickstart|sitting|exams|docs)"', b),
+     "in-page anchors must leave the bar")
+need(re.search(r'<head>.*localStorage\.getItem\("ks-theme"\).*</head>', html, re.S),
+     "theme must be applied by a script in <head>")
+for el in re.findall(r"<[^>]*\bdata-course-link\b[^>]*>", html):
+    need(re.search(r"\bhidden\b", el), f"course link not hidden in source: {el[:80]}")
+need(re.search(r"dataset\.courseUrl", html),
+     "script must reveal data-course-link elements from dataset.courseUrl")
+
+term = re.search(r'<div class="term-body">(.*?)</div>\s*</div>', html, re.S)
+tb = term.group(1) if term else ""
+need('id="cmd-clone"' in tb and "git clone https://github.com/Camilool8/kubestronaut-sim.git" in tb,
+     "terminal must start with the clone command")
+need('id="cmd-cd"' in tb and "cd kubestronaut-sim" in tb,
+     "terminal must cd into the clone")
+need(tb.find("cmd-clone") < tb.find("cmd-cd") < tb.find("cmd-doctor") < tb.find("cmd-up"),
+     "terminal order is clone, cd, doctor, up")
+need(re.search(r'id="copy-status"[^>]*aria-live="polite"|aria-live="polite"[^>]*id="copy-status"', html),
+     "copy result needs an aria-live region")
+need(re.search(r'class="btn-secondary"[^>]*href="' + re.escape(DOCS_INDEX) + r'"', html),
+     '"Read the docs" must point at the docs index')
+need(re.search(r'<a[^>]*data-course-link[^>]*>New to Kubernetes\? Learn it first', html),
+     "hero needs the hidden learn-first link")
+need(re.search(r"<[^>]*data-course-link[^>]*>No machine for it yet\? The course needs only a browser\.", html),
+     "requirements line needs the hidden course sentence")
+need(re.search(r'class="hero-phone-note"[^>]*>[^<]*The simulator runs on a computer with Docker\.', html),
+     "phone note missing")
+need("copy failed" in html and ".catch(() => {}).then(" not in html,
+     "copy must report failure instead of swallowing it")
+
+for i in ("grading", "exam-ckad", "exam-cka", "exam-kcna", "cli"):
+    need(re.search(rf'\bid="{i}"', html), f"missing id #{i}")
+kcna_card = re.search(r'<li[^>]*\bdata-bank="kcna-mock"[^>]*>.*?</li>', html, re.S)
+need(kcna_card and "works on a phone" not in kcna_card.group(0),
+     'remove the unbacked "works on a phone" claim from the KCNA card')
+need(re.search(r'class="verdict-why".*?<a[^>]*data-course-link[^>]*data-course-path="04-workloads/4-4-replicasets-deployments/"[^>]*hidden', html, re.S),
+     "verdict WHY needs a hidden course link to 04-workloads/4-4-replicasets-deployments/")
+need(kcna_card and re.search(r'<a[^>]*data-course-link[^>]*hidden', kcna_card.group(0)),
+     "KCNA card needs a hidden course link")
+
+foot = re.search(r"<footer[^>]*>(.*?)</footer>", html, re.S)
+need(foot, "footer missing")
+labels = re.findall(r'<a class="footer-link"[^>]*>([^<]+)</a>', foot.group(1) if foot else "")
+need(labels == ["Install", "Command reference", "Troubleshooting", "Write a question bank", "Self-host for a group", "API"],
+     f"footer link labels are {labels}")
+need("Clone the repository" not in (foot.group(1) if foot else ""),
+     'footer primary must read "Get it on GitHub"')
+need(re.search(r"\.footer-link\s*\{[^}]*text-decoration:\s*underline", css),
+     "footer links need an underline")
+
+for line in fail:
+    print(f"build.sh: {line}", file=sys.stderr)
+sys.exit(1 if fail else 0)
+PY
+}
+
 if [ "${1:-}" = "--check" ]; then
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
@@ -344,6 +441,7 @@ if [ "${1:-}" = "--check" ]; then
   check_og || status=1
   check_shots || status=1
   check_cert_marks || status=1
+  check_route || status=1
   if ! diff -q "$tmp/favicon.svg" "$here/favicon.svg" >/dev/null 2>&1; then
     echo "build.sh: site/favicon.svg is out of date - run site/build.sh" >&2
     status=1

@@ -1,5 +1,7 @@
 # kubestronaut-sim
 
+**[Website](https://camilool8.github.io/kubestronaut-sim/) · [Docs](docs/README.md) · [Course](https://camilool8.github.io/kubestronaut-learn/)**
+
 <img src="site/og.png" width="1200"
      alt="kubestronaut-sim. An exam simulator you run yourself. A timed rehearsal for the Kubernetes certifications, run locally." />
 
@@ -25,6 +27,8 @@ free RAM — the CKA bank's larger cluster wants ~12GB (see
 [docs/install.md](docs/install.md).
 
 ```bash
+git clone https://github.com/Camilool8/kubestronaut-sim.git
+cd kubestronaut-sim
 ./sim doctor    # preflight: RAM, disk, cgroups, tools
 ./sim up        # up in seconds
 ```
@@ -32,6 +36,8 @@ free RAM — the CKA bank's larger cluster wants ~12GB (see
 On Windows the launcher is PowerShell, and needs no `python3`:
 
 ```powershell
+git clone https://github.com/Camilool8/kubestronaut-sim.git
+cd kubestronaut-sim
 .\sim.ps1 doctor
 .\sim.ps1 up
 ```
@@ -199,6 +205,7 @@ training.
 
 | Document | Covers |
 |---|---|
+| [docs/README.md](docs/README.md) | Index of every guide, by task |
 | [docs/install.md](docs/install.md) | Per-OS prerequisites and setup |
 | [docs/cli.md](docs/cli.md) | `./sim` subcommands, environment variables, host ports |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Symptoms and fixes |

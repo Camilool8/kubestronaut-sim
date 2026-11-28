@@ -323,8 +323,7 @@ weights by tier within a domain so long as the domain totals land.
 core outweigh quick, the way the real CKA's task weights are non-uniform
 — because a flat split is arithmetically impossible for its five domains
 at its question counts, and the pooled-bank gates check domain totals
-and pool depth, not per-question uniformity
-([the bank's design rationale](cka-track-plan.md#question-pool--26-questions)).
+and pool depth, not per-question uniformity.
 
 What that does *not* give you is a drawn attempt whose raw points divide
 in the curriculum's ratios, and it cannot: a domain that contributes 4 of

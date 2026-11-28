@@ -200,6 +200,26 @@ cd kubestronaut-sim
 
 Then open <http://localhost:8080>.
 
+## Updating
+
+From the clone, pull the new release and start the stack again:
+
+```bash
+git pull
+./sim up
+```
+
+On Windows:
+
+```powershell
+git pull
+.\sim.ps1 up
+```
+
+`./sim down` then `./sim up` keeps attempt history and an in-progress
+attempt, as [Session behaviour](../README.md#session-behaviour) describes.
+`./sim purge` reclaims disk without touching that history.
+
 ## When something goes wrong
 
 [TROUBLESHOOTING.md](TROUBLESHOOTING.md#before-a-boot) is indexed by
