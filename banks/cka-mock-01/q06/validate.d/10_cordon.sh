@@ -4,8 +4,9 @@
 # expected: cordon.json json
 set -uo pipefail
 . /banks/_lib/checks.sh
+. /banks/_lib/node-names.sh
 
-NODE=sim-worker4
+NODE=$(resolve_sim_node sim-worker4) || NODE=sim-worker4
 
 # The whole node list, not just this one: the pane has to be able to answer
 # "which node did I close" as well as "is it closed", because the commonest way

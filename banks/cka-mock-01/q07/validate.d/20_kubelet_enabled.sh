@@ -10,9 +10,10 @@
 #           Neither is a shape written into an API object.
 set -uo pipefail
 . /banks/_lib/checks.sh
+. /banks/_lib/node-names.sh
 
 NS=q07-probe
-NODE=sim-worker3
+NODE=$(resolve_sim_node sim-worker3) || NODE=sim-worker3
 DEP=node-probe
 UNIT=kubelet.service
 WANTS=/host-units/multi-user.target.wants

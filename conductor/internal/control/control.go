@@ -48,6 +48,7 @@ type Controller struct {
 	Catalog      *catalog.Catalog
 	BankFile     string
 	RestartExtra []string
+	BootstrapCmd []string
 
 	Registry string
 }
@@ -61,6 +62,13 @@ var (
 		"rm -rf /var/lib/registry/docker/registry/v2/repositories/* 2>/dev/null || true"}
 	bootstrapCmd = []string{"bash", "-c", ". /banks/_lib/aux-cluster.sh && aux_delete_all || true; kind delete cluster --name sim || true; /opt/sim/bootstrap.sh"}
 )
+
+func (c *Controller) bootstrapCommand() []string {
+	if len(c.BootstrapCmd) > 0 {
+		return c.BootstrapCmd
+	}
+	return bootstrapCmd
+}
 
 func (c *Controller) wipeCandidateState(ctx context.Context, jobID string) error {
 	for _, inst := range c.Instances {
@@ -140,7 +148,7 @@ func (c *Controller) runReset(jobID string, mcq bool) {
 		}
 
 		c.Store.StartPhase(jobID, "recreate-cluster")
-		if err := c.execChecked(ctx, jobID, "recreate-cluster", "k8s-env", bootstrapCmd); err != nil {
+		if err := c.execChecked(ctx, jobID, "recreate-cluster", "k8s-env", c.bootstrapCommand()); err != nil {
 			c.Store.Fail(jobID, err.Error())
 			return
 		}
@@ -258,7 +266,7 @@ func (c *Controller) runSwitch(jobID, bank string, mcq, provision bool) {
 
 	if !mcq {
 		c.Store.StartPhase(jobID, "recreate-cluster")
-		if err := c.execChecked(ctx, jobID, "recreate-cluster", "k8s-env", bootstrapCmd); err != nil {
+		if err := c.execChecked(ctx, jobID, "recreate-cluster", "k8s-env", c.bootstrapCommand()); err != nil {
 			c.Store.Fail(jobID, err.Error())
 			return
 		}

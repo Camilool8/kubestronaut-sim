@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# shellcheck source=../../_lib/node-names.sh
+. "$(cd "$(dirname "$0")/../../_lib" && pwd)/node-names.sh"
+
 NS=norma
-NODE=sim-worker
+NODE=$(resolve_sim_node sim-worker) || NODE=sim-worker
 HOSTDIR=/mnt/q24-audit
 FILE=audit.log
 SEAL=q24-8b31fd

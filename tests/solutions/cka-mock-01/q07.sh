@@ -2,7 +2,8 @@
 set -euo pipefail
 
 NS=q07-probe
-NODE=sim-worker3
+. /banks/_lib/node-names.sh
+NODE=$(resolve_sim_node sim-worker3) || NODE=sim-worker3
 HOST=cka-worker3
 DEP=node-probe
 

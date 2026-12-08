@@ -5,6 +5,7 @@ Guides for kubestronaut-sim, grouped by the task you are doing.
 ## Get started
 
 - [Install](install.md): per-OS setup, including the clone.
+- [Using `kiac` on Apple Silicon](kiac.md): running without Docker using `kiac` and `apple/container`, plus technical architecture notes.
 - [Taking an exam](../README.md#taking-an-exam): sit one, then read the verdicts.
 - [Updating](install.md#updating): pull a release and restart without losing an attempt.
 

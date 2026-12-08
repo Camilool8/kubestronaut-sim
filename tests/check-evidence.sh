@@ -39,7 +39,7 @@ run_check() {
   # from the script's own path. Hard-coding one bank made every other bank's
   # checks read a directory belonging to ckad-mock-01.
   bank=$(printf '%s' "$script" | awk -F/ '$1 == "banks" {print $2}')
-  sed "s#^\. /banks/_lib/checks\.sh#. $root/banks/_lib/checks.sh#; s#\"/banks/#\"$root/banks/#g" "$script" > "$tmp/chk.sh"
+  sed "s#^\. /banks/_lib/#. $root/banks/_lib/#; s#\"/banks/#\"$root/banks/#g" "$script" > "$tmp/chk.sh"
   PATH="$fixture:$PATH" BANK="${bank:-ckad-mock-01}" SIM_CHECK_PATH="$script" bash "$tmp/chk.sh" 2>&1
 }
 

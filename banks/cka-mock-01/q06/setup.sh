@@ -2,7 +2,9 @@
 set -euo pipefail
 
 NS=aquila
-NODE=sim-worker4
+# shellcheck source=../../_lib/node-names.sh
+. /banks/_lib/node-names.sh
+NODE=$(resolve_sim_node sim-worker4) || NODE=sim-worker4
 DEP=telemetry-collector
 TAINT=q06-dedicated=telemetry:NoSchedule
 REPLICAS=2

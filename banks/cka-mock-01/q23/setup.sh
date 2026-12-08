@@ -2,7 +2,9 @@
 set -euo pipefail
 
 NS=mensa
-NODE=sim-worker
+# shellcheck source=../../_lib/node-names.sh
+. /banks/_lib/node-names.sh
+NODE=$(resolve_sim_node sim-worker) || NODE=sim-worker
 HOSTDIR=/mnt/q23-data
 FILE=report.txt
 TOKEN=q23-9f3c1a

@@ -15,6 +15,7 @@ import (
 	"kubestronaut-sim/conductor/internal/control"
 	"kubestronaut-sim/conductor/internal/docker"
 	"kubestronaut-sim/conductor/internal/job"
+	"kubestronaut-sim/conductor/internal/kiac"
 	"kubestronaut-sim/conductor/internal/sshexec"
 )
 
@@ -50,6 +51,7 @@ func main() {
 		Catalog:        cat,
 		BankFile:       envOr("BANK_FILE", "/shared/bank"),
 		RestartExtra:   strings.Split(envOr("RESTART_EXTRA", "docs-proxy,facilitator"), ","),
+		BootstrapCmd:   bootstrapCmdForEngine(engineName),
 	}
 
 	ln, err := listen(listenAddr)
@@ -88,17 +90,31 @@ func listen(addr string) (net.Listener, error) {
 	return ln, nil
 }
 
+func bootstrapCmdForEngine(engineName string) []string {
+	if engineName == "kiac" {
+		return []string{"__kiac_bootstrap__"}
+	}
+	return nil
+}
+
 func newEngine() (control.Engine, string) {
 	switch name := strings.ToLower(envOr("ENGINE", "docker")); name {
 	case "docker":
 		return docker.New(envOr("DOCKER_SOCKET", "/var/run/docker.sock")), name
+	case "kiac":
+		return kiac.New(
+			os.Getenv("BRIDGE_URL"),
+			envOr("BRIDGE_URL_FILE", "/shared/bridge-url"),
+			os.Getenv("BRIDGE_TOKEN"),
+			envOr("BRIDGE_TOKEN_FILE", "/shared/bridge-token"),
+		), name
 	case "ssh":
 		return sshexec.New(
 			envOr("SSH_KEY", "/shared/ssh/id_ed25519"),
 			envOr("SSH_USER", "root"),
 		), name
 	default:
-		log.Fatalf("conductor: unknown ENGINE %q (want docker or ssh)", name)
+		log.Fatalf("conductor: unknown ENGINE %q (want docker, kiac, or ssh)", name)
 		return nil, ""
 	}
 }

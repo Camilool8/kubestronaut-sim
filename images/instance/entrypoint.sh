@@ -42,15 +42,15 @@ chmod 600 /home/candidate/.ssh/id_ed25519
     printf '  IdentityFile ~/.ssh/id_ed25519\n'
     printf '  StrictHostKeyChecking accept-new\n\n'
   done <<'EOF'
-sim-control-plane 2200
-cka-worker1 2201 sim-worker
-cka-worker2 2202 sim-worker2
-cka-worker3 2203 sim-worker3
-cka-worker4 2204 sim-worker4
-cka-aux-sched 2211 aux-sched-control-plane
-cka-aux-cni 2212 aux-cni-control-plane
-cka-aux-upgrade 2213 aux-upgrade-control-plane
-cka-aux-etcd 2214 aux-etcd-control-plane
+sim-control-plane 2200 kiac-sim-control-plane
+cka-worker1 2201 sim-worker kiac-sim-worker-1
+cka-worker2 2202 sim-worker2 kiac-sim-worker-2
+cka-worker3 2203 sim-worker3 kiac-sim-worker-3
+cka-worker4 2204 sim-worker4 kiac-sim-worker-4
+cka-aux-sched 2211 aux-sched-control-plane kiac-aux-sched-control-plane
+cka-aux-cni 2212 aux-cni-control-plane kiac-aux-cni-control-plane
+cka-aux-upgrade 2213 aux-upgrade-control-plane kiac-aux-upgrade-control-plane
+cka-aux-etcd 2214 aux-etcd-control-plane kiac-aux-etcd-control-plane
 EOF
 } > /home/candidate/.ssh/config
 chmod 600 /home/candidate/.ssh/config

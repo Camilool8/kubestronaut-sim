@@ -2,7 +2,8 @@
 set -euo pipefail
 
 NS=octans
-NODE=sim-worker2
+. /banks/_lib/node-names.sh
+NODE=$(resolve_sim_node sim-worker2) || NODE=sim-worker2
 
 # --overwrite on both, so a re-run of this script is a no-op rather than an
 # "already has a taint with that key" failure.

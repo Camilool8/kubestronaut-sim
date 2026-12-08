@@ -8,9 +8,10 @@
 #           measurement, not a document the candidate authored.
 set -uo pipefail
 . /banks/_lib/checks.sh
+. /banks/_lib/node-names.sh
 
 NS=octans
-NODE=sim-worker2
+NODE=$(resolve_sim_node sim-worker2) || NODE=sim-worker2
 DEP=batch-runner
 OTHER=web-frontend
 

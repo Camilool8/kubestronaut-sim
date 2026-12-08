@@ -10,9 +10,10 @@
 #           and Pods seen.
 set -uo pipefail
 . /banks/_lib/checks.sh
+. /banks/_lib/node-names.sh
 
 NS=aquila
-NODE=sim-worker4
+NODE=$(resolve_sim_node sim-worker4) || NODE=sim-worker4
 DEP=telemetry-collector
 SEEDED_REPLICAS=2
 

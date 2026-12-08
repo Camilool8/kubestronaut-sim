@@ -11,7 +11,8 @@ set -euo pipefail
 
 TARGET=v1.37.1
 KC=/home/candidate/.kube/aux-upgrade
-NODE=aux-upgrade-control-plane
+. /banks/_lib/node-names.sh
+NODE=$(resolve_sim_node aux-upgrade-control-plane "$KC") || NODE=aux-upgrade-control-plane
 
 # StrictHostKeyChecking/UserKnownHostsFile: an aux cluster can be deleted and
 # recreated on the same alias and port between attempts, and a stale host key

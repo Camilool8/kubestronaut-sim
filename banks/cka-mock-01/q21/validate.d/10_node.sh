@@ -4,8 +4,9 @@
 # expected: nodes.json json
 set -uo pipefail
 . /banks/_lib/checks.sh
+. /banks/_lib/node-names.sh
 
-NODE=sim-worker2
+NODE=$(resolve_sim_node sim-worker2) || NODE=sim-worker2
 
 # One projection for the whole cluster: the pane has to answer "which node
 # carries what" rather than "does this one node carry it", because the two ways
