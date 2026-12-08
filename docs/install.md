@@ -110,7 +110,13 @@ cd kubestronaut-sim && ./sim doctor && ./sim up
 
 ## macOS
 
-Docker Desktop, and `python3` for the launcher.
+Either **Docker Desktop** (Intel or Apple Silicon) or **`kiac` + `apple/container`** (Apple Silicon, no Docker required — see [docs/kiac.md](kiac.md)). Both require `python3` for the launcher.
+
+### Option A: `kiac` + `apple/container` (Apple Silicon, no Docker)
+
+Install `kiac`, `apple/container`, and `kubectl`, ensure ~12 GB+ free RAM (~16 GB+ for CKA), then run `./sim doctor && ./sim up`. `./sim` detects `kiac` automatically when Docker is absent (or force it with `SIM_RUNTIME=kiac`). Full details and architecture notes are in [docs/kiac.md](kiac.md).
+
+### Option B: Docker Desktop
 
 ### 1. Docker Desktop
 

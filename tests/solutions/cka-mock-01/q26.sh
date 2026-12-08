@@ -12,6 +12,7 @@ SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=no
      -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR cka-aux-etcd)
 
 AUX="$HOME/.kube/aux-etcd"
+. /banks/_lib/node-names.sh
 NS=q26-fleet
 CM=fleet-registry
 SERIAL=7f3c9a21d4e8
@@ -19,7 +20,7 @@ SNAP=/opt/backup/etcd-before-restore.db
 # The node aux_up builds for this question, and with it the name the kubelet
 # gives the etcd static Pod's mirror: <component>-<node>. Used as an address,
 # never asserted on.
-NODE=aux-etcd-control-plane
+NODE=$(resolve_sim_node aux-etcd-control-plane "$AUX") || NODE=aux-etcd-control-plane
 
 kaux() { kubectl --kubeconfig "$AUX" --request-timeout=10s "$@"; }
 

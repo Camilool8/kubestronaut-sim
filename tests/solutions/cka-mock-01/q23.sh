@@ -2,6 +2,8 @@
 set -euo pipefail
 
 NS=mensa
+. /banks/_lib/node-names.sh
+NODE=$(resolve_sim_node sim-worker) || NODE=sim-worker
 SC=q23-local
 PV=q23-report-pv
 PVC=report-data
@@ -35,7 +37,7 @@ spec:
         - matchExpressions:
             - key: kubernetes.io/hostname
               operator: In
-              values: [sim-worker]
+              values: [${NODE}]
 EOF
 
 kubectl -n "$NS" apply -f - <<EOF

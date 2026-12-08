@@ -2,7 +2,8 @@
 set -euo pipefail
 
 NS=aquila
-NODE=sim-worker4
+. /banks/_lib/node-names.sh
+NODE=$(resolve_sim_node sim-worker4) || NODE=sim-worker4
 DEP=telemetry-collector
 REPLICAS=2
 

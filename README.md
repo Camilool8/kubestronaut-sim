@@ -21,7 +21,7 @@ locally on your own machine.
 
 ## Quickstart
 
-**Requirements:** Docker Desktop (or docker + compose v2) and ~9GB of
+**Requirements:** Docker Desktop (or docker + compose v2) — or on Apple Silicon Macs, **`kiac` + `apple/container`** (see [docs/kiac.md](docs/kiac.md)) — and ~9GB of
 free RAM — the CKA bank's larger cluster wants ~12GB (see
 [The exams](#the-exams)). Full per-OS steps are in
 [docs/install.md](docs/install.md).

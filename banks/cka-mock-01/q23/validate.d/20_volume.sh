@@ -4,13 +4,14 @@
 # expected: volume.json json
 set -uo pipefail
 . /banks/_lib/checks.sh
+. /banks/_lib/node-names.sh
 
 NS=mensa
 PV=q23-report-pv
 PVC=report-data
 SC=q23-local
 HOSTDIR=/mnt/q23-data
-NODE=sim-worker
+NODE=$(resolve_sim_node sim-worker) || NODE=sim-worker
 
 pv=$(kubectl get pv "$PV" -o json 2>/dev/null | jq '{
   name: (.metadata.name // null),

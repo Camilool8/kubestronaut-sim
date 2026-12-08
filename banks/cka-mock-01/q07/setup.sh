@@ -2,7 +2,9 @@
 set -euo pipefail
 
 NS=q07-probe
-NODE=sim-worker3
+# shellcheck source=../../_lib/node-names.sh
+. /banks/_lib/node-names.sh
+NODE=$(resolve_sim_node sim-worker3) || NODE=sim-worker3
 DEP=node-probe
 TAINT=q07-maintenance=true
 

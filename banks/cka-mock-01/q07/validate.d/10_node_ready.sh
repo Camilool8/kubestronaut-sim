@@ -9,8 +9,9 @@
 #           names the value.
 set -uo pipefail
 . /banks/_lib/checks.sh
+. /banks/_lib/node-names.sh
 
-NODE=sim-worker3
+NODE=$(resolve_sim_node sim-worker3) || NODE=sim-worker3
 
 # Every node, not just this one: the pane has to be able to answer "which node
 # is the broken one" as well as "is it fixed", because the commonest way this

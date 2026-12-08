@@ -4,6 +4,7 @@
 # expected: configmap.json json
 set -uo pipefail
 . /banks/_lib/checks.sh
+. /banks/_lib/node-names.sh
 
 AUX=/home/candidate/.kube/aux-etcd
 NS=q26-fleet
@@ -15,7 +16,7 @@ SEEDED_DIR=/var/lib/etcd
 # see the read below for why a LIST cannot be trusted on this cluster. Neither
 # half of the name is guesswork: the kubelet names a mirror Pod
 # <component>-<node>, and the node is the one aux_up builds for this question.
-NODE=aux-etcd-control-plane
+NODE=$(resolve_sim_node aux-etcd-control-plane "$AUX") || NODE=aux-etcd-control-plane
 ETCD_POD="etcd-${NODE}"
 
 # Every read here goes to the aux cluster's API, from this instance, with a

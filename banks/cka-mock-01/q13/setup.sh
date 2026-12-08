@@ -8,9 +8,11 @@ set -euo pipefail
 #
 # shellcheck source=../../_lib/aux-cluster.sh
 . /banks/_lib/aux-cluster.sh
+# shellcheck source=../../_lib/node-names.sh
+. /banks/_lib/node-names.sh
 
 CLUSTER=aux-upgrade
-NODE=aux-upgrade-control-plane
+NODE=$(resolve_sim_node aux-upgrade-control-plane) || NODE=aux-upgrade-control-plane
 # kind delete would otherwise reach for $KUBECONFIG — the MAIN cluster's admin
 # file, which no question's setup has any business rewriting.
 KCFG=/tmp/q13-aux-upgrade.kubeconfig

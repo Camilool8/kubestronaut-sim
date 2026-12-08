@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-settings xfce4-terminal \
       thunar \
       dbus-x11 tigervnc-standalone-server novnc websockify x11-xserver-utils \
-      firefox-esr openssh-client curl ca-certificates procps \
+      firefox-esr openssh-client curl ca-certificates procps iproute2 iptables \
       fonts-jetbrains-mono \
 
     && rm -rf /var/lib/apt/lists/*

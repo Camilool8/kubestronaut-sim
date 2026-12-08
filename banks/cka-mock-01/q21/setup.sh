@@ -2,7 +2,9 @@
 set -euo pipefail
 
 NS=octans
-PIN=sim-worker
+# shellcheck source=../../_lib/node-names.sh
+. /banks/_lib/node-names.sh
+PIN=$(resolve_sim_node sim-worker) || PIN=sim-worker
 
 kubectl create ns "$NS" --dry-run=client -o yaml | kubectl apply -f -
 

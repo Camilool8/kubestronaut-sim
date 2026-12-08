@@ -124,6 +124,7 @@ machine pulls that image.
 | `BANK` | unset | `up <bank>` | Bank to activate, first boot only |
 | `PRELOAD` | `full` | — | Build arg for `images/k8s-env`, not a runtime variable |
 | `SESSION_DURATION_OVERRIDE` | unset | — | Replaces the bank's exam duration |
+| `SIM_RUNTIME` | `auto` | — | Runtime backend (`auto`, `docker`, or `kiac` — see [kiac.md](kiac.md)) |
 
 `sim.ps1` has no flag for `PRELOAD` or `SESSION_DURATION_OVERRIDE` — neither
 is set by invoking `up` on either launcher; both reach the stack through

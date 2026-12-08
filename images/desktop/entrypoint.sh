@@ -1,5 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [ "${SIM_BLOCK_DIRECT_EGRESS:-0}" = "1" ]; then
+  ip -4 route del default 2>/dev/null || true
+  ip -6 route del default 2>/dev/null || true
+  ip6tables -P OUTPUT DROP 2>/dev/null || true
+  ip6tables -A OUTPUT -o lo -j ACCEPT 2>/dev/null || true
+  iptables -A OUTPUT -d 192.168.0.0/16 -j ACCEPT 2>/dev/null || true
+  iptables -A OUTPUT -d 10.0.0.0/8 -j ACCEPT 2>/dev/null || true
+  iptables -A OUTPUT -d 172.16.0.0/12 -j ACCEPT 2>/dev/null || true
+  iptables -A OUTPUT -o lo -j ACCEPT 2>/dev/null || true
+  iptables -P OUTPUT DROP 2>/dev/null || true
+fi
 echo "waiting for shared ssh key..."
 until [ -s /shared/ssh/id_ed25519 ]; do sleep 2; done
 install -d -m 700 -o candidate -g candidate /home/candidate/.ssh
