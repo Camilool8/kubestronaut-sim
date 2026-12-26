@@ -7,10 +7,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       sudo podman fuse-overlayfs uidmap nftables \
     && rm -rf /var/lib/apt/lists/*
 RUN ARCH=$(dpkg --print-architecture) \
-    && curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${ARCH}/kubectl" \
-    && curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" | tar xz -C /tmp \
+    && curl -fsSL --retry 5 -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${ARCH}/kubectl" \
+    && curl -fsSL --retry 5 "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" | tar xz -C /tmp \
     && mv /tmp/linux-${ARCH}/helm /usr/local/bin/helm \
-    && curl -fsSL -o /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${ARCH}" \
+    && curl -fsSL --retry 5 -o /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${ARCH}" \
     && chmod +x /usr/local/bin/kubectl /usr/local/bin/helm /usr/local/bin/yq
 
 COPY registries.conf /etc/containers/registries.conf
