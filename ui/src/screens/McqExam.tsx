@@ -32,6 +32,7 @@ import { Dialog } from "../components/Dialog";
 import { KeyboardSettings } from "../components/KeyboardSettings";
 import { Icon } from "../components/Icon";
 import { InlineCode, Markdown } from "../components/Markdown";
+import { textDirection } from "../lib/language";
 import { CheckList } from "../components/CheckList";
 import { HintTray } from "../components/HintTray";
 import { Navigator, type NavigatorQuestion } from "../components/Navigator";
@@ -604,8 +605,14 @@ function McqQuestion({
           {(data) => (
             <>
 
-              <Markdown copyable={false} headingLevel={3}>{data.markdown}</Markdown>
-              <fieldset className="mcq-options" data-multi={info.multi ? "" : undefined}>
+              <div {...textDirection(data.language)}>
+                <Markdown copyable={false} headingLevel={3}>{data.markdown}</Markdown>
+              </div>
+              <fieldset
+                className="mcq-options"
+                data-multi={info.multi ? "" : undefined}
+                {...textDirection(data.language)}
+              >
                 <legend>
                   {info.multi ? strings.mcq.selectAll : strings.mcq.selectOne}
                 </legend>
@@ -789,7 +796,11 @@ function McqCheckAnswer({ questionId }: { questionId: string }) {
       </summary>
       {loading && <p>{strings.mcq.loadingAnswer}</p>}
       {error && <p className="error-text">{error}</p>}
-      {solution && <Markdown copyable={false} headingLevel={3}>{solution.markdown}</Markdown>}
+      {solution && (
+        <div {...textDirection(solution.language)}>
+          <Markdown copyable={false} headingLevel={3}>{solution.markdown}</Markdown>
+        </div>
+      )}
     </details>
   );
 }

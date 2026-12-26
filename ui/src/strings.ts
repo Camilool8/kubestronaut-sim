@@ -88,6 +88,7 @@ export const strings = {
       CKS: "Certified Kubernetes Security Specialist",
       KCNA: "Kubernetes and Cloud Native Associate",
       KCSA: "Kubernetes and Cloud Native Security Associate",
+      CKNE: "Certified Kubernetes Network Engineer",
     } as Record<string, string>,
     catalogErrorTitle: "Couldn't load the exam list",
     catalogErrorBody: (detail: string, hosted: boolean) =>
@@ -152,6 +153,25 @@ export const strings = {
       hosted
         ? `This exam did not load. The exam services may still be starting; retry in a few seconds.${detailNote(detail)}`
         : `This exam did not load. The facilitator may still be starting; retry in a few seconds, or check it with \`docker compose ps facilitator\`.${detailNote(detail)}`,
+
+    languageTitle: "Sit it in your language",
+    languageLabel: "Language to sit the exam in",
+    languageNote:
+      "Questions, options and explanations come in the language you pick; the answer key is the same in every one. Fixed once the clock starts.",
+    languageNames: {
+      en: "English",
+      pt: "Português",
+      es: "Español",
+      de: "Deutsch",
+      fr: "Français",
+      it: "Italiano",
+      ru: "Русский",
+      ar: "العربية",
+      ja: "日本語",
+      zh: "中文",
+      ko: "한국어",
+      hi: "हिन्दी",
+    } as Record<string, string>,
 
     wrongExam: "That exam isn't loaded any more. Back to the exam list…",
 
@@ -408,7 +428,7 @@ export const strings = {
       "Scores here measure practice progress. They do not predict a real exam result.",
     disclaimerTitle: "Independent project",
     disclaimerBody:
-      "Kubestronaut Sim is an independent open-source study tool. It is not affiliated with, endorsed by, or associated with the Cloud Native Computing Foundation, The Linux Foundation, or PSI. Kubernetes and the certification names (CKA, CKAD, CKS, KCNA, KCSA) are trademarks of The Linux Foundation.",
+      "Kubestronaut Sim is an independent open-source study tool. It is not affiliated with, endorsed by, or associated with the Cloud Native Computing Foundation, The Linux Foundation, or PSI. Kubernetes and the certification names (CKA, CKAD, CKS, KCNA, KCSA, CKNE) are trademarks of The Linux Foundation.",
     projectTitle: "Project",
     versionLabel: "Version",
     licensesTitle: "Licenses and credits",
