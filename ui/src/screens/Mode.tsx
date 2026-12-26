@@ -15,7 +15,7 @@ import { DesktopRequired, useDesktopGate } from "../components/DesktopRequired";
 import { ExamIntro, markIntroSeen } from "../components/ExamIntro";
 import { ExamTips } from "../components/ExamTips";
 import { Icon } from "../components/Icon";
-import { parseDomainsParam } from "../lib/attemptHistory";
+import { parseDomainsParam, theoryPractice } from "../lib/attemptHistory";
 import { useHostedDeployment } from "../lib/deployment";
 import { formatDuration } from "../lib/format";
 import { navigate, useRoute } from "../lib/useHashRoute";
@@ -70,10 +70,11 @@ interface ModeCardProps {
   disabled: boolean;
 
   filtered: boolean;
+  theory: boolean;
   onStart: () => void;
 }
 
-function ModeCard({ mode, fullSeconds, starting, disabled, filtered, onStart }: ModeCardProps) {
+function ModeCard({ mode, fullSeconds, starting, disabled, filtered, theory, onStart }: ModeCardProps) {
   const copy = strings.modes[mode.id];
   const minutes = Math.round(mode.durationSeconds / 60);
   const shortened = !mode.untimed && fullSeconds > 0 && mode.durationSeconds < fullSeconds;
@@ -97,7 +98,7 @@ function ModeCard({ mode, fullSeconds, starting, disabled, filtered, onStart }: 
             )}
           </p>
 
-          <p className="mode-blurb">{copy.blurb(minutes)}</p>
+          <p className="mode-blurb">{theory ? strings.mode.theoryBlurb[mode.id](minutes) : copy.blurb(minutes)}</p>
 
           <ul className="mode-caps" aria-label={strings.mode.capListLabel}>
             <Capability on={mode.helpAllowed} label={strings.mode.capHelp} />
@@ -405,6 +406,7 @@ export function Mode({ bankId, catalogVersion, onSessionChange, onPreparing }: M
                     starting={starting === m.id}
                     disabled={starting !== null && starting !== m.id}
                     filtered={selected.length > 0}
+                    theory={exam !== null && theoryPractice(exam)}
                     onStart={() => handleStart(m.id, selected, chosenLanguage)}
                   />
                 ))}

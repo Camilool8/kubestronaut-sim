@@ -1,4 +1,4 @@
-# CKNE Mock Exam bank
+# CKNE Theory Practice bank
 
 168 original multiple-choice questions, of which 75 are drawn at random
 for each attempt (`spec.examLength`): 90 minutes, 66% to pass,
@@ -9,7 +9,8 @@ Infrastructure and CNI 15%, Service Networking and DNS 25%, Advanced
 Traffic Management 20%, Network Security and Policy 25%,
 Observability 15%).
 
-**The real CKNE is a performance-based exam.** This bank drills the
+**The real CKNE is a performance-based exam.** Passing here does not
+count as a pass on the Kubestronaut path. This bank drills the
 knowledge behind it — CNI, IPAM, kube-proxy, CoreDNS, Gateway API,
 NetworkPolicy, mTLS, egress and multi-cluster patterns, network
 observability — in the multiple-choice engine, and does not rehearse

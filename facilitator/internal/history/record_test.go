@@ -147,6 +147,20 @@ func TestSummarize(t *testing.T) {
 	}
 }
 
+func TestATheoryBankNeverPassesAHandsOnCertification(t *testing.T) {
+	mcq := func(cert string) Record {
+		r := rec("t-"+cert, "bank", cert, epoch, 100)
+		r.ExamType = "mcq"
+		return r
+	}
+	if got := Summarize([]Record{mcq("CKNE")}).PassedCount; got != 0 {
+		t.Errorf("a multiple-choice CKNE pass gave PassedCount = %d, want 0", got)
+	}
+	if got := Summarize([]Record{mcq("KCNA"), rec("h", "bank", "CKNE", epoch, 100)}).PassedCount; got != 2 {
+		t.Errorf("PassedCount = %d, want 2 (multiple-choice KCNA and hands-on CKNE)", got)
+	}
+}
+
 func TestProgressByBankKeysOnTheBankID(t *testing.T) {
 	s, _ := Open(tempPath(t))
 	s.Add(rec("a1", "ckad-mock-01", "CKAD", epoch, 70))

@@ -10,11 +10,18 @@ import (
 // CKNE is required for the Kubestronaut title from 15 February 2027.
 var track = []string{"KCNA", "KCSA", "CKA", "CKAD", "CKS", "CKNE"}
 
+// A multiple-choice bank for a certification whose real exam is hands-on
+// is theory practice: it is kept in the history but never passes the path.
+func theoryPractice(certification, examType string) bool {
+	return examType == "mcq" && certification != "KCNA" && certification != "KCSA"
+}
+
 const modeTraining = "training"
 
 type attempt struct {
 	Bank          string          `json:"bank"`
 	Certification string          `json:"certification"`
+	ExamType      string          `json:"examType"`
 	Mode          string          `json:"mode"`
 	DomainFilter  []string        `json:"domainFilter"`
 	GradedAt      time.Time       `json:"gradedAt"`
@@ -57,7 +64,7 @@ func summarize(records []json.RawMessage) Summary {
 	}
 	passed := map[string]bool{}
 	for _, a := range parsed {
-		if a.counts() && a.Passed && inTrack[a.Certification] {
+		if a.counts() && a.Passed && inTrack[a.Certification] && !theoryPractice(a.Certification, a.ExamType) {
 			passed[a.Certification] = true
 		}
 	}

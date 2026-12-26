@@ -2,14 +2,14 @@ apiVersion: sim.kubestronaut.dev/v1alpha2
 kind: Exam
 metadata:
   name: ckne-mock
-  title: CKNE Mock Exam
+  title: CKNE Theory Practice
   certification: CKNE
   description: >-
-    Kubernetes networking end to end: CNI and IPAM, Services and DNS,
+    Theory practice: the real CKNE is a two-hour hands-on exam, and this
+    bank drills the knowledge behind it. CNI and IPAM, Services and DNS,
     Gateway API, NetworkPolicy and encryption, observability. 75 of 168
     questions each attempt, weighted to the five domains the Linux
     Foundation published, every answer explained, in seven languages.
-    The real CKNE is hands-on; this bank drills the knowledge behind it.
 spec:
   examType: mcq
   duration: 90m

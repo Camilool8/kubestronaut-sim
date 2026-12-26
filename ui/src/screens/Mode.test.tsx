@@ -559,7 +559,7 @@ describe("choosing a language", () => {
   const mcq: ExamInfo = {
     ...ckad,
     name: "ckne-mock",
-    title: "CKNE Mock Exam",
+    title: "CKNE Theory Practice",
     certification: "CKNE",
     examType: "mcq",
     language: "en",
@@ -574,6 +574,14 @@ describe("choosing a language", () => {
     expect(chips.map((c) => c.textContent)).toEqual(["English", "Português", "العربية"]);
     expect(chips[0]).toHaveAttribute("aria-pressed", "true");
     expect(chips[1]).toHaveAttribute("lang", "pt");
+  });
+
+  test("theory practice never promises the shape of the real exam", async () => {
+    exam = mcq;
+    renderMode(() => {}, "ckne-mock");
+    await screen.findByRole("heading", { name: "Exam" });
+    expect(screen.queryByText(/real exam, with|the day itself|on the day/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/The real exam is hands-on/).length).toBeGreaterThan(0);
   });
 
   test("a bank without translations shows no language control at all", async () => {

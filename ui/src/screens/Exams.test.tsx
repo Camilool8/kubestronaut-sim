@@ -163,8 +163,26 @@ describe("the catalog", () => {
     banks = catalog("ckad-mock-01", [ckad, kcna, cks], { passedCount: 1, trackCount: 6 });
     renderExams();
     expect(await screen.findByText("1 of 2 passed")).toBeInTheDocument();
-    expect(screen.getByText("1 more coming soon")).toBeInTheDocument();
+    expect(screen.getByText("1 without a full bank yet")).toBeInTheDocument();
     expect(screen.getByText("Kubestronaut path")).toBeInTheDocument();
+  });
+
+  test("a multiple-choice bank for a hands-on exam is theory practice and never passes the path", async () => {
+    const ckne = {
+      ...kcna,
+      id: "ckne-mock",
+      title: "CKNE Theory Practice",
+      certification: "CKNE",
+      progress: { attempts: 1, counted: 1, bestPercent: 90, passed: true, weakDomains: [] },
+    };
+    banks = catalog("ckad-mock-01", [ckad, kcna, ckne]);
+    renderExams();
+    await screen.findByRole("heading", { name: "CKNE" });
+    expect(within(cardFor("CKNE")).getByText("Theory practice")).toBeInTheDocument();
+    expect(within(cardFor("CKNE")).queryByText(/Passed/)).not.toBeInTheDocument();
+    expect(within(cardFor("KCNA")).getByText("Multiple choice")).toBeInTheDocument();
+    expect(screen.getByText("0 of 2 passed")).toBeInTheDocument();
+    expect(screen.getByText("1 without a full bank yet")).toBeInTheDocument();
   });
 
   test("an exam with no attempts keeps its description instead of an empty bar", async () => {

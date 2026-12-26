@@ -43,7 +43,7 @@ export const strings = {
 
     coverageLabel: "Kubestronaut path",
     coverage: (passed: number, available: number) => `${passed} of ${available} passed`,
-    coverageSoon: (soon: number) => `${soon} more coming soon`,
+    coverageSoon: (soon: number) => `${soon} without a full bank yet`,
     loaded: "Loaded",
     soon: "Coming soon",
     unavailable: "Unavailable",
@@ -66,6 +66,7 @@ export const strings = {
     formatPractical: "Hands-on",
 
     formatMcq: "Multiple choice",
+    formatTheory: "Theory practice",
     formatUnknown: "Unknown",
 
     bestLabel: (counted: number) =>
@@ -104,6 +105,14 @@ export const strings = {
   },
 
   mode: {
+    theoryBlurb: {
+      training: () =>
+        "No clock. Hints unlock on request, and every answer is explained one click away. The real exam is hands-on.",
+      speed: (mins: number) =>
+        `${mins} minutes, a shorter clock to answer faster. This is theory practice. The real exam is hands-on.`,
+      exam: (mins: number) =>
+        `${mins} minutes, one attempt at the clock. No hints, and nothing is graded until you submit. The real exam is hands-on.`,
+    },
     title: "How do you want to sit it?",
     lead: "Every mode uses the same tasks and the same grader. What changes is the clock and what you're allowed to lean on.",
 

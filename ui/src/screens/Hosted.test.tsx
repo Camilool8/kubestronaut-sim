@@ -800,8 +800,8 @@ describe("what the boot promises a pooled bank", () => {
     render(<App />);
 
     await screen.findByRole("heading", { name: strings.hosted.bootStartingTitle });
+    expect(await screen.findByText(/2-node Kubernetes cluster/i)).toBeInTheDocument();
     expect(screen.queryByText(/worth of setup/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/2-node Kubernetes cluster/i)).toBeInTheDocument();
   });
 
   test("an unpooled bank really does set its tasks up, and still says so", async () => {
@@ -810,7 +810,7 @@ describe("what the boot promises a pooled bank", () => {
     render(<App />);
 
     await screen.findByRole("heading", { name: strings.hosted.bootStartingTitle });
-    expect(screen.getByText(/22 tasks' worth of setup/i)).toBeInTheDocument();
+    expect(await screen.findByText(/22 tasks' worth of setup/i)).toBeInTheDocument();
   });
 
   test("the long wait does not claim questions are being set up", async () => {

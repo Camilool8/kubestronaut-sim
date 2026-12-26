@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 )
 
@@ -61,6 +62,20 @@ func TestSummaryCountsOnlyTrackCertificationsThatActuallyCount(t *testing.T) {
 	}
 	if sum.PassedCount > sum.TrackCount {
 		t.Error("'6 of 5' must be unreachable")
+	}
+}
+
+func TestATheoryBankNeverPassesAHandsOnCertification(t *testing.T) {
+	const pass = `{"bank": "b", "certification": "%s", "examType": "%s", "mode": "exam",
+  "gradedAt": "2026-01-03T10:00:00Z", "percent": 90, "passed": true, "counted": true}`
+	for _, c := range []struct {
+		cert, examType string
+		want           int
+	}{{"CKNE", "mcq", 0}, {"CKNE", "hands-on", 1}, {"KCNA", "mcq", 1}} {
+		got := summarize([]json.RawMessage{raw(t, fmt.Sprintf(pass, c.cert, c.examType))}).PassedCount
+		if got != c.want {
+			t.Errorf("%s %s: PassedCount = %d, want %d", c.examType, c.cert, got, c.want)
+		}
 	}
 }
 
