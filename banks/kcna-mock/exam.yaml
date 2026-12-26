@@ -741,7 +741,7 @@ spec:
       multi: false
       options:
         - "All the `app: web` Pods, because the selector matches on `app: web` and treats `tier` as an optional filter"
-        - "No addresses at all — the Service's selector must match ALL of a Pod's labels to include it, and none of the Pods carry `tier: frontend`"
+        - "No addresses at all — a Pod must carry ALL of the labels in the Service's selector to be included, and none of the Pods carry `tier: frontend`"
         - "All the `app: web` Pods, but only on port 8080 instead of port 80"
         - "An error, because a Service's selector cannot list more than one label"
       correct: [1]

@@ -1,4 +1,4 @@
-**It attaches pods to the network and assigns them IP addresses when they are created** is correct: when the kubelet sets up a pod's sandbox, it invokes the configured CNI plugin, which wires the pod's network interface into the cluster network and allocates the pod its IP address. Plugins such as Cilium, Calico, and Flannel implement this interface, and many also add extras like NetworkPolicy enforcement.
+**It attaches pods to the network and assigns them IP addresses when they are created** is correct: when a pod starts, the kubelet asks the container runtime (such as containerd or CRI-O) to create the pod's sandbox, and the runtime calls the configured CNI plugin. The plugin wires the pod's network interface into the cluster network and allocates the pod its IP address. Plugins such as Cilium, Calico, and Flannel implement this interface, and many also add extras like NetworkPolicy enforcement.
 
 Why the others are wrong:
 
