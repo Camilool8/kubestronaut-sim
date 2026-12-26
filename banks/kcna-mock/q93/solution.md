@@ -2,6 +2,6 @@
 
 Why the others are wrong:
 
-- **A taint marks a node as unhealthy, and a toleration tells the kubelet to ignore health checks on it** — taints are a scheduling-preference mechanism, entirely separate from node health/condition reporting, which Kubernetes tracks through node conditions instead.
+- **A taint marks a node as unhealthy, and a toleration tells the kubelet to ignore health checks on it** — node health is reported through node conditions, not taints. Kubernetes does add taints of its own when a condition turns bad (for example `node.kubernetes.io/not-ready`), but that is one use of a taint, not its purpose, and a toleration only lets a Pod schedule or stay there: it switches off no health check.
 - **A toleration forces a Pod to be scheduled onto a specific tainted node, overriding the scheduler's normal placement logic** — a toleration only makes a node ELIGIBLE for a Pod; it does not force placement there. Actually landing on that node still depends on the scheduler's normal selection among all eligible nodes (or an additional affinity rule to prefer it).
 - **A taint and toleration pair replaces the need for resource requests and limits** — taints/tolerations control WHICH nodes a Pod may use; they say nothing about how much CPU or memory the Pod is granted, which remains entirely the job of `resources.requests`/`resources.limits`.
