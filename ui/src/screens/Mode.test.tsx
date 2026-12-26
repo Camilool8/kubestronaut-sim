@@ -236,7 +236,7 @@ describe("starting", () => {
 
     await user.click(screen.getByRole("button", { name: "Start Training" }));
     await waitFor(() => expect(startCalls).toEqual(["training"]));
-    expect(onSessionChange).toHaveBeenCalledWith(runningSession);
+    await waitFor(() => expect(onSessionChange).toHaveBeenCalledWith(runningSession));
   });
 
   test("a 409 refetches the authoritative session, and says why the click did nothing", async () => {

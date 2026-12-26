@@ -322,7 +322,7 @@ test("signed in with no session, the lobby offers a flavour and posts a kind", a
   render(<App />);
 
   expect(await screen.findByRole("heading", { name: /ready when you are, octocat/i })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: /hands-on exam/i })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: /hands-on exam/i })).toBeTruthy();
   expect(screen.getByText("2 of 3 free")).toBeTruthy();
   expect(screen.getByText("30 of 30 free")).toBeTruthy();
 
@@ -444,7 +444,7 @@ test("a full pool answers 409 with a place in the queue", async () => {
   render(<App />);
 
   await screen.findByRole("heading", { name: /ready when you are/i });
-  await user.click(screen.getAllByRole("button", { name: "Start" })[0]);
+  await user.click((await screen.findAllByRole("button", { name: "Start" }))[0]);
 
   identity = me({ queue: { position: 2 } });
 

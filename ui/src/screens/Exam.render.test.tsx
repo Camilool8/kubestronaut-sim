@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Exam } from "./Exam";
 import { QuestionPanel } from "../components/QuestionPanel";
@@ -233,7 +233,7 @@ describe("the exam desktop across a session poll", () => {
     // The skip link belongs to the real DesktopViewport, not to the Suspense
     // fallback, so finding it proves the lazy chunk mounted and dialled.
     expect(await screen.findByRole("link", { name: strings.desktop.skip })).toBeInTheDocument();
-    expect(dialled).toHaveLength(1);
+    await waitFor(() => expect(dialled).toHaveLength(1));
 
     const clock = screen.getByRole("timer").textContent;
     rerender(
@@ -250,7 +250,7 @@ describe("the exam desktop across a session poll", () => {
       <Exam session={runningSession} fetchedAt={Date.now()} onSessionChange={() => {}} />,
     );
     await screen.findByRole("link", { name: strings.desktop.skip });
-    expect(dialled).toHaveLength(1);
+    await waitFor(() => expect(dialled).toHaveLength(1));
 
     let session = runningSession;
     for (let i = 0; i < 20; i++) {

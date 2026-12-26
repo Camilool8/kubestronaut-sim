@@ -390,6 +390,7 @@ describe("choosing an exam", () => {
     await user.click(within(cardFor("KCNA")).getByRole("button", { name: /^Load KCNA/ }));
     await user.click(await screen.findByRole("button", { name: "Load KCNA" }));
     await waitFor(() => expect(switchCalls).toEqual(["kcna-mock"]));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     banks = catalog("kcna-mock");
     rerender(

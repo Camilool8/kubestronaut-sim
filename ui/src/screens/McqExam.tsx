@@ -172,13 +172,20 @@ export function McqExam({ session, fetchedAt, onSessionChange }: McqExamProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // Replies can arrive after a newer pick: only the reply to the newest pick
+  // of a question may touch what the candidate sees.
+  const newestPick = useRef<Record<string, number>>({});
+
   const applySelection = useCallback(
     async (qid: string, selection: number[]) => {
       const previous = answers[qid] ?? [];
+      const pick = (newestPick.current[qid] ?? 0) + 1;
+      newestPick.current[qid] = pick;
 
       setAnswers((a) => ({ ...a, [qid]: selection }));
       try {
         const result = await putAnswer(qid, selection);
+        if (newestPick.current[qid] !== pick) return;
         if (result.ok) {
           setAnswers((a) => ({ ...a, [qid]: result.selected }));
         } else {
@@ -190,6 +197,7 @@ export function McqExam({ session, fetchedAt, onSessionChange }: McqExamProps) {
           });
         }
       } catch (err) {
+        if (newestPick.current[qid] !== pick) return;
         setAnswers((a) => ({ ...a, [qid]: previous }));
         toastStore.push({
           kind: "warning",

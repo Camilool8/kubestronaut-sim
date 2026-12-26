@@ -408,7 +408,7 @@ describe("App in a hosted seat, browsing history after an attempt ended", () => 
     await screen.findByText(/this is a record, not a live session/i);
     expect(screen.queryByRole("button", { name: "New attempt" })).not.toBeInTheDocument();
 
-    expect(screen.getByRole("link", { name: /kubestronaut/i })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /kubestronaut/i })).toBeInTheDocument();
     expect(screen.queryByText(/kubestronaut/i)?.closest(".navbar-home-static")).toBeNull();
   });
 });
