@@ -460,7 +460,7 @@ interface McqQuestionProps {
   compact: boolean;
   prev?: ExamQuestionInfo;
   next?: ExamQuestionInfo;
-  headingRef: React.RefObject<HTMLHeadingElement>;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
   onSelect: (id: string) => void;
   onAnswer: (qid: string, selection: number[]) => void;
   onEndExam: () => void;

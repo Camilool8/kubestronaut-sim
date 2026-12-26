@@ -133,10 +133,14 @@ docker run --rm -v "$PWD/ui":/w -w /w node:22-alpine npm install
 proxies `/api` and the `/desktop` websocket to port 8080, so run
 `./sim up` first.
 
-**vite and vitest are one pin, not two** — `vite ^6.4.3` with
-`vitest ^3.2.7`. Vitest runs the tests through Vite's own transform
+**vite and vitest are one pin, not two** — `vite ^8.4.6` with
+`vitest ^5.1.2`. Vitest runs the tests through Vite's own transform
 pipeline, so a major on one needs the matching major on the other.
 Bumping either alone breaks the suite.
+
+**TypeScript stays on 6.0 for now.** `typescript-eslint` accepts
+`typescript <6.1.0`, so TypeScript 7 fails at `npm ci`. Raise it when
+`typescript-eslint` does.
 
 **`npm run lint` is clean at zero warnings.** Keep it that way.
 

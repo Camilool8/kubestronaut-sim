@@ -38,7 +38,7 @@ export default defineConfig({
   },
 
   optimizeDeps: {
-    esbuildOptions: { target: "es2022" },
+    rolldownOptions: { transform: { target: "es2022" } },
 
     exclude: ["@novnc/novnc"],
   },

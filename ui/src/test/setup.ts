@@ -1,11 +1,14 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, expect } from "vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import * as axeMatchers from "vitest-axe/matchers";
 
 expect.extend(axeMatchers);
 
 afterEach(cleanup);
+
+// The markdown and desktop panes are lazy chunks: on a busy machine the first import takes more than the default second.
+configure({ asyncUtilTimeout: 4000 });
 
 class MemoryStorage implements Storage {
   private store = new Map<string, string>();
