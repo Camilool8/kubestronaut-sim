@@ -13,4 +13,4 @@ Au redémarrage de l'agent BGP (upgrade du CNI) sur un nœud, le trafic des VIPs
 
 ## Solution
 
-**BGP Graceful Restart (garde les routes pendant le restart) et BFD (détection en ms)** est la bonne réponse : Le Graceful Restart distingue « restart planifié » de « nœud mort » et préserve le forwarding ; BFD accélère la détection quand le nœud meurt VRAIMENT (failover vers d'autres nœuds ECMP). Ensemble : upgrades sans blackholes et failover sous la seconde.
+**BGP Graceful Restart (garde les routes pendant le restart) et BFD (détection en ms)** est la bonne réponse : Le Graceful Restart distingue « restart planifié » de « nœud mort » et préserve le forwarding ; BFD accélère la détection quand le nœud meurt VRAIMENT (failover vers d'autres nœuds ECMP). Ensemble : upgrades sans blackholes et failover sous la seconde. La prise en charge de BFD dépend du CNI : Cilium open source, par exemple, ne la propose pas.

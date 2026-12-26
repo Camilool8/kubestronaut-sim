@@ -13,4 +13,4 @@ Was bedeutet "kube-proxy replacement" bei CNIs wie Cilium?
 
 ## Solution
 
-**Ersetzt die Service-Logik durch eBPF-Programme, ohne kube-proxy** ist die richtige Antwort: Cilium implementiert ClusterIP/NodePort/LoadBalancer mit eBPF (Socket-LB und XDP) und eliminiert kube-proxy samt iptables-Chains — weniger Latenz, mehr Skalierung. Prüfen mit `cilium-dbg status | grep KubeProxyReplacement`.
+**Ersetzt die Service-Logik durch eBPF-Programme, ohne kube-proxy** ist die richtige Antwort: Cilium implementiert ClusterIP/NodePort/LoadBalancer mit eBPF (Socket-LB und XDP) und eliminiert kube-proxy samt iptables-Chains — weniger Latenz, mehr Skalierung. Prüfen im Agent-Pod mit `cilium-dbg status | grep KubeProxyReplacement`.

@@ -13,4 +13,4 @@ En Calico, comment créer un deny explicite avec précédence sur les règles al
 
 ## Solution
 
-**Des policies Calico avec action: Deny et le champ order** est la bonne réponse : Les policies Calico (GlobalNetworkPolicy/NetworkPolicy) ont un `order` et des actions Allow/Deny/Log/Pass — modèle pare-feu classique. Un Deny d'ordre bas bat les allows ultérieurs. L'API native ne sait pas faire ça ; d'où les CRD ou l'ClusterNetworkPolicy en environnements régulés.
+**Des policies Calico avec action: Deny et le champ order** est la bonne réponse : Les policies Calico (GlobalNetworkPolicy/NetworkPolicy) ont un `order` et des actions Allow/Deny/Log/Pass — modèle pare-feu classique. Un Deny d'ordre bas bat les allows ultérieurs. L'API native ne sait pas faire ça ; d'où les CRD ou la ClusterNetworkPolicy en environnements régulés.

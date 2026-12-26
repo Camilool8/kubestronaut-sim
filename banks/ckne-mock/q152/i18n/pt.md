@@ -13,4 +13,4 @@ Ao reiniciar o agente BGP (upgrade do CNI) num nó, o tráfego dos VIPs anunciad
 
 ## Solution
 
-**Graceful Restart (mantém rotas no restart) e BFD (detecção em ms)** é a resposta correta: Graceful Restart diferencia "reinício planejado" de "nó morto", preservando forwarding; BFD acelera a detecção quando o nó REALMENTE morre. Juntos: upgrades sem blackhole e failover sub-segundo.
+**Graceful Restart (mantém rotas no restart) e BFD (detecção em ms)** é a resposta correta: Graceful Restart diferencia "reinício planejado" de "nó morto", preservando forwarding; BFD acelera a detecção quando o nó REALMENTE morre. Juntos: upgrades sem blackhole e failover sub-segundo. O suporte a BFD depende do CNI: o Cilium open source, por exemplo, não o oferece.

@@ -2,7 +2,7 @@
 
 ## Question
 
-Внутри pod команда kubectl exec показывает eth0 с правильным IP, но никакой трафик не проходит: внутри pod `ip link` показывает eth0 в состоянии LOWERLAYERDOWN. Что это означает?
+kubectl exec в pod показывает eth0 с правильным IP, но никакой трафик не проходит: внутри pod `ip link` показывает eth0 в состоянии LOWERLAYERDOWN. Что это означает?
 
 ## Options
 

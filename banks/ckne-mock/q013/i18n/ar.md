@@ -13,4 +13,4 @@
 
 ## Solution
 
-**استبدال منطق Services ببرامج eBPF دون kube-proxy** هي الإجابة الصحيحة: ينفذ Cilium وظائف ClusterIP وNodePort وLoadBalancer باستخدام eBPF، بما في ذلك socket-level LB وXDP، فيلغي kube-proxy وchains الخاصة بـ iptables ويحسن الأداء والتوسع. تحقق عبر `cilium-dbg status | grep KubeProxyReplacement`.
+**استبدال منطق Services ببرامج eBPF دون kube-proxy** هي الإجابة الصحيحة: ينفذ Cilium وظائف ClusterIP وNodePort وLoadBalancer باستخدام eBPF، بما في ذلك socket-level LB وXDP، فيلغي kube-proxy وchains الخاصة بـ iptables ويحسن الأداء والتوسع. تحقق داخل pod الخاص بـ agent عبر `cilium-dbg status | grep KubeProxyReplacement`.

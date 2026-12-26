@@ -13,4 +13,4 @@ Beim Neustart des BGP-Agents (CNI-Upgrade) fiel der Traffic der announcten VIPs 
 
 ## Solution
 
-**Graceful Restart (hält Routen beim Restart) und BFD (ms-Erkennung)** ist die richtige Antwort: Graceful Restart unterscheidet "geplanter Restart" von "toter Node" und erhält das Forwarding; BFD beschleunigt die Erkennung, wenn der Node WIRKLICH stirbt (Failover auf andere ECMP-Nodes). Zusammen: Upgrades ohne Blackholes, Failover unter einer Sekunde.
+**Graceful Restart (hält Routen beim Restart) und BFD (ms-Erkennung)** ist die richtige Antwort: Graceful Restart unterscheidet "geplanter Restart" von "toter Node" und erhält das Forwarding; BFD beschleunigt die Erkennung, wenn der Node WIRKLICH stirbt (Failover auf andere ECMP-Nodes). Zusammen: Upgrades ohne Blackholes, Failover unter einer Sekunde. Die BFD-Unterstützung hängt vom CNI ab: Das Open-Source-Cilium zum Beispiel bietet sie nicht.

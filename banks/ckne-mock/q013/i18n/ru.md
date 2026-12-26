@@ -13,4 +13,4 @@
 
 ## Solution
 
-**Замена логики Services программами eBPF без kube-proxy** — правильный ответ: Cilium реализует ClusterIP/NodePort/LoadBalancer через eBPF (socket-level LB и XDP), устраняя kube-proxy и chains iptables, что снижает задержку и улучшает масштабируемость. Проверьте командой `cilium-dbg status | grep KubeProxyReplacement`.
+**Замена логики Services программами eBPF без kube-proxy** — правильный ответ: Cilium реализует ClusterIP/NodePort/LoadBalancer через eBPF (socket-level LB и XDP), устраняя kube-proxy и chains iptables, что снижает задержку и улучшает масштабируемость. Проверьте в pod агента командой `cilium-dbg status | grep KubeProxyReplacement`.
