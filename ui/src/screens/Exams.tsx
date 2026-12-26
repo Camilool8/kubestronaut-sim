@@ -12,7 +12,7 @@ import { Async } from "../components/Async";
 import { CertMark, hasCertMark } from "../components/CertMark";
 import { Dialog } from "../components/Dialog";
 import { useDesktopGate } from "../components/DesktopRequired";
-import { pathStatus } from "../lib/attemptHistory";
+import { pathStatus, theoryPractice } from "../lib/attemptHistory";
 import { useHostedDeployment } from "../lib/deployment";
 import { formatDuration } from "../lib/format";
 import { COURSE_URL, projectLinks } from "../lib/project";
@@ -26,6 +26,7 @@ function engineTint(bank: BankEntry): string {
 }
 
 function formatName(bank: BankEntry): string {
+  if (theoryPractice(bank)) return strings.exams.formatTheory;
   if (bank.examType === "mcq") return strings.exams.formatMcq;
   if (bank.examType === "hands-on") return strings.exams.formatPractical;
   return strings.exams.formatUnknown;
@@ -71,7 +72,7 @@ function ExamAvatar({ bank }: { bank: BankEntry }) {
 
 function ExamAttempts({ exam }: { exam: CatalogExam }) {
   const { progress } = exam;
-  const label = progress.passed
+  const label = progress.passed && !theoryPractice(exam)
     ? strings.exams.bestPassed(progress.counted)
     : progress.counted > 0
       ? strings.exams.bestLabel(progress.counted)
@@ -87,7 +88,7 @@ function ExamAttempts({ exam }: { exam: CatalogExam }) {
         </span>
       </div>
 
-      <span className="exam-attempts-bar" aria-hidden="true" data-passed={progress.passed}>
+      <span className="exam-attempts-bar" aria-hidden="true" data-passed={progress.passed && !theoryPractice(exam)}>
         <span className="exam-attempts-fill" style={{ width: `${best ?? 0}%` }} />
       </span>
     </div>
@@ -305,7 +306,7 @@ export function Exams({
           const shown = deviceFor(offered, blocked);
           const live = shown.filter((b) => b.available);
           const soon = shown.filter((b) => !b.available);
-          const buildable = loaded.exams.filter((b) => b.available).length;
+          const buildable = loaded.exams.filter((b) => b.available && !theoryPractice(b)).length;
           const comingSoon = loaded.exams.length - buildable;
           return (
             <>

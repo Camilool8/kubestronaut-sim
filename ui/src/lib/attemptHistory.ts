@@ -21,10 +21,21 @@ export function formatAttemptDate(iso: string): string {
   return `${at.getDate()} ${MONTHS[at.getMonth()]} ${at.getFullYear()}`;
 }
 
-export type PathStatus = "passed" | "attempted" | "untouched" | "soon";
+export type PathStatus = "passed" | "attempted" | "untouched" | "theory" | "soon";
+
+// The same rule as theoryPractice in the facilitator and the hub.
+export function theoryPractice(exam: { certification?: string; examType: string }): boolean {
+  return (
+    exam.examType === "mcq" &&
+    !!exam.certification &&
+    exam.certification !== "KCNA" &&
+    exam.certification !== "KCSA"
+  );
+}
 
 export function pathStatus(exam: CatalogExam): PathStatus {
   if (!exam.available) return "soon";
+  if (theoryPractice(exam)) return "theory";
   if (exam.progress.passed) return "passed";
   return exam.progress.attempts > 0 ? "attempted" : "untouched";
 }

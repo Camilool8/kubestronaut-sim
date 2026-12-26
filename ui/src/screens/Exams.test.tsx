@@ -56,7 +56,7 @@ const catalog = (
   ({
     active,
     exams,
-    summary: { attempts: 0, passedCount: 0, trackCount: 5, weakDomains: [], ...summary },
+    summary: { attempts: 0, passedCount: 0, trackCount: 6, weakDomains: [], ...summary },
   }) as CatalogResponse;
 
 let banks: CatalogResponse = catalog("ckad-mock-01");
@@ -160,11 +160,29 @@ describe("the catalog", () => {
   });
 
   test("the capsule counts passes out of the exams you can sit, and says how many are still to come", async () => {
-    banks = catalog("ckad-mock-01", [ckad, kcna, cks], { passedCount: 1, trackCount: 5 });
+    banks = catalog("ckad-mock-01", [ckad, kcna, cks], { passedCount: 1, trackCount: 6 });
     renderExams();
     expect(await screen.findByText("1 of 2 passed")).toBeInTheDocument();
-    expect(screen.getByText("1 more coming soon")).toBeInTheDocument();
+    expect(screen.getByText("1 without a full bank yet")).toBeInTheDocument();
     expect(screen.getByText("Kubestronaut path")).toBeInTheDocument();
+  });
+
+  test("a multiple-choice bank for a hands-on exam is theory practice and never passes the path", async () => {
+    const ckne = {
+      ...kcna,
+      id: "ckne-mock",
+      title: "CKNE Theory Practice",
+      certification: "CKNE",
+      progress: { attempts: 1, counted: 1, bestPercent: 90, passed: true, weakDomains: [] },
+    };
+    banks = catalog("ckad-mock-01", [ckad, kcna, ckne]);
+    renderExams();
+    await screen.findByRole("heading", { name: "CKNE" });
+    expect(within(cardFor("CKNE")).getByText("Theory practice")).toBeInTheDocument();
+    expect(within(cardFor("CKNE")).queryByText(/Passed/)).not.toBeInTheDocument();
+    expect(within(cardFor("KCNA")).getByText("Multiple choice")).toBeInTheDocument();
+    expect(screen.getByText("0 of 2 passed")).toBeInTheDocument();
+    expect(screen.getByText("1 without a full bank yet")).toBeInTheDocument();
   });
 
   test("an exam with no attempts keeps its description instead of an empty bar", async () => {
@@ -372,6 +390,7 @@ describe("choosing an exam", () => {
     await user.click(within(cardFor("KCNA")).getByRole("button", { name: /^Load KCNA/ }));
     await user.click(await screen.findByRole("button", { name: "Load KCNA" }));
     await waitFor(() => expect(switchCalls).toEqual(["kcna-mock"]));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     banks = catalog("kcna-mock");
     rerender(

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { McqExam } from "./McqExam";
 import { marksStore } from "../components/marksStore";
@@ -151,8 +151,8 @@ describe("McqExam answering", () => {
       expect(puts).toHaveLength(2);
       expect(puts[1].body).toEqual({ selected: [2] });
     });
+    await waitFor(() => expect(screen.getByRole("radio", { name: /kube-proxy/ })).toBeChecked());
     expect(screen.getByRole("radio", { name: /etcd/ })).not.toBeChecked();
-    expect(screen.getByRole("radio", { name: /kube-proxy/ })).toBeChecked();
   });
 
   test("single-answer options are radios and multi-select options are checkboxes", async () => {
@@ -731,6 +731,36 @@ describe("McqExam keyboard and review", () => {
     await user.keyboard("a");
     await waitFor(() => expect(screen.getByRole("checkbox", { name: /CNI/ })).not.toBeChecked());
     expect(putsFor(log).slice(-1)[0]?.body).toEqual({ selected: [2] });
+  });
+
+  test("a slow reply to an earlier pick does not undo a later one", async () => {
+    const log = stubFetch();
+    const answer = globalThis.fetch;
+    const held: (() => void)[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await answer(input, init);
+      if (init?.method === "PUT" && String(input).endsWith("/answer"))
+        await new Promise<void>((release) => held.push(release));
+      return response;
+    });
+    const user = userEvent.setup();
+    render(<McqExam session={session} fetchedAt={Date.now()} onSessionChange={() => {}} />);
+    await screen.findByText("Which component persists cluster state?");
+    await user.keyboard("]");
+    await screen.findByText(/container interface standards/);
+
+    await user.keyboard("a");
+    await user.keyboard("c");
+    await waitFor(() => expect(held).toHaveLength(2));
+    await act(async () => held[0]());
+    expect(screen.getByRole("checkbox", { name: /CRI/ })).toBeChecked();
+
+    await user.keyboard("a");
+    await waitFor(() => expect(held).toHaveLength(3));
+    expect(putsFor(log).slice(-1)[0]?.body).toEqual({ selected: [2] });
+    await act(async () => held.slice(1).forEach((release) => release()));
+    expect(screen.getByRole("checkbox", { name: /CNI/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /CRI/ })).toBeChecked();
   });
 
   test("F still flags rather than picking a sixth option", async () => {

@@ -135,15 +135,29 @@ func TestSummarize(t *testing.T) {
 	if sum.Attempts != 7 {
 		t.Errorf("Attempts = %d, want 7", sum.Attempts)
 	}
-	if sum.TrackCount != 5 {
-		t.Errorf("TrackCount = %d, want 5 — the Kubestronaut path, not the banks that happen to exist", sum.TrackCount)
+	if sum.TrackCount != 6 {
+		t.Errorf("TrackCount = %d, want 6 — the Kubestronaut path, not the banks that happen to exist", sum.TrackCount)
 	}
 
 	if sum.PassedCount != 2 {
 		t.Errorf("PassedCount = %d, want 2", sum.PassedCount)
 	}
 	if sum.PassedCount > sum.TrackCount {
-		t.Error("PassedCount exceeded TrackCount; '6 of 5' must be unreachable")
+		t.Error("PassedCount exceeded TrackCount; '7 of 6' must be unreachable")
+	}
+}
+
+func TestATheoryBankNeverPassesAHandsOnCertification(t *testing.T) {
+	mcq := func(cert string) Record {
+		r := rec("t-"+cert, "bank", cert, epoch, 100)
+		r.ExamType = "mcq"
+		return r
+	}
+	if got := Summarize([]Record{mcq("CKNE")}).PassedCount; got != 0 {
+		t.Errorf("a multiple-choice CKNE pass gave PassedCount = %d, want 0", got)
+	}
+	if got := Summarize([]Record{mcq("KCNA"), rec("h", "bank", "CKNE", epoch, 100)}).PassedCount; got != 2 {
+		t.Errorf("PassedCount = %d, want 2 (multiple-choice KCNA and hands-on CKNE)", got)
 	}
 }
 

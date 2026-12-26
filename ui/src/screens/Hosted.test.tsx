@@ -62,7 +62,7 @@ const localStubs: Record<string, unknown> = {
         progress: { attempts: 0, counted: 0, passed: false, weakDomains: [] },
       },
     ],
-    summary: { attempts: 0, passedCount: 0, trackCount: 5, weakDomains: [] },
+    summary: { attempts: 0, passedCount: 0, trackCount: 6, weakDomains: [] },
   },
   "/api/control/status": { busy: false },
 };
@@ -146,7 +146,7 @@ function stubFetch() {
       if (url.endsWith("/api/history")) {
         return json({
           attempts: [attemptRecord],
-          summary: { attempts: 1, passedCount: 1, trackCount: 5, weakDomains: [] },
+          summary: { attempts: 1, passedCount: 1, trackCount: 6, weakDomains: [] },
         });
       }
       if (url.includes("/api/history/")) return json(attemptResults);
@@ -322,7 +322,7 @@ test("signed in with no session, the lobby offers a flavour and posts a kind", a
   render(<App />);
 
   expect(await screen.findByRole("heading", { name: /ready when you are, octocat/i })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: /hands-on exam/i })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: /hands-on exam/i })).toBeTruthy();
   expect(screen.getByText("2 of 3 free")).toBeTruthy();
   expect(screen.getByText("30 of 30 free")).toBeTruthy();
 
@@ -444,7 +444,7 @@ test("a full pool answers 409 with a place in the queue", async () => {
   render(<App />);
 
   await screen.findByRole("heading", { name: /ready when you are/i });
-  await user.click(screen.getAllByRole("button", { name: "Start" })[0]);
+  await user.click((await screen.findAllByRole("button", { name: "Start" }))[0]);
 
   identity = me({ queue: { position: 2 } });
 
@@ -800,8 +800,8 @@ describe("what the boot promises a pooled bank", () => {
     render(<App />);
 
     await screen.findByRole("heading", { name: strings.hosted.bootStartingTitle });
+    expect(await screen.findByText(/2-node Kubernetes cluster/i)).toBeInTheDocument();
     expect(screen.queryByText(/worth of setup/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/2-node Kubernetes cluster/i)).toBeInTheDocument();
   });
 
   test("an unpooled bank really does set its tasks up, and still says so", async () => {
@@ -810,7 +810,7 @@ describe("what the boot promises a pooled bank", () => {
     render(<App />);
 
     await screen.findByRole("heading", { name: strings.hosted.bootStartingTitle });
-    expect(screen.getByText(/22 tasks' worth of setup/i)).toBeInTheDocument();
+    expect(await screen.findByText(/22 tasks' worth of setup/i)).toBeInTheDocument();
   });
 
   test("the long wait does not claim questions are being set up", async () => {

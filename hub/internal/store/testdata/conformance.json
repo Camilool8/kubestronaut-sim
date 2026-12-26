@@ -163,7 +163,7 @@
   "expected": {
     "attempts": 8,
     "passedCount": 2,
-    "trackCount": 5,
+    "trackCount": 6,
     "weakDomains": [
       {"domain": "Application Design", "earned": 6, "total": 12, "percent": 50, "attempts": 2},
       {"domain": "Observability", "earned": 4, "total": 8, "percent": 50, "attempts": 1},

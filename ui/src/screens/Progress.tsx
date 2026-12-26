@@ -39,6 +39,7 @@ const STATUS_LABEL = {
   passed: strings.progress.statusPassed,
   attempted: strings.progress.statusAttempted,
   untouched: strings.progress.statusUntouched,
+  theory: strings.exams.formatTheory,
   soon: strings.progress.statusSoon,
 };
 

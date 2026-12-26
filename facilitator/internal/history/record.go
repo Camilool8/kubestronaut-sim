@@ -59,7 +59,14 @@ func (r Record) counts() bool {
 	return r.Counted && session.Recorded(r.Mode) && len(r.DomainFilter) == 0
 }
 
-var kubestronautTrack = []string{"KCNA", "KCSA", "CKA", "CKAD", "CKS"}
+// CKNE is required for the Kubestronaut title from 15 February 2027.
+var kubestronautTrack = []string{"KCNA", "KCSA", "CKA", "CKAD", "CKS", "CKNE"}
+
+// A multiple-choice bank for a certification whose real exam is hands-on
+// is theory practice: it is kept in the history but never passes the path.
+func theoryPractice(certification, examType string) bool {
+	return examType == "mcq" && certification != "KCNA" && certification != "KCSA"
+}
 
 type DomainSummary struct {
 	Domain   string `json:"domain"`
@@ -115,7 +122,7 @@ func Summarize(records []Record) Summary {
 	}
 	passed := map[string]bool{}
 	for _, r := range records {
-		if r.counts() && r.Passed && inTrack[r.Certification] {
+		if r.counts() && r.Passed && inTrack[r.Certification] && !theoryPractice(r.Certification, r.ExamType) {
 			passed[r.Certification] = true
 		}
 	}

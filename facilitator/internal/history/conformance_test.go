@@ -19,7 +19,7 @@ import (
 // alone, which is all a single-module test run can see.
 const (
 	conformancePath   = "testdata/conformance.json"
-	conformanceDigest = "1f8047e374062f760502133671f73d8907c69e9c33f6f885ed94dcc2221de243"
+	conformanceDigest = "0ae0ab378a8e87a8d9759655918ff56905edb5bcdae6f8f6b7f4f5f993b0bc3e"
 
 	mirrorModule = "../../../hub/go.mod"
 	mirrorPath   = "../../../hub/internal/store/testdata/conformance.json"

@@ -292,6 +292,17 @@ over.
 when it does not; the client draws no entry point at all in that case,
 because a control that opens an empty sheet is worse than none.
 
+`language` is what the bank's own files are written in, as
+`spec.language` declares it, and `translations` the other languages every
+question can be served in (`spec.translations`, see
+[bank-spec.md](bank-spec.md#translations-speclanguage-and-spectranslations)).
+Each is omitted when the bank does not declare it, so a bank that never
+mentioned languages keeps the shape it had before they existed; English
+is the implicit base in that case, and `language: "en"` is still
+accepted at start. A language is chosen at
+[POST /api/session/start](#post-apisessionstart) and fixed for the
+attempt.
+
 ### GET /api/exam/tips
 
 The active bank's `tips.md` — how to sit *this* exam quickly, read from
@@ -330,14 +341,21 @@ answer key, which reaches the client only inside graded results
 (`facilitator/internal/api/api.go`):
 
 ```json
-{"id": "q01", "domain": "Kubernetes Fundamentals", "markdown": "...", "options": ["...", "...", "...", "..."], "multi": false}
+{"id": "q01", "domain": "Kubernetes Fundamentals", "markdown": "...", "options": ["...", "...", "...", "..."], "multi": false, "language": "en"}
 ```
+
+`language` is the language the markdown and options are in. For an
+attempt started in one of the bank's `translations`, both come from the
+question's `i18n/<lang>.md` instead of `question.md` and exam.yaml, in
+the same option order — an answer index means the same thing whichever
+language it was chosen in. The field is omitted when the bank declares
+no `spec.language`.
 
 | Code | When |
 |---|---|
 | 200 | `id` names a question in the loaded exam. |
 | 404 | It does not (`facilitator/internal/api/api.go`). |
-| 500 | `question.md` could not be read (`facilitator/internal/api/api.go`). |
+| 500 | `question.md`, or the attempt's `i18n/<lang>.md`, could not be read (`facilitator/internal/api/api.go`). The load proved every translation present, so this is a bank edited mid-attempt. |
 
 ### GET /api/questions/{id}/solution
 
@@ -488,7 +506,7 @@ seed, which is what `./sim` and `tests/smoke.sh` send — they POST with
 no body at all and no `Content-Type`.
 
 ```json
-{"mode": "training", "seed": "a1b2c3", "domains": ["Kubernetes Fundamentals"], "poolDigest": "3f9c1a2b7e04", "awaitStart": true}
+{"mode": "training", "seed": "a1b2c3", "domains": ["Kubernetes Fundamentals"], "poolDigest": "3f9c1a2b7e04", "awaitStart": true, "language": "pt"}
 ```
 
 `awaitStart` only matters on a pooled hands-on bank. Absent or false, the
@@ -499,6 +517,11 @@ preparation stops at a ready state and waits for
 See [The start gate](#the-start-gate). Every other bank starts at once
 and ignores it.
 
+`language` picks one of the bank's `translations` for the whole attempt:
+questions, options, solutions and the option text in the graded results
+come back in it. Omitted, or naming the bank's own `language`, means the
+bank's own files. Hints, docs links and tips stay in the bank's language.
+
 The response is the session shape documented under
 [GET /api/session](#get-apisession), plus `"poolChanged": true` when the
 supplied `poolDigest` does not match the loaded bank's — see below. That
@@ -508,7 +531,7 @@ one field appears here and nowhere else.
 |---|---|
 | 200 | Started. The clock is running. |
 | 202 | **Drawn, not started** — a pooled hands-on bank only. The cluster is being prepared for the questions just drawn and the clock has not begun. See [Preparing an attempt](#preparing-an-attempt). |
-| 400 | `mode` is not `exam`, `training` or `speed`; the body is non-empty and not JSON; `seed` is not six lowercase hex digits, or `domains` names a domain the bank does not have. |
+| 400 | `mode` is not `exam`, `training` or `speed`; the body is non-empty and not JSON; `seed` is not six lowercase hex digits; `domains` names a domain the bank does not have; or `language` names one the bank does not ship. |
 | 409 | The environment is still starting; the caller declared a coarse pointer and this is not an mcq exam (`code: "desktop_required"` — see [The device gate](#the-device-gate)); a session is already running or ended; a preparation is already in flight; the conductor refused or could not be reached (the body carries its own words); or — pooled hands-on only — **the cluster is still holding a different draw's objects**. |
 | 500 | The bank's pool cannot satisfy its own `domainWeights` at this draw size — an authoring bug `tests/bank-weights.sh` should have caught first. |
 | 503 | This build has no route to the conductor, so a pooled hands-on bank's cluster cannot be prepared. |
@@ -830,6 +853,10 @@ response can say how long it has been going.
 persisted with the attempt. All three are omitted while idle, and on an
 attempt started before seeding existed; `domainFilter` is also omitted
 for a whole-curriculum attempt, which is what its absence means.
+`language` travels the same way: present when the attempt was started in
+one of the bank's translations, omitted for the bank's own language, and
+kept across a resume so the question that comes back is in the language
+the clock started in.
 
 ### POST /api/session/end
 
@@ -1080,9 +1107,9 @@ state volume must not turn a graded exam into a grading failure
 
 Records are **self-contained**. The certification, exam title, passing
 score and domain rollup are copied in, never referenced. The dashboard
-shows five certifications while only one bank is loadable at a time, so
+shows six certifications while only one bank is loadable at a time, so
 a record that pointed at its bank would render as blanks for the other
-four.
+five.
 
 #### counted
 
@@ -1118,14 +1145,17 @@ deliberately: a drill is the most informative thing a candidate can do
 about a weak domain, and a rollup that ignored drills would keep
 reporting the weakness they spent all week fixing.
 
-`trackCount` is `5`: a constant of the CNCF **program** — KCNA, KCSA,
-CKA, CKAD, CKS — not a count of the banks this build ships.
+`trackCount` is `6`: a constant of the CNCF **program** — KCNA, KCSA,
+CKA, CKAD, CKS and CKNE, which the program requires from 15 February
+2027 — not a count of the banks this build ships.
 
 - Deriving it from the catalog would shrink the denominator to 1
   whenever the conductor is unreachable, and tell a candidate who passed
   CKAD that they were a Kubestronaut.
 - `passedCount` counts distinct *track* certifications with a counted,
-  passing attempt, so it can never exceed `trackCount`.
+  passing attempt, so it can never exceed `trackCount`. A multiple-choice
+  bank for a certification whose real exam is hands-on (`ckne-mock`) is
+  theory practice and never counts here.
 
 ### GET /api/history
 
@@ -1163,7 +1193,7 @@ Every attempt, most recent first, plus the cross-exam summary. Always
   "summary": {
     "attempts": 1,
     "passedCount": 1,
-    "trackCount": 5,
+    "trackCount": 6,
     "weakDomains": [
       {"domain": "Services and Networking", "earned": 3, "total": 12, "percent": 25, "attempts": 1}
     ]
@@ -1282,7 +1312,7 @@ history still has a bank list).
       }
     }
   ],
-  "summary": { "attempts": 3, "passedCount": 1, "trackCount": 5, "weakDomains": [] }
+  "summary": { "attempts": 3, "passedCount": 1, "trackCount": 6, "weakDomains": [] }
 }
 ```
 
@@ -1490,6 +1520,7 @@ The exam catalog the exam selector renders. Always 200.
     {"id": "ckad-mock-01", "title": "CKAD Mock Exam", "certification": "CKAD", "description": "Developer-track exercises...", "examType": "hands-on", "durationSeconds": 7200, "passingScore": 66, "kubernetesVersion": "1.37", "questionCount": 17, "poolCount": 44, "available": true},
     {"id": "cka-mock-01", "title": "CKA Mock Exam", "certification": "CKA", "description": "Administrator-track exercises...", "examType": "hands-on", "durationSeconds": 7200, "passingScore": 66, "kubernetesVersion": "1.37", "questionCount": 16, "poolCount": 26, "available": true},
     {"id": "kcna-mock", "title": "KCNA Mock Exam", "certification": "KCNA", "description": "65 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 75, "questionCount": 65, "poolCount": 97, "available": true},
+    {"id": "ckne-mock", "title": "CKNE Theory Practice", "certification": "CKNE", "description": "75 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 66, "questionCount": 75, "poolCount": 168, "available": true},
     {"id": "cks-mock", "title": "CKS Mock Exam", "certification": "CKS", "examType": "hands-on", "available": false, "comingSoon": true, "note": "Requires security add-ons not in the kind environment yet"}
   ]
 }

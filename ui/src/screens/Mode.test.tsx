@@ -89,7 +89,7 @@ let exam: ExamInfo = ckad;
 let startStatus = 200;
 let startCalls: string[] = [];
 
-let startBodies: { mode: string; domains?: string[]; awaitStart?: boolean }[] = [];
+let startBodies: { mode: string; domains?: string[]; awaitStart?: boolean; language?: string }[] = [];
 const runningSession: SessionSnapshot = {
   state: "running",
   bank: "ckad-mock-01",
@@ -115,7 +115,7 @@ function mockApi() {
         return new Response(JSON.stringify(exam), { status: 200 });
       }
       if (url.endsWith("/api/session/start") && init?.method === "POST") {
-        const body = JSON.parse(String(init.body)) as { mode: string; domains?: string[] };
+        const body = JSON.parse(String(init.body)) as { mode: string; domains?: string[]; language?: string };
         startBodies.push(body);
         startCalls.push(body.mode);
         if (startStatus === 409) {
@@ -187,8 +187,8 @@ describe("the mode cards", () => {
     renderMode();
     await screen.findByRole("heading", { name: "Mastery" });
 
-    expect(within(cardFor("Mastery")).getByText("2h in the real exam")).toBeInTheDocument();
-    expect(within(cardFor("Exam")).queryByText(/in the real exam/)).not.toBeInTheDocument();
+    expect(within(cardFor("Mastery")).getByText("2h in Exam mode")).toBeInTheDocument();
+    expect(within(cardFor("Exam")).queryByText(/in Exam mode/)).not.toBeInTheDocument();
   });
 
   test("the capability rows follow the server's flags, and say yes or no in words", async () => {
@@ -236,7 +236,7 @@ describe("starting", () => {
 
     await user.click(screen.getByRole("button", { name: "Start Training" }));
     await waitFor(() => expect(startCalls).toEqual(["training"]));
-    expect(onSessionChange).toHaveBeenCalledWith(runningSession);
+    await waitFor(() => expect(onSessionChange).toHaveBeenCalledWith(runningSession));
   });
 
   test("a 409 refetches the authoritative session, and says why the click did nothing", async () => {
@@ -552,5 +552,62 @@ describe("what starting will actually do", () => {
     await screen.findByRole("heading", { name: "Exam" });
 
     expect(screen.queryByText(/sets them up on the cluster/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("choosing a language", () => {
+  const mcq: ExamInfo = {
+    ...ckad,
+    name: "ckne-mock",
+    title: "CKNE Theory Practice",
+    certification: "CKNE",
+    examType: "mcq",
+    language: "en",
+    translations: ["pt", "ar"],
+  };
+
+  test("a bank with translations offers them, the bank's own language pressed", async () => {
+    exam = mcq;
+    renderMode(() => {}, "ckne-mock");
+    const group = await screen.findByRole("group", { name: "Language to sit the exam in" });
+    const chips = within(group).getAllByRole("button");
+    expect(chips.map((c) => c.textContent)).toEqual(["English", "Português", "العربية"]);
+    expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+    expect(chips[1]).toHaveAttribute("lang", "pt");
+  });
+
+  test("theory practice never promises the shape of the real exam", async () => {
+    exam = mcq;
+    renderMode(() => {}, "ckne-mock");
+    await screen.findByRole("heading", { name: "Exam" });
+    expect(screen.queryByText(/real exam, with|the day itself|on the day/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/The real exam is hands-on/).length).toBeGreaterThan(0);
+  });
+
+  test("a bank without translations shows no language control at all", async () => {
+    renderMode();
+    await screen.findByRole("heading", { name: "Exam" });
+    expect(
+      screen.queryByRole("group", { name: "Language to sit the exam in" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("picking a translation sends it; the bank's own language sends nothing", async () => {
+    exam = mcq;
+    const user = userEvent.setup();
+    renderMode(() => {}, "ckne-mock");
+    await user.click(await screen.findByRole("button", { name: "Português" }));
+    await user.click(screen.getByRole("button", { name: "Start Exam" }));
+    await waitFor(() => expect(startBodies).toEqual([{ mode: "exam", awaitStart: true, language: "pt" }]));
+  });
+
+  test("switching back to the bank's own language drops the field", async () => {
+    exam = mcq;
+    const user = userEvent.setup();
+    renderMode(() => {}, "ckne-mock");
+    await user.click(await screen.findByRole("button", { name: "Português" }));
+    await user.click(screen.getByRole("button", { name: "English" }));
+    await user.click(screen.getByRole("button", { name: "Start Exam" }));
+    await waitFor(() => expect(startBodies).toEqual([{ mode: "exam", awaitStart: true }]));
   });
 });

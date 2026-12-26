@@ -160,7 +160,7 @@ func TestHistoryIsTheDashboardShapeNotTheExportShape(t *testing.T) {
 	if len(body.Attempts) != 2 || !strings.Contains(string(body.Attempts[0]), `"newer"`) {
 		t.Errorf("attempts are not newest first: %s", w.Body.String())
 	}
-	if body.Summary.Attempts != 2 || body.Summary.PassedCount != 2 || body.Summary.TrackCount != 5 {
+	if body.Summary.Attempts != 2 || body.Summary.PassedCount != 2 || body.Summary.TrackCount != 6 {
 		t.Errorf("summary = %+v", body.Summary)
 	}
 	if len(body.Summary.WeakDomains) != 2 || body.Summary.WeakDomains[0].Domain != "Observability" {
