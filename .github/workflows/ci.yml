@@ -33,6 +33,8 @@ jobs:
         run: bash tests/check-expected.selftest.sh
       - name: Release version arithmetic
         run: bash tests/next-version.sh
+      - name: Curriculum watch
+        run: bash tests/curriculum-watch.sh
       - name: Hints
         run: bash tests/bank-hints.sh
       - name: MCQ banks

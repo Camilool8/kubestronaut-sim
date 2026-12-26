@@ -7,9 +7,13 @@
 # again for every certification the repo grows a bank for. So nothing here
 # names a version. The declared side is read out of the tree by
 # tests/check-k8s-pins.sh; the upstream side is parsed out of whatever
-# cncf/curriculum happens to publish today. A CKAD_Curriculum_v1.37.pdf is
-# caught with no edit to this file, and so is a CKA one the day a CKA bank
-# lands.
+# cncf/curriculum happens to publish today. A new version of any exam is caught
+# with no edit to this file.
+#
+# Upstream states the version in its README, after the link to each exam:
+#   * [Certified Kubernetes ... (CKA)](CKA_Curriculum.pdf) (v1.37)
+# Until December 2026 it was in the file names (CKAD_Curriculum_v1.35.pdf). Both
+# are read, and the highest version of an exam wins.
 #
 #   curriculum-watch.sh              compare, and open an issue if behind
 #   curriculum-watch.sh --dry-run    compare, and print the issue it would open
@@ -22,12 +26,13 @@
 #   CURRICULUM_LISTING_FILE     read the upstream file list from here instead
 #                               of the API (tests: fixture the transport, run
 #                               the real parser)
+#   CURRICULUM_README_FILE      read the upstream README from here, same reason
 #   CURRICULUM_ISSUES_FILE      read the existing-issue listing from here
 #                               instead of the API, same reason
 #
 # It fails, loudly, rather than reporting "nothing to do", when it cannot read
-# the upstream listing, when that listing yields no versioned curriculum at
-# all, when the declared side cannot be read, or when not one of the
+# the upstream listing, when neither it nor the README yields a versioned
+# curriculum, when the declared side cannot be read, or when not one of the
 # certifications this repo tracks could be compared. A watcher that finds
 # nothing looks exactly like a watcher that found nothing to report, and the
 # difference is the whole value of it.
@@ -140,11 +145,33 @@ parse_curricula() {
   done
 }
 
+upstream_readme() {
+  if [ -n "${CURRICULUM_README_FILE:-}" ]; then
+    cat -- "$CURRICULUM_README_FILE"
+    return
+  fi
+  api "repos/$CURRICULUM_REPO/readme" | jq -r '.content // empty | gsub("\\s"; "") | @base64d'
+}
+
+# stdin: the README. stdout: CERT<TAB>VERSION for each link to a curriculum PDF
+# with a version straight after it. A link into old-versions/ is skipped, as
+# above, and so is an exam without a version.
+parse_readme() {
+  local line
+  local linkre='\]\(([^)]*/)?([A-Za-z][A-Za-z0-9]*)_Curriculum[^)/]*\.pdf\)[[:space:]]*\([vV]([0-9]+\.[0-9]+([.][0-9]+)?)\)'
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ $line =~ $linkre ]] || continue
+    case ${BASH_REMATCH[1]} in *old-versions/*) continue ;; esac
+    printf '%s\t%s\n' "$(printf '%s' "${BASH_REMATCH[2]}" | tr '[:lower:]' '[:upper:]')" "${BASH_REMATCH[3]}"
+  done
+}
+
 paths=$(upstream_paths)
 [ -n "$paths" ] || fatal "could not read the file listing of $CURRICULUM_REPO"
 
 pairs=$(printf '%s\n' "$paths" | parse_curricula)
 [ -n "$pairs" ] || fatal "read $CURRICULUM_REPO but recognised no curriculum in it — the layout changed"
+pairs=$(printf '%s\n' "$pairs"; upstream_readme | parse_readme)
 
 # Highest version per certification.
 upstream_certs=$(printf '%s\n' "$pairs" | cut -f1 | sort -u)
@@ -166,7 +193,7 @@ for cert in $upstream_certs; do
 done
 
 [ "$versioned" -gt 0 ] \
-  || fatal "$CURRICULUM_REPO published $(printf '%s\n' "$upstream_certs" | wc -l | tr -d ' ') curricula, none carrying a version — the naming changed"
+  || fatal "$CURRICULUM_REPO published $(printf '%s\n' "$upstream_certs" | wc -l | tr -d ' ') curricula, none with a version in its file name or in the README — the format changed"
 
 upstream_version_of() { # cert -> version, empty when upstream publishes none
   printf '%s' "$upstream_table" | awk -F'\t' -v c="$1" '$1==c{print $2; exit}'
