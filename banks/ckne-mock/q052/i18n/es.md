@@ -13,4 +13,4 @@
 
 ## Solution
 
-**kubeproxy_sync_proxy_rules_duration_seconds** es la respuesta correcta: `kubeproxy_sync_proxy_rules_duration_seconds` mide el tiempo de sincronización de las reglas. En clusters grandes con modo iptables, este valor aumenta, creando ventanas en las que los endpoints nuevos todavía no reciben tráfico. Valores altos justifican IPVS o eBPF.
+**kubeproxy_sync_proxy_rules_duration_seconds** es la respuesta correcta: `kubeproxy_sync_proxy_rules_duration_seconds` mide el tiempo de sincronización de las reglas. En clusters grandes con modo iptables, este valor aumenta, creando ventanas en las que los endpoints nuevos todavía no reciben tráfico. Valores altos justifican nftables o eBPF.

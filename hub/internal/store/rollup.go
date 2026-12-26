@@ -7,7 +7,8 @@ import (
 	"time"
 )
 
-var track = []string{"KCNA", "KCSA", "CKA", "CKAD", "CKS"}
+// CKNE is required for the Kubestronaut title from 15 February 2027.
+var track = []string{"KCNA", "KCSA", "CKA", "CKAD", "CKS", "CKNE"}
 
 const modeTraining = "training"
 

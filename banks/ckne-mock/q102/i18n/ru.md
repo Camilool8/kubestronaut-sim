@@ -13,4 +13,4 @@
 
 ## Solution
 
-**Нет: NetworkPolicy является namespaced-ресурсом** — правильный ответ: `spec.podSelector` выбирает targets ТОЛЬКО в namespace самой policy. `namespaceSelector` используется только в rules from/to для определения разрешённых источников/назначений, но не для выбора изолируемых pods. Для cluster scope применяются AdminNetworkPolicy или CRDs CNI.
+**Нет: NetworkPolicy является namespaced-ресурсом** — правильный ответ: `spec.podSelector` выбирает targets ТОЛЬКО в namespace самой policy. `namespaceSelector` используется только в rules from/to для определения разрешённых источников/назначений, но не для выбора изолируемых pods. Для cluster scope применяются ClusterNetworkPolicy или CRDs CNI.

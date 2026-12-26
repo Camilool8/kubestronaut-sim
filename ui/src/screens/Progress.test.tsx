@@ -96,7 +96,7 @@ const drill: AttemptRecord = {
 const summary = {
   attempts: 2,
   passedCount: 1,
-  trackCount: 5,
+  trackCount: 6,
   weakDomains: [
     { domain: "Services and Networking", earned: 6, total: 14, percent: 42, attempts: 3 },
     { domain: "Observability", earned: 8, total: 12, percent: 67, attempts: 2 },

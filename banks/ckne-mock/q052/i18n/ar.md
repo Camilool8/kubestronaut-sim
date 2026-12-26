@@ -13,4 +13,4 @@
 
 ## Solution
 
-**kubeproxy_sync_proxy_rules_duration_seconds** هي الإجابة الصحيحة: تقيس `kubeproxy_sync_proxy_rules_duration_seconds` زمن مزامنة القواعد. ترتفع في clusters الكبيرة بوضع iptables وتخلق نافذة لا تصل فيها الحركة إلى endpoints الجديدة؛ قد يبرر ذلك IPVS أو eBPF.
+**kubeproxy_sync_proxy_rules_duration_seconds** هي الإجابة الصحيحة: تقيس `kubeproxy_sync_proxy_rules_duration_seconds` زمن مزامنة القواعد. ترتفع في clusters الكبيرة بوضع iptables وتخلق نافذة لا تصل فيها الحركة إلى endpoints الجديدة؛ قد يبرر ذلك nftables أو eBPF.

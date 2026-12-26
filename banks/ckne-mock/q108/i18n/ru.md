@@ -1,4 +1,4 @@
-<!-- options-digest: ce0a3331308f -->
+<!-- options-digest: a6b1ec950bf0 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- cilium status | grep Encryption
+- cilium-dbg status | grep Encryption
 - kubectl get secrets
 - Выполнить ping между pods
 - Посмотреть цвета pods в dashboard
 
 ## Solution
 
-**cilium status | grep Encryption** — правильный ответ: Проверка в три слоя: agent сообщает режим; `wg show` подтверждает peers и недавние handshakes; capture на физической NIC должен показывать только packets WireGuard UDP 51871 вместо открытого payload между IP pods.
+**cilium-dbg status | grep Encryption** — правильный ответ: Проверка в три слоя: agent сообщает режим; `wg show` подтверждает peers и недавние handshakes; capture на физической NIC должен показывать только packets WireGuard UDP 51871 вместо открытого payload между IP pods.

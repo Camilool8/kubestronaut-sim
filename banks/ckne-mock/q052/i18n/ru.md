@@ -13,4 +13,4 @@
 
 ## Solution
 
-**kubeproxy_sync_proxy_rules_duration_seconds** — правильный ответ: `kubeproxy_sync_proxy_rules_duration_seconds` измеряет длительность синхронизации правил. В крупных кластерах с режимом iptables она растёт, создавая окна, когда новые endpoints ещё не получают трафик. Высокие значения являются аргументом в пользу IPVS или eBPF.
+**kubeproxy_sync_proxy_rules_duration_seconds** — правильный ответ: `kubeproxy_sync_proxy_rules_duration_seconds` измеряет длительность синхронизации правил. В крупных кластерах с режимом iptables она растёт, создавая окна, когда новые endpoints ещё не получают трафик. Высокие значения являются аргументом в пользу nftables или eBPF.

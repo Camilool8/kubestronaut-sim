@@ -13,4 +13,4 @@ Vous pinguez le ClusterIP d'un Service sans réponse, mais curl sur le port du S
 
 ## Solution
 
-**Les VIPs sont des règles DNAT, sans interface répondant à l'ICMP** est la bonne réponse : Piège du dépannage : le VIP n'est attaché à aucune interface ; iptables/IPVS/eBPF ne traduisent que `VIP:port`. Testez les Services avec `nc -zv`/`curl`, jamais avec ping.
+**Les VIPs sont des règles DNAT, sans interface répondant à l'ICMP** est la bonne réponse : Piège du dépannage : le VIP n'est attaché à aucune interface ; iptables/nftables/eBPF ne traduisent que `VIP:port`. Testez les Services avec `nc -zv`/`curl`, jamais avec ping.

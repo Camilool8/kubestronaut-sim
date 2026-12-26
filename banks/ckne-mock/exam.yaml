@@ -6,7 +6,7 @@ metadata:
   certification: CKNE
   description: >-
     Kubernetes networking end to end: CNI and IPAM, Services and DNS,
-    Gateway API, NetworkPolicy and encryption, observability. 75 of 170
+    Gateway API, NetworkPolicy and encryption, observability. 75 of 168
     questions each attempt, weighted to the five domains the Linux
     Foundation published, every answer explained, in seven languages.
     The real CKNE is hands-on; this bank drills the knowledge behind it.
@@ -617,7 +617,7 @@ spec:
       options:
         - "ping 8.8.8.8 from your machine"
         - "kubectl get nodes -o wide checking INTERNAL-IP and version"
-        - "kubectl run test --rm -it --image=busybox:1.36 -- nslookup kubernetes.default"
+        - "kubectl run test --rm -it --image=busybox:1.36 -- nslookup kubernetes.default.svc.cluster.local"
         - "kubectl top pods --containers across kube-system"
       correct: [2]
     - id: q067
@@ -629,15 +629,6 @@ spec:
         - "DNS is down in the pod's namespace"
         - "The pod needs root privileges"
       correct: [0]
-    - id: q068
-      domain: Core Infrastructure and CNI
-      multi: false
-      options:
-        - "Because the command was deprecated"
-        - "Runtimes don't create named netns; use lsns -t net"
-        - "Because you must be root and use sudo twice"
-        - "Because pods don't use namespaces"
-      correct: [1]
     - id: q069
       domain: Service Networking and DNS
       multi: false
@@ -790,15 +781,6 @@ spec:
         - "A ReferenceGrant in the Service's namespace authorizing the route"
         - "Nothing, cross-namespace references are allowed by default"
         - "Put the Gateway in kube-system"
-      correct: [1]
-    - id: q086
-      domain: Advanced Traffic Management
-      multi: false
-      options:
-        - "Training the model inside the cluster"
-        - "Mapping the model name to an InferencePool, with criticality"
-        - "Defining how many GPUs each node exposes to the scheduler"
-        - "Replacing the model server's Deployment"
       correct: [1]
     - id: q087
       domain: Advanced Traffic Management
@@ -986,14 +968,14 @@ spec:
       options:
         - "A firewall for the internet only"
         - "It replaces RBAC for network traffic"
-        - "Cluster scope, priority and Allow/Deny/Pass actions"
+        - "Cluster scope, priority and Accept/Deny/Pass actions"
         - "Nothing, it's just a NetworkPolicy rename"
       correct: [2]
     - id: q108
       domain: Network Security and Policy
       multi: false
       options:
-        - "cilium status | grep Encryption"
+        - "cilium-dbg status | grep Encryption"
         - "kubectl get secrets"
         - "ping between the pods"
         - "Look at the pod colors in the dashboard"
@@ -1093,7 +1075,7 @@ spec:
       multi: false
       options:
         - "Only CPU usage"
-        - "dns, drop, tcp, flow, icmp, http"
+        - "dns, drop, tcp, flow, icmp, httpV2"
         - "Cloud billing metrics"
         - "Only text logs"
       correct: [1]

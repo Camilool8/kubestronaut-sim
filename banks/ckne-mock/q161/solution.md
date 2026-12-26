@@ -2,6 +2,6 @@
 
 Why the others are wrong:
 
-- **It only logs, without blocking** — AuthorizationPolicy has no log-only action; an ALLOW policy either matches or it does not, and a non-match is a denial.
+- **It only logs, without blocking** — logging only is what `action: AUDIT` does; with no action set, the policy is ALLOW, and a request that matches no ALLOW rule is denied.
 - **A validation error** — an empty spec is valid — it is the documented idiom for deny-all.
 - **It allows everything (empty spec = no restriction)** — the inversion is the trap: an ALLOW policy with no rules allows nothing, so everything not matched is denied.

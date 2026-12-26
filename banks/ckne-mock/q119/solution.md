@@ -1,4 +1,4 @@
-**dns, drop, tcp, flow, icmp, http** is correct: Enabling `hubble.metrics.enabled={dns,drop,tcp,flow,icmp,http}`, Hubble exposes series per namespace/workload: DNS queries and errors, drop reasons (policy, CT), TCP flags and HTTP codes/latencies — the basis of the Grafana/Cilium network dashboards.
+**dns, drop, tcp, flow, icmp, httpV2** is correct: Enabling `hubble.metrics.enabled={dns,drop,tcp,flow,icmp,httpV2}`, Hubble exposes series per namespace/workload: DNS queries and errors, drop reasons (policy, CT), TCP flags and HTTP codes/latencies — the basis of the Grafana/Cilium network dashboards.
 
 Why the others are wrong:
 

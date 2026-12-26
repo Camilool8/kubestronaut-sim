@@ -135,15 +135,15 @@ func TestSummarize(t *testing.T) {
 	if sum.Attempts != 7 {
 		t.Errorf("Attempts = %d, want 7", sum.Attempts)
 	}
-	if sum.TrackCount != 5 {
-		t.Errorf("TrackCount = %d, want 5 — the Kubestronaut path, not the banks that happen to exist", sum.TrackCount)
+	if sum.TrackCount != 6 {
+		t.Errorf("TrackCount = %d, want 6 — the Kubestronaut path, not the banks that happen to exist", sum.TrackCount)
 	}
 
 	if sum.PassedCount != 2 {
 		t.Errorf("PassedCount = %d, want 2", sum.PassedCount)
 	}
 	if sum.PassedCount > sum.TrackCount {
-		t.Error("PassedCount exceeded TrackCount; '6 of 5' must be unreachable")
+		t.Error("PassedCount exceeded TrackCount; '7 of 6' must be unreachable")
 	}
 }
 

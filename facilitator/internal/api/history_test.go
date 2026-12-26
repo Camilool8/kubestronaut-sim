@@ -104,8 +104,8 @@ func TestHistoryGetEmpty(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if got.Summary.TrackCount != 5 {
-		t.Errorf("summary.trackCount = %d, want 5", got.Summary.TrackCount)
+	if got.Summary.TrackCount != 6 {
+		t.Errorf("summary.trackCount = %d, want 6", got.Summary.TrackCount)
 	}
 }
 
@@ -148,7 +148,7 @@ func TestHistorySummary(t *testing.T) {
 	}
 	var got history.Summary
 	json.Unmarshal(w.Body.Bytes(), &got)
-	if got.Attempts != 2 || got.PassedCount != 1 || got.TrackCount != 5 {
+	if got.Attempts != 2 || got.PassedCount != 1 || got.TrackCount != 6 {
 		t.Errorf("summary = %+v, want 2 attempts / 1 passed / 5 track", got)
 	}
 	if len(got.WeakDomains) != 1 || got.WeakDomains[0].Domain != "Domain One" {

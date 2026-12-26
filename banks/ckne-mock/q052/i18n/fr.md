@@ -13,4 +13,4 @@ Quelle métrique de kube-proxy indique que les règles de Service mettent longte
 
 ## Solution
 
-**kubeproxy_sync_proxy_rules_duration_seconds** est la bonne réponse : `kubeproxy_sync_proxy_rules_duration_seconds` mesure le temps de synchronisation des règles. Dans les gros clusters en mode iptables, elle grandit — fenêtres où les nouveaux endpoints ne reçoivent pas encore de trafic. Des valeurs hautes justifient IPVS ou eBPF.
+**kubeproxy_sync_proxy_rules_duration_seconds** est la bonne réponse : `kubeproxy_sync_proxy_rules_duration_seconds` mesure le temps de synchronisation des règles. Dans les gros clusters en mode iptables, elle grandit — fenêtres où les nouveaux endpoints ne reçoivent pas encore de trafic. Des valeurs hautes justifient nftables ou eBPF.

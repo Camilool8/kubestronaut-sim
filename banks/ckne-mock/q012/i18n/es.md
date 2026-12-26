@@ -13,4 +13,4 @@
 
 ## Solution
 
-**Complejidad O(1) en el reenvío y algoritmos de balanceo** es la respuesta correcta: En modo iptables, las reglas crecen con el número de Services y se evalúan secuencialmente. IPVS utiliza tablas hash en el kernel (búsqueda ~O(1)) y ofrece round-robin, least-connections y source-hash. Ambos siguen siendo L4.
+**Complejidad O(1) en el reenvío y algoritmos de balanceo** es la respuesta correcta: En modo iptables, las reglas crecen con el número de Services y se evalúan secuencialmente. IPVS utiliza tablas hash en el kernel (búsqueda ~O(1)) y ofrece round-robin, least-connections y source-hash. Ambos siguen siendo L4. El modo IPVS está obsoleto desde Kubernetes 1.35; el reemplazo recomendado es nftables.

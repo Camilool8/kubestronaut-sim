@@ -13,4 +13,4 @@ Qual a principal vantagem do modo IPVS do kube-proxy em relação ao modo iptabl
 
 ## Solution
 
-**Complexidade O(1) no encaminhamento e algoritmos de balanceamento** é a resposta correta: No modo iptables, as regras crescem com o nº de Services e são avaliadas sequencialmente. O IPVS usa tabelas hash no kernel (lookup ~O(1)) e oferece round-robin, least-connections, source-hash. Ambos continuam sendo L4.
+**Complexidade O(1) no encaminhamento e algoritmos de balanceamento** é a resposta correta: No modo iptables, as regras crescem com o nº de Services e são avaliadas sequencialmente. O IPVS usa tabelas hash no kernel (lookup ~O(1)) e oferece round-robin, least-connections, source-hash. Ambos continuam sendo L4. O modo IPVS está obsoleto desde o Kubernetes 1.35; o substituto recomendado é o nftables.

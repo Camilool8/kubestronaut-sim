@@ -13,4 +13,4 @@
 
 ## Solution
 
-**تعقيد توجيه يقارب O(1) وخوارزميات موازنة متعددة** هي الإجابة الصحيحة: في iptables تزداد القواعد مع عدد Services وتُفحص تسلسلياً. يستخدم IPVS جداول hash داخل kernel ببحث يقارب O(1) ويوفر round-robin وleast-connections وsource-hash. كلاهما يبقى L4.
+**تعقيد توجيه يقارب O(1) وخوارزميات موازنة متعددة** هي الإجابة الصحيحة: في iptables تزداد القواعد مع عدد Services وتُفحص تسلسلياً. يستخدم IPVS جداول hash داخل kernel ببحث يقارب O(1) ويوفر round-robin وleast-connections وsource-hash. كلاهما يبقى L4. وضع IPVS مهمل منذ Kubernetes 1.35، والبديل الموصى به هو nftables.

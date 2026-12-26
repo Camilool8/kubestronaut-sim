@@ -109,7 +109,7 @@ export const strings = {
 
     untimed: "No limit",
 
-    fullClock: (full: string) => `${full} in the real exam`,
+    fullClock: (full: string) => `${full} in Exam mode`,
     recommended: "Recommended",
 
     capHelp: "Hints and reference solutions",

@@ -1,6 +1,6 @@
 # CKNE Mock Exam bank
 
-170 original multiple-choice questions, of which 75 are drawn at random
+168 original multiple-choice questions, of which 75 are drawn at random
 for each attempt (`spec.examLength`): 90 minutes, 66% to pass,
 single-answer items, every question tagged to a curriculum domain.
 Domain weights are enforced on every draw (`exam.DrawMCQ` stratifies

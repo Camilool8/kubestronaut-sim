@@ -56,8 +56,8 @@ func TestSummaryCountsOnlyTrackCertificationsThatActuallyCount(t *testing.T) {
 		t.Errorf("PassedCount = %d, want 2 (CKAD and KCNA)", sum.PassedCount)
 	}
 
-	if sum.TrackCount != 5 {
-		t.Errorf("TrackCount = %d, want 5", sum.TrackCount)
+	if sum.TrackCount != 6 {
+		t.Errorf("TrackCount = %d, want 6", sum.TrackCount)
 	}
 	if sum.PassedCount > sum.TrackCount {
 		t.Error("'6 of 5' must be unreachable")

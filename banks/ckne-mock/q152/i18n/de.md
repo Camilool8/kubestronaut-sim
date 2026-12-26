@@ -2,7 +2,7 @@
 
 ## Question
 
-Beim Neustart des BGP-Agents (Cilium/Calico-Upgrade) fiel der Traffic der announcten VIPs ~30 s aus, bis die Session wieder stand. Welche zwei Mechanismen reduzieren das?
+Beim Neustart des BGP-Agents (CNI-Upgrade) fiel der Traffic der announcten VIPs ~30 s aus, bis die Session wieder stand. Welche zwei Mechanismen reduzieren das?
 
 ## Options
 

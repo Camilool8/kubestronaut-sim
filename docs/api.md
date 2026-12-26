@@ -1107,9 +1107,9 @@ state volume must not turn a graded exam into a grading failure
 
 Records are **self-contained**. The certification, exam title, passing
 score and domain rollup are copied in, never referenced. The dashboard
-shows five certifications while only one bank is loadable at a time, so
+shows six certifications while only one bank is loadable at a time, so
 a record that pointed at its bank would render as blanks for the other
-four.
+five.
 
 #### counted
 
@@ -1145,8 +1145,9 @@ deliberately: a drill is the most informative thing a candidate can do
 about a weak domain, and a rollup that ignored drills would keep
 reporting the weakness they spent all week fixing.
 
-`trackCount` is `5`: a constant of the CNCF **program** — KCNA, KCSA,
-CKA, CKAD, CKS — not a count of the banks this build ships.
+`trackCount` is `6`: a constant of the CNCF **program** — KCNA, KCSA,
+CKA, CKAD, CKS and CKNE, which the program requires from 15 February
+2027 — not a count of the banks this build ships.
 
 - Deriving it from the catalog would shrink the denominator to 1
   whenever the conductor is unreachable, and tell a candidate who passed
@@ -1190,7 +1191,7 @@ Every attempt, most recent first, plus the cross-exam summary. Always
   "summary": {
     "attempts": 1,
     "passedCount": 1,
-    "trackCount": 5,
+    "trackCount": 6,
     "weakDomains": [
       {"domain": "Services and Networking", "earned": 3, "total": 12, "percent": 25, "attempts": 1}
     ]
@@ -1309,7 +1310,7 @@ history still has a bank list).
       }
     }
   ],
-  "summary": { "attempts": 3, "passedCount": 1, "trackCount": 5, "weakDomains": [] }
+  "summary": { "attempts": 3, "passedCount": 1, "trackCount": 6, "weakDomains": [] }
 }
 ```
 
@@ -1517,7 +1518,7 @@ The exam catalog the exam selector renders. Always 200.
     {"id": "ckad-mock-01", "title": "CKAD Mock Exam", "certification": "CKAD", "description": "Developer-track exercises...", "examType": "hands-on", "durationSeconds": 7200, "passingScore": 66, "kubernetesVersion": "1.37", "questionCount": 17, "poolCount": 44, "available": true},
     {"id": "cka-mock-01", "title": "CKA Mock Exam", "certification": "CKA", "description": "Administrator-track exercises...", "examType": "hands-on", "durationSeconds": 7200, "passingScore": 66, "kubernetesVersion": "1.37", "questionCount": 16, "poolCount": 26, "available": true},
     {"id": "kcna-mock", "title": "KCNA Mock Exam", "certification": "KCNA", "description": "65 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 75, "questionCount": 65, "poolCount": 97, "available": true},
-    {"id": "ckne-mock", "title": "CKNE Mock Exam", "certification": "CKNE", "description": "75 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 66, "questionCount": 75, "poolCount": 170, "available": true},
+    {"id": "ckne-mock", "title": "CKNE Mock Exam", "certification": "CKNE", "description": "75 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 66, "questionCount": 75, "poolCount": 168, "available": true},
     {"id": "cks-mock", "title": "CKS Mock Exam", "certification": "CKS", "examType": "hands-on", "available": false, "comingSoon": true, "note": "Requires security add-ons not in the kind environment yet"}
   ]
 }

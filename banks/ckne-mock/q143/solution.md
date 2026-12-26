@@ -4,4 +4,4 @@ Why the others are wrong:
 
 - **kube-proxy is always too slow** — kube-proxy propagates endpoint changes within seconds; that is not what produces a 3-second window of errors from a pod that reports ready.
 - **EndpointSlices have a mandatory 3s delay** — there is no built-in delay; the endpoint is published the moment the pod's readiness condition becomes true.
-- **502s are normal in rollouts** — a correct probe makes rollouts zero-error; 502s mean traffic reached a pod before its application could answer.
+- **502s are normal in rollouts** — 502s are a fault to fix, not a cost of rolling out: they mean traffic reached a pod before its application could answer.

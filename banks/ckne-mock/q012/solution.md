@@ -1,4 +1,4 @@
-**O(1) forwarding complexity and balancing algorithms** is correct: In iptables mode, rules grow with the number of Services and are evaluated sequentially. IPVS uses in-kernel hash tables (~O(1) lookup) and offers round-robin, least-connections, source-hash. Both remain L4.
+**O(1) forwarding complexity and balancing algorithms** is correct: In iptables mode, rules grow with the number of Services and are evaluated sequentially. IPVS uses in-kernel hash tables (~O(1) lookup) and offers round-robin, least-connections, source-hash. Both remain L4. IPVS mode is deprecated since Kubernetes 1.35; nftables is the recommended replacement.
 
 Why the others are wrong:
 

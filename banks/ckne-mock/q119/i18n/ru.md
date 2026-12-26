@@ -1,4 +1,4 @@
-<!-- options-digest: 99f016ae1f28 -->
+<!-- options-digest: a8f5ec95ce5b -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - Только использование CPU
-- dns, drop, tcp, flow, icmp, http
+- dns, drop, tcp, flow, icmp, httpV2
 - Метрики cloud billing
 - Только текстовые logs
 
 ## Solution
 
-**dns, drop, tcp, flow, icmp, http** — правильный ответ: При `hubble.metrics.enabled={dns,drop,tcp,flow,icmp,http}` Hubble публикует series по namespace/workload: DNS queries/errors, причины drops (policy, CT), TCP flags и HTTP codes/latencies — основу сетевых dashboards Grafana/Cilium.
+**dns, drop, tcp, flow, icmp, httpV2** — правильный ответ: При `hubble.metrics.enabled={dns,drop,tcp,flow,icmp,httpV2}` Hubble публикует series по namespace/workload: DNS queries/errors, причины drops (policy, CT), TCP flags и HTTP codes/latencies — основу сетевых dashboards Grafana/Cilium.

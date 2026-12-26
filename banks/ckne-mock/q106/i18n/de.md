@@ -13,4 +13,4 @@ Wie erzeugt man in Calico ein explizites Deny mit Vorrang vor Allow-Regeln?
 
 ## Solution
 
-**Calico-Policies mit action: Deny und dem order-Feld** ist die richtige Antwort: Calico-Policies (GlobalNetworkPolicy/NetworkPolicy) haben `order` und Allow/Deny/Log/Pass — klassisches Firewall-Modell. Ein Deny mit niedriger Order schlägt spätere Allows. Die native API kann das nicht; daher nutzen regulierte Umgebungen CNI-CRDs oder AdminNetworkPolicy.
+**Calico-Policies mit action: Deny und dem order-Feld** ist die richtige Antwort: Calico-Policies (GlobalNetworkPolicy/NetworkPolicy) haben `order` und Allow/Deny/Log/Pass — klassisches Firewall-Modell. Ein Deny mit niedriger Order schlägt spätere Allows. Die native API kann das nicht; daher nutzen regulierte Umgebungen CNI-CRDs oder ClusterNetworkPolicy.

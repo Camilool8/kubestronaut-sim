@@ -1,4 +1,4 @@
-<!-- options-digest: ce0a3331308f -->
+<!-- options-digest: a6b1ec950bf0 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- cilium status | grep Encryption
+- cilium-dbg status | grep Encryption
 - kubectl get secrets
 - ping بين pods
 - مراقبة ألوان pods في dashboard
 
 ## Solution
 
-**cilium status | grep Encryption** هي الإجابة الصحيحة: تحقق على ثلاث طبقات: يعرض agent وضع التشفير، ويؤكد `wg show` وجود peers وhandshakes حديثة، ويجب أن يظهر capture على NIC الفيزيائية packets WireGuard على UDP 51871 بدلاً من payload واضح بين عناوين pods.
+**cilium-dbg status | grep Encryption** هي الإجابة الصحيحة: تحقق على ثلاث طبقات: يعرض agent وضع التشفير، ويؤكد `wg show` وجود peers وhandshakes حديثة، ويجب أن يظهر capture على NIC الفيزيائية packets WireGuard على UDP 51871 بدلاً من payload واضح بين عناوين pods.

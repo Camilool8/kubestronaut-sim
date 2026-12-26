@@ -1,4 +1,4 @@
-**Graceful Restart (keeps routes during restart) and BFD (ms detection)** is correct: Graceful Restart distinguishes "planned restart" from "dead node", preserving forwarding; BFD speeds detection when the node REALLY dies. Together: upgrades without blackholes and sub-second failover.
+**Graceful Restart (keeps routes during restart) and BFD (ms detection)** is correct: Graceful Restart distinguishes "planned restart" from "dead node", preserving forwarding; BFD speeds detection when the node REALLY dies. Together: upgrades without blackholes and sub-second failover. BFD support depends on the CNI: open-source Cilium, for example, does not offer it.
 
 Why the others are wrong:
 

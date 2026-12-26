@@ -4,4 +4,4 @@ Why the others are wrong:
 
 - **Restarting the CNI fixes it for good** — restarting the CNI flushes state temporarily; the table refills under the same load, so nothing is confirmed and nothing is fixed.
 - **Watch apiserver_request_total; scale the apiserver** — the API server is not in the data path of pod connections; its request rate is unrelated to kernel conntrack drops.
-- **Check coredns_cache_hits_total; clear the CoreDNS cache** — DNS cache hits do not consume conntrack entries in the kernel stack where the drop is logged; the message names conntrack, not DNS.
+- **Check coredns_cache_hits_total; clear the CoreDNS cache** — the message names conntrack, not DNS; clearing the CoreDNS cache frees no conntrack entry.

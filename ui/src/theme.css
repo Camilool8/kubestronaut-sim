@@ -5036,7 +5036,7 @@ h2[tabindex="-1"]:focus {
   line-height: 1.65;
 }
 
-.mcq-question .mcq-pane > .md > p {
+.mcq-question .mcq-prompt > .md > p {
   font-size: var(--text-2xl);
   font-weight: 500;
   line-height: 1.5;

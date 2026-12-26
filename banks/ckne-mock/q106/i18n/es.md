@@ -13,4 +13,4 @@ En Calico, ¿cómo crea un deny explícito con precedencia sobre las reglas allo
 
 ## Solution
 
-**Policies de Calico con action: Deny y el campo order** es la respuesta correcta: Las policies de Calico tienen `order` y acciones Allow/Deny/Log/Pass, como un firewall clásico. Un Deny con order bajo vence a allows posteriores. La API nativa no ofrece esto; por eso los entornos regulados utilizan CRD del CNI o AdminNetworkPolicy.
+**Policies de Calico con action: Deny y el campo order** es la respuesta correcta: Las policies de Calico tienen `order` y acciones Allow/Deny/Log/Pass, como un firewall clásico. Un Deny con order bajo vence a allows posteriores. La API nativa no ofrece esto; por eso los entornos regulados utilizan CRD del CNI o ClusterNetworkPolicy.

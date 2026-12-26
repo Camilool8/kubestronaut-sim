@@ -3,5 +3,5 @@
 Why the others are wrong:
 
 - **Excluding the namespace from the CNI** — the CNI is what enforces policies; removing a namespace from it would leave those pods with no networking at all, not with a deny posture.
-- **podSelector: deny-all with policyTypes: [Ingress]** — `podSelector` is a label selector, not a name — `deny-all` would match a label key that no pod carries, so the policy selects nothing and isolates nothing.
+- **podSelector: deny-all with policyTypes: [Ingress]** — `podSelector` is a label selector object, not a name: the API server rejects a plain string there, so no policy is created.
 - **A policy with ingress: [{}] covering all pods** — an empty rule item matches every source, so `ingress: [{}]` allows all inbound traffic — the exact opposite of a default deny.

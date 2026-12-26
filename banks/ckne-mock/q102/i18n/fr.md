@@ -13,4 +13,4 @@ Une NetworkPolicy créée dans le namespace « prod » peut-elle sélectionner e
 
 ## Solution
 
-**Non : la NetworkPolicy est namespacée** est la bonne réponse : Le `spec.podSelector` sélectionne des cibles UNIQUEMENT dans le namespace de la policy. Le `namespaceSelector` n'apparaît que dans les règles from/to (sources/destinations autorisées), jamais pour choisir qui est isolé. Pour la portée cluster : AdminNetworkPolicy ou CRD du CNI.
+**Non : la NetworkPolicy est namespacée** est la bonne réponse : Le `spec.podSelector` sélectionne des cibles UNIQUEMENT dans le namespace de la policy. Le `namespaceSelector` n'apparaît que dans les règles from/to (sources/destinations autorisées), jamais pour choisir qui est isolé. Pour la portée cluster : ClusterNetworkPolicy ou CRD du CNI.

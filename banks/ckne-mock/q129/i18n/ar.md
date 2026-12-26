@@ -13,4 +13,4 @@
 
 ## Solution
 
-**الـ VIP عبارة عن قواعد DNAT ولا توجد واجهة ترد على ICMP** هي الإجابة الصحيحة: لا يُسند VIP إلى واجهة حقيقية؛ تترجم iptables أو IPVS أو eBPF فقط `VIP:port`. اختبر Services عبر `nc -zv` أو `curl` لا عبر ping.
+**الـ VIP عبارة عن قواعد DNAT ولا توجد واجهة ترد على ICMP** هي الإجابة الصحيحة: لا يُسند VIP إلى واجهة حقيقية؛ تترجم iptables أو nftables أو eBPF فقط `VIP:port`. اختبر Services عبر `nc -zv` أو `curl` لا عبر ping.

@@ -127,7 +127,7 @@ const catalogJSON = {
   summary: {
     attempts: 2,
     passedCount: 1,
-    trackCount: 5,
+    trackCount: 6,
     weakDomains: [{ domain: "Config", earned: 4, total: 10, percent: 40, attempts: 2 }],
   },
 };

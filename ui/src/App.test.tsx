@@ -58,7 +58,7 @@ const catalog = {
       progress: noProgress,
     },
   ],
-  summary: { attempts: 0, passedCount: 0, trackCount: 5, weakDomains: [] },
+  summary: { attempts: 0, passedCount: 0, trackCount: 6, weakDomains: [] },
 };
 
 const freshJob: ControlJob = {

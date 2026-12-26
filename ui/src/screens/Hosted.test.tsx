@@ -62,7 +62,7 @@ const localStubs: Record<string, unknown> = {
         progress: { attempts: 0, counted: 0, passed: false, weakDomains: [] },
       },
     ],
-    summary: { attempts: 0, passedCount: 0, trackCount: 5, weakDomains: [] },
+    summary: { attempts: 0, passedCount: 0, trackCount: 6, weakDomains: [] },
   },
   "/api/control/status": { busy: false },
 };
@@ -146,7 +146,7 @@ function stubFetch() {
       if (url.endsWith("/api/history")) {
         return json({
           attempts: [attemptRecord],
-          summary: { attempts: 1, passedCount: 1, trackCount: 5, weakDomains: [] },
+          summary: { attempts: 1, passedCount: 1, trackCount: 6, weakDomains: [] },
         });
       }
       if (url.includes("/api/history/")) return json(attemptResults);

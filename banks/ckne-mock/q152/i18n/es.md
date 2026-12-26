@@ -2,7 +2,7 @@
 
 ## Question
 
-Al reiniciar el agente BGP (upgrade de Cilium/Calico) en un nodo, el tráfico hacia los VIP que anunciaba cayó durante unos 30 segundos hasta restablecerse la sesión. ¿Qué dos mecanismos reducen este impacto?
+Al reiniciar el agente BGP (upgrade del CNI) en un nodo, el tráfico hacia los VIP que anunciaba cayó durante unos 30 segundos hasta restablecerse la sesión. ¿Qué dos mecanismos reducen este impacto?
 
 ## Options
 

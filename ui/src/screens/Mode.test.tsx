@@ -187,8 +187,8 @@ describe("the mode cards", () => {
     renderMode();
     await screen.findByRole("heading", { name: "Mastery" });
 
-    expect(within(cardFor("Mastery")).getByText("2h in the real exam")).toBeInTheDocument();
-    expect(within(cardFor("Exam")).queryByText(/in the real exam/)).not.toBeInTheDocument();
+    expect(within(cardFor("Mastery")).getByText("2h in Exam mode")).toBeInTheDocument();
+    expect(within(cardFor("Exam")).queryByText(/in Exam mode/)).not.toBeInTheDocument();
   });
 
   test("the capability rows follow the server's flags, and say yes or no in words", async () => {

@@ -605,7 +605,7 @@ function McqQuestion({
           {(data) => (
             <>
 
-              <div {...textDirection(data.language)}>
+              <div className="mcq-prompt" {...textDirection(data.language)}>
                 <Markdown copyable={false} headingLevel={3}>{data.markdown}</Markdown>
               </div>
               <fieldset

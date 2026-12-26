@@ -2,7 +2,7 @@
 
 ## Question
 
-في أي مجلد يبحث kubelet افتراضياً عن ملفات إعداد شبكة CNI؟
+في أي مجلد يبحث container runtime افتراضياً عن ملفات إعداد شبكة CNI؟
 
 ## Options
 

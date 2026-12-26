@@ -2,7 +2,7 @@
 
 ## Question
 
-In welchem Verzeichnis sucht das Kubelet standardmäßig nach CNI-Netzwerkkonfigurationsdateien?
+In welchem Verzeichnis sucht die Container-Runtime standardmäßig nach CNI-Netzwerkkonfigurationsdateien?
 
 ## Options
 

@@ -59,7 +59,8 @@ func (r Record) counts() bool {
 	return r.Counted && session.Recorded(r.Mode) && len(r.DomainFilter) == 0
 }
 
-var kubestronautTrack = []string{"KCNA", "KCSA", "CKA", "CKAD", "CKS"}
+// CKNE is required for the Kubestronaut title from 15 February 2027.
+var kubestronautTrack = []string{"KCNA", "KCSA", "CKA", "CKAD", "CKS", "CKNE"}
 
 type DomainSummary struct {
 	Domain   string `json:"domain"`

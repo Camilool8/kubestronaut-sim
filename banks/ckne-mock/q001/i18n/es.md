@@ -2,7 +2,7 @@
 
 ## Question
 
-¿En qué directorio busca el kubelet, de forma predeterminada, los archivos de configuración de red CNI?
+¿En qué directorio busca el container runtime, de forma predeterminada, los archivos de configuración de red CNI?
 
 ## Options
 

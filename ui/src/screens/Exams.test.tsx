@@ -56,7 +56,7 @@ const catalog = (
   ({
     active,
     exams,
-    summary: { attempts: 0, passedCount: 0, trackCount: 5, weakDomains: [], ...summary },
+    summary: { attempts: 0, passedCount: 0, trackCount: 6, weakDomains: [], ...summary },
   }) as CatalogResponse;
 
 let banks: CatalogResponse = catalog("ckad-mock-01");
@@ -160,7 +160,7 @@ describe("the catalog", () => {
   });
 
   test("the capsule counts passes out of the exams you can sit, and says how many are still to come", async () => {
-    banks = catalog("ckad-mock-01", [ckad, kcna, cks], { passedCount: 1, trackCount: 5 });
+    banks = catalog("ckad-mock-01", [ckad, kcna, cks], { passedCount: 1, trackCount: 6 });
     renderExams();
     expect(await screen.findByText("1 of 2 passed")).toBeInTheDocument();
     expect(screen.getByText("1 more coming soon")).toBeInTheDocument();
