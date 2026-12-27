@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Mode } from "./Mode";
-import type { ExamInfo, SessionSnapshot } from "../api";
+import type { CatalogExam, ControlActionResponse, ExamInfo, SessionSnapshot } from "../api";
+import { setHostedDeployment } from "../lib/deployment";
 import { NARROW_QUERY } from "../lib/useMediaQuery";
 import { TOUCH_ONLY_QUERY } from "../lib/deviceCapability";
 import { matchMediaMock } from "../test/setup";
@@ -85,7 +86,28 @@ const twentyQuestions: Pick<ExamInfo, "questions" | "domains"> = {
   ],
 };
 
-let exam: ExamInfo = ckad;
+// null: the server has no exam loaded, and answers 503.
+let exam: ExamInfo | null = ckad;
+let catalogStatus = 200;
+// Holds back the answer to /api/exam, so the catalog is the first to arrive.
+let examGate: Promise<void> | null = null;
+let examStatus = 200;
+let switchCalls: string[] = [];
+
+const catalogExam = (id: string, certification: string, more: Partial<CatalogExam> = {}) => ({
+  id,
+  title: `${certification} Mock Exam`,
+  certification,
+  examType: "hands-on" as const,
+  available: true,
+  progress: { attempts: 0, counted: 0, passed: false, weakDomains: [] },
+  ...more,
+});
+const catalogExams = [
+  catalogExam("ckad-mock-01", "CKAD"),
+  catalogExam("kcna-mock", "KCNA", { examType: "mcq" }),
+  catalogExam("cks-mock", "CKS", { available: false, comingSoon: true }),
+];
 let startStatus = 200;
 let startCalls: string[] = [];
 
@@ -112,7 +134,27 @@ function mockApi() {
         });
       }
       if (url.endsWith("/api/exam")) {
-        return new Response(JSON.stringify(exam), { status: 200 });
+        if (examGate) await examGate;
+        if (examStatus !== 200) {
+          return new Response(JSON.stringify({ error: "restarting" }), { status: examStatus });
+        }
+        return exam
+          ? new Response(JSON.stringify(exam), { status: 200 })
+          : new Response(JSON.stringify({ error: "no exam is loaded yet" }), { status: 503 });
+      }
+      if (url.endsWith("/api/catalog")) {
+        return new Response(
+          JSON.stringify({
+            active: exam?.name ?? "",
+            exams: catalogExams,
+            summary: { attempts: 0, passedCount: 0, trackCount: 6, weakDomains: [] },
+          }),
+          { status: catalogStatus },
+        );
+      }
+      if (url.endsWith("/api/control/switch") && init?.method === "POST") {
+        switchCalls.push(JSON.parse(String(init.body)).bank);
+        return new Response(JSON.stringify({ job: { id: "job-1" } }), { status: 202 });
       }
       if (url.endsWith("/api/session/start") && init?.method === "POST") {
         const body = JSON.parse(String(init.body)) as { mode: string; domains?: string[]; language?: string };
@@ -142,6 +184,10 @@ function mockApi() {
   );
 }
 
+const runStart = async (start: () => Promise<ControlActionResponse>) => {
+  await start();
+};
+
 const renderMode = (
   onSessionChange = () => {},
   bankId = "ckad-mock-01",
@@ -151,6 +197,7 @@ const renderMode = (
     <Mode
       bankId={bankId}
       catalogVersion={0}
+      onControlStart={runStart}
       onSessionChange={onSessionChange}
       onPreparing={onPreparing}
     />,
@@ -161,6 +208,10 @@ const cardFor = (label: string) =>
 
 beforeEach(() => {
   exam = ckad;
+  catalogStatus = 200;
+  examGate = null;
+  examStatus = 200;
+  switchCalls = [];
   startStatus = 200;
   startCalls = [];
   startBodies = [];
@@ -446,13 +497,134 @@ describe("a drill deep link", () => {
   });
 });
 
-describe("a route that names an exam the server does not have", () => {
-  test("goes back to the selector and shows no way to start", async () => {
+describe("a link to an exam that is not loaded", () => {
+  const link = "#/exams/ckad-mock-01/mode?domain=Observability";
+
+  afterEach(() => {
+    setHostedDeployment(false);
+    matchMediaMock([]);
+  });
+
+  test("with nothing loaded, offers to set it up instead of an error", async () => {
+    exam = null;
+    window.location.hash = link;
+    const user = userEvent.setup();
+    renderMode();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "CKAD isn't loaded yet" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText(/builds its Kubernetes cluster/i)).toBeInTheDocument();
+    expect(screen.getByText(strings.mode.notLoadedTopic)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Set up CKAD" }));
+    await waitFor(() => expect(switchCalls).toEqual(["ckad-mock-01"]));
+    expect(window.location.hash).toBe(link);
+  });
+
+  test("once it is loaded, opens the modes with the linked topic picked", async () => {
+    exam = null;
+    window.location.hash = link;
+    const { rerender } = renderMode();
+    await screen.findByRole("button", { name: "Set up CKAD" });
+
+    exam = ckad;
+    rerender(
+      <Mode bankId="ckad-mock-01" catalogVersion={1} onControlStart={runStart} onSessionChange={() => {}} />,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Training" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Observability/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  describe("after replacing another exam", () => {
+    const kcna: ExamInfo = { ...ckad, name: "kcna-mock", certification: "KCNA", examType: "mcq" };
+    const reloaded = (
+      <Mode bankId="ckad-mock-01" catalogVersion={1} onControlStart={runStart} onSessionChange={() => {}} />
+    );
+
+    // The server already has the new exam while this screen still holds the old one.
+    const switched = async () => {
+      exam = kcna;
+      window.location.hash = link;
+      const view = renderMode();
+      await screen.findByRole("button", { name: "Load CKAD" });
+      exam = ckad;
+      return view;
+    };
+
+    test("keeps the link when the catalog answers before the exam does", async () => {
+      const { rerender } = await switched();
+      let open = () => {};
+      examGate = new Promise((resolve) => (open = resolve));
+      rerender(reloaded);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(window.location.hash).toBe(link);
+
+      open();
+      expect(await screen.findByRole("heading", { name: "Training" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Observability/ })).toHaveAttribute("aria-pressed", "true");
+    });
+
+    test("offers a retry when the exam does not answer at first", async () => {
+      const user = userEvent.setup();
+      const { rerender } = await switched();
+      examStatus = 503;
+      rerender(reloaded);
+      const retry = await screen.findByRole("button", { name: strings.exams.catalogRetry });
+      expect(window.location.hash).toBe(link);
+
+      examStatus = 200;
+      await user.click(retry);
+      expect(await screen.findByRole("heading", { name: "Training" })).toBeInTheDocument();
+    });
+  });
+
+  test("cannot be asked to load twice while a job runs", async () => {
+    exam = null;
+    render(
+      <Mode bankId="ckad-mock-01" catalogVersion={0} busy onControlStart={runStart} onSessionChange={() => {}} />,
+    );
+    expect(await screen.findByRole("button", { name: "Set up CKAD" })).toBeDisabled();
+  });
+
+  test("with another exam loaded, says that loading replaces it", async () => {
     renderMode(() => {}, "kcna-mock");
 
+    expect(await screen.findByRole("button", { name: "Load KCNA" })).toBeInTheDocument();
+    expect(screen.getByText(/Only one exam is loaded at a time/)).toBeInTheDocument();
+    expect(screen.queryByText(strings.mode.notLoadedTopic)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Start/ })).toBeNull();
+    expect(switchCalls).toEqual([]);
+  });
+
+  test.each(["cks-mock", "no-such-exam"])("goes to the exam list for %s", async (id) => {
+    exam = null;
+    renderMode(() => {}, id);
     await waitFor(() => expect(window.location.hash).toBe("#/exams"));
-    expect(screen.queryByRole("heading", { name: "Training" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Start/ })).not.toBeInTheDocument();
+  });
+
+  test("keeps the error when the server cannot be asked at all", async () => {
+    exam = null;
+    catalogStatus = 500;
+    renderMode();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  test("a phone is told the exam needs a desktop, with nothing to load", async () => {
+    matchMediaMock([TOUCH_ONLY_QUERY]);
+    exam = null;
+    renderMode();
+    expect(await screen.findByRole("heading", { level: 1, name: /needs a desktop/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /CKAD/ })).toBeNull();
+  });
+
+  test("a hosted seat goes back to the exam list, since its exam is fixed", async () => {
+    setHostedDeployment(true);
+    renderMode(() => {}, "kcna-mock");
+    await waitFor(() => expect(window.location.hash).toBe("#/exams"));
+    expect(screen.queryByRole("button", { name: "Load KCNA" })).toBeNull();
   });
 });
 

@@ -326,7 +326,7 @@ describe("axe: no WCAG violations", () => {
 
   test("mode selector", async () => {
     render(
-      <Mode bankId="ckad-mock-01" catalogVersion={0} onSessionChange={() => {}} />,
+      <Mode bankId="ckad-mock-01" catalogVersion={0} onControlStart={async () => {}} onSessionChange={() => {}} />,
     );
     await screen.findByRole("button", { name: /start exam/i });
     expect(await axe(document.body, AXE_OPTS)).toHaveNoViolations();

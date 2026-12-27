@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  getCatalog,
   getExam,
   getSession,
+  startControlSwitch,
   startSession,
+  type BanksResponse,
+  type CatalogExam,
+  type ControlActionResponse,
   type ExamInfo,
   type ExamMode,
   type SessionMode,
@@ -274,16 +279,86 @@ function LanguagePanel({ exam, selected, onSelect }: LanguagePanelProps) {
   );
 }
 
+interface NotLoadedProps {
+  bank: CatalogExam;
+  replacesAnother: boolean;
+  keepsTopic: boolean;
+  busy: boolean;
+  onControlStart: (start: () => Promise<ControlActionResponse>) => Promise<void>;
+}
+
+// A link to this screen can arrive before its exam does: the course's
+// checkpoints and the weakest-domains list both name an exam and a topic.
+// Loading it from here keeps the address, and so the topic, for when it opens.
+function NotLoaded({ bank, replacesAnother, keepsTopic, busy, onControlStart }: NotLoadedProps) {
+  const [loading, setLoading] = useState(false);
+  const name = bank.certification || bank.title;
+  const isMcq = bank.examType === "mcq";
+  const { lobby } = strings;
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      await onControlStart(() => startControlSwitch(bank.id));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <>
+      <header className="page-head page-head-stacked">
+        <h1>{strings.mode.notLoadedTitle(name)}</h1>
+        <p className="page-lead">
+          {replacesAnother
+            ? isMcq
+              ? lobby.switchConfirmBodyMcq
+              : lobby.switchConfirmBody
+            : isMcq
+              ? strings.mode.notLoadedBuildMcq
+              : strings.mode.notLoadedBuild}
+        </p>
+        {keepsTopic && <p className="page-lead">{strings.mode.notLoadedTopic}</p>}
+      </header>
+      <div className="mode-load-actions">
+        <button type="button" className="btn btn-primary" onClick={load} disabled={loading || busy}>
+          {loading
+            ? strings.control.starting
+            : replacesAnother
+              ? lobby.switchConfirm(name)
+              : lobby.buildConfirm(name)}
+        </button>
+        <button type="button" className="btn" onClick={() => navigate("/exams")}>
+          {strings.mode.allExams}
+        </button>
+      </div>
+    </>
+  );
+}
+
 interface ModeProps {
   bankId: string;
   catalogVersion: number;
+
+  /** An exam is being loaded or reset already. */
+  busy?: boolean;
+  onControlStart: (start: () => Promise<ControlActionResponse>) => Promise<void>;
+  onBanksLoaded?: (banks: BanksResponse) => void;
   onSessionChange: (session: SessionSnapshot) => void;
 
   /** Called when a start answers 202: the attempt is drawn but not yet begun. */
   onPreparing?: () => void;
 }
 
-export function Mode({ bankId, catalogVersion, onSessionChange, onPreparing }: ModeProps) {
+export function Mode({
+  bankId,
+  catalogVersion,
+  busy = false,
+  onControlStart,
+  onBanksLoaded,
+  onSessionChange,
+  onPreparing,
+}: ModeProps) {
   const [starting, setStarting] = useState<SessionMode | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [introOpen, setIntroOpen] = useState(false);
@@ -303,12 +378,41 @@ export function Mode({ bankId, catalogVersion, onSessionChange, onPreparing }: M
   const [picked, setPicked] = useState<string[] | null>(null);
   const [language, setLanguage] = useState<string | null>(null);
 
-  const blocked = useDesktopGate() === "blocked" && !isMcq;
+  const gateBlocked = useDesktopGate() === "blocked";
+  const blocked = gateBlocked && !isMcq;
 
-  const wrongExam = exam !== null && exam.name !== bankId;
+  // Only a settled answer counts: after a switch, the old exam is still held
+  // here until the new one arrives.
+  const wrongExam =
+    examState.status === "success" && exam !== null && exam.name !== bankId;
+
+  // The server only describes the exam it has loaded. When that is not this
+  // one, the catalog says whether this one can be loaded instead. A hosted
+  // seat is given its exam and cannot change it.
+  const missing = !hosted && (wrongExam || examState.status === "error");
+  const catalogState = useAsync(
+    async (signal) => ({ version: catalogVersion, catalog: await getCatalog(signal) }),
+    [catalogVersion],
+    { enabled: missing, background: true },
+  );
+  const catalog =
+    catalogState.status === "success" && catalogState.data?.version === catalogVersion
+      ? catalogState.data.catalog
+      : null;
   useEffect(() => {
-    if (wrongExam) navigate("/exams", { replace: true });
-  }, [wrongExam]);
+    if (catalog) onBanksLoaded?.({ active: catalog.active, banks: catalog.exams });
+  }, [catalog, onBanksLoaded]);
+
+  const lookingUp = missing && !catalog && catalogState.status !== "error";
+  const loadable =
+    missing && catalog && catalog.active !== bankId
+      ? catalog.exams.find((e) => e.id === bankId && e.available)
+      : undefined;
+
+  const leave = !lookingUp && !loadable && (wrongExam || (missing && !!catalog && catalog.active !== bankId));
+  useEffect(() => {
+    if (leave) navigate("/exams", { replace: true });
+  }, [leave]);
 
   const handleStart = async (mode: Exclude<SessionMode, "">, domains: string[], lang?: string) => {
     setStarting(mode);
@@ -347,6 +451,36 @@ export function Mode({ bankId, catalogVersion, onSessionChange, onPreparing }: M
     }
   };
 
+  if (lookingUp) {
+    return (
+      <div className="page mode-screen">
+        <p className="page-loading">{strings.app.working}</p>
+      </div>
+    );
+  }
+
+  if (loadable && !(gateBlocked && loadable.examType !== "mcq")) {
+    return (
+      <div className="page mode-screen">
+        <NotLoaded
+          bank={loadable}
+          replacesAnother={!!catalog?.active}
+          keepsTopic={presetDomains.length > 0}
+          busy={busy}
+          onControlStart={onControlStart}
+        />
+      </div>
+    );
+  }
+
+  if (loadable) {
+    return (
+      <div className="page mode-screen">
+        <DesktopRequired verdict="blocked" />
+      </div>
+    );
+  }
+
   return (
     <div className="page mode-screen">
       <header className="page-head page-head-stacked">
@@ -368,7 +502,9 @@ export function Mode({ bankId, catalogVersion, onSessionChange, onPreparing }: M
       >
         {(loaded) => {
           if (loaded.name !== bankId) {
-            return <p className="page-loading">{strings.mode.wrongExam}</p>;
+            return (
+              <p className="page-loading">{leave ? strings.mode.wrongExam : strings.app.working}</p>
+            );
           }
 
           if (blocked) {
