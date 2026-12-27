@@ -18,6 +18,7 @@ hub/internal/web/dist/*
 !hub/internal/web/dist/index.html
 
 shared/
+.sim-kiac/
 
 .env
 .env.*

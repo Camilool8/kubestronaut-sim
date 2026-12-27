@@ -10,5 +10,6 @@ banks
 tests
 proxy
 shared
+.sim-kiac
 ui/node_modules
 ui/dist

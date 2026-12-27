@@ -9,7 +9,7 @@ model — see [Hosted deployments](#hosted-deployments).
 
 ## The one thing to know
 
-**There is no authentication anywhere in this stack.**
+**The simulator UI and its API have no login.**
 
 Anyone who can reach port `8080` can:
 
@@ -194,6 +194,30 @@ exactly one container:
 
 The candidate's browser can reach that proxy. That is intentional: the
 boundary is **privilege, not candidate access**.
+
+## kiac host bridge
+
+The [host bridge](scripts/kiac-bridge.py) is a separate, opt-in component.
+The simulator launcher does not start it yet. It can find services,
+execute commands inside the setup helper, instances and registry,
+query simulator clusters and their kubeconfigs, delete managed auxiliary
+clusters, start and run commands on exam nodes and load images.
+
+The bridge requires a host-only `sim-control` network. It listens on
+`127.0.0.1` and the network's IPv4 gateway, on port `19000` by default.
+Every route checks the peer address and a fresh 32-byte bearer secret
+stored in `.sim-kiac/bridge/bridge-token` (mode `0600`). Keep both the
+control network and this directory away from exam containers. Only the
+trusted conductor and setup helper should receive the credential.
+
+- Service names must match the simulator's fixed list and the service
+  must carry this checkout's ownership label. Cluster operations are
+  limited to `sim`, `aux-sched`, `aux-cni`, `aux-upgrade` and `aux-etcd`.
+  The host records exact node names and creation dates after creation.
+  The resource manager checks these records before deletion, so a name
+  alone grants no authority over another cluster.
+- Archive imports open regular files beneath `/shared/` without following
+  symlinks. Every host kiac command uses `.sim-kiac/kiac-kubeconfig`.
 
 ## The session gates are not security
 

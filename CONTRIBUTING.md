@@ -36,7 +36,7 @@ Run these. They need no Docker and take seconds:
 
 ```bash
 tests/bank-weights.sh && tests/check-lint.sh && tests/check-lib.sh \
-  && tests/check-evidence.sh && tests/next-version.sh \
+  && bash tests/check-kiac.sh && tests/check-evidence.sh && tests/next-version.sh \
   && tests/bank-hints.sh && tests/bank-mcq.sh && tests/check-shell.sh \
   && tests/check-figures.sh && sh tests/check-preload.sh \
   && bash tests/check-k8s-pins.sh && sh tests/check-windows-paths.sh
@@ -68,6 +68,7 @@ gate green precisely because nothing ran it.
 | `bank-weights.sh` | Each question's `weight:` equals the sum of its `# points:` headers, `exam.yaml` and the `q*/` directories agree, and the domain balance matches the curriculum. For a bank declaring `spec.difficultyMix`, also that every question's level matches its `targetSeconds` band, that the pool is deep enough per domain and level to hold the mix, and that a drawn attempt fits the clock |
 | `check-lint.sh` | No validator grades spelling instead of behaviour, and every check carries an exact `# points: N` header |
 | `check-lib.sh` | The `banks/_lib/checks.sh` helpers still treat `0.1` and `100m`, or `1Gi` and `1024Mi`, as the same answer |
+| `check-kiac.sh` | Exercises the kiac bridge offline. Checks token rotation, missing credentials, foreign resources and archive paths using stub CLIs. No Apple hardware required. |
 | `check-evidence.sh` | Drives real `validate.d` scripts against a stubbed `kubectl` to prove what a **failing** check reports: a failure never arrives without an `actual` pane, and a name the candidate did not use is named, not shown as an empty field. `tests/solutions/` only ever walks the happy path, which is how a check came to report `runAsUser='', want 10001` for a whole release |
 | `next-version.sh` | `.github/scripts/next-version.py` computes the release tag from the commit log, so this pins the arithmetic: which prefixes are a patch, that the largest bump wins, and that a breaking change on 0.x is a minor rather than v1.0.0 |
 | `bank-hints.sh` | Every hinted question has both tiers, and no hint shares 120 consecutive characters with its solution |
