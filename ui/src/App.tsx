@@ -307,7 +307,7 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
   const runControlAction = useCallback(
     async (start: () => Promise<ControlActionResponse>) => {
       try {
-        applyControlResult(await start());
+        await applyControlResult(await start());
       } catch (err) {
         toastStore.push({
           kind: "warning",
@@ -378,11 +378,18 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
       ]
     : undefined;
 
+  // The address names an exam that may not be the one loaded.
+  const modeLabel = modeBankId
+    ? exam?.name === modeBankId
+      ? exam.certification || exam.title
+      : bankTitles[modeBankId] || strings.titles.mode
+    : "";
+
   const trail: Crumb[] =
     idle && modeBankId
       ? [
           { label: strings.header.navExams, to: "/exams" },
-          { label: exam?.certification || exam?.title || strings.header.crumbLobby },
+          { label: modeLabel },
         ]
       : [
           {
@@ -422,7 +429,7 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
                 : onProgress
                   ? tabTitle(strings.titles.progress, strings.titles.app)
                   : modeBankId
-                    ? tabTitle(strings.titles.mode, examLabel || strings.titles.app)
+                    ? tabTitle(strings.titles.mode, exam?.name === modeBankId && examLabel ? examLabel : strings.titles.app)
                     : tabTitle(strings.titles.exams, strings.titles.app);
   useDocumentTitle(pageTitle);
 
@@ -452,8 +459,12 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
           <Progress catalogVersion={catalogVersion} hosted={hosted !== undefined} />
         ) : modeBankId ? (
           <Mode
+            key={modeBankId}
             bankId={modeBankId}
             catalogVersion={catalogVersion}
+            busy={control?.busy ?? false}
+            onBanksLoaded={handleBanksLoaded}
+            onControlStart={runControlAction}
             onSessionChange={applySession}
             onPreparing={handlePreparing}
           />

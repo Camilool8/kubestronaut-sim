@@ -1030,6 +1030,12 @@ button.nav-menu-item:hover {
   margin: 0;
 }
 
+.mode-load-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 /* Language picker: one pill per language a bank ships; the pressed one is
    filled, like a primary action, because it is the decision that governs
    every question that follows. Sits above the mode cards. */

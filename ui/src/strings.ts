@@ -183,6 +183,12 @@ export const strings = {
     } as Record<string, string>,
 
     wrongExam: "That exam isn't loaded any more. Back to the exam list…",
+    notLoadedTitle: (name: string) => `${name} isn't loaded yet`,
+    notLoadedBuild:
+      "Setting it up builds its Kubernetes cluster and tasks, which usually takes about 2-4 minutes. You can leave this tab open while it runs.",
+    notLoadedBuildMcq: "It is multiple choice and needs no cluster, so setting it up takes a few seconds.",
+    notLoadedTopic: "The topic you came for will be picked for you when it opens.",
+    allExams: "See all exams",
 
     tips: [
       "Solve questions over SSH on the named instance (user: candidate).",
