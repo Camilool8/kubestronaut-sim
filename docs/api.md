@@ -30,6 +30,19 @@ there. One value per side describes either shape — `LISTEN` and
 
 Host ports are in [cli.md](cli.md).
 
+The facilitator checks `Host` on every route, against DNS rebinding. It
+accepts an IP address, `localhost`, a name ending in `.localhost` or
+`.local`, a name without a dot, and the names in `SIM_ALLOWED_HOSTS`
+(comma separated, `*.` for subdomains). The port and case are ignored.
+Anything else is `421`, as JSON under `/api/` and as plain text
+elsewhere (`facilitator/internal/api/host.go`).
+
+The conductor makes its own check: writes from another origin are `403`,
+and a `Host` that is not an IP address, `localhost` or a name without a dot
+is `421` (`conductor/internal/api/origin.go`). The facilitator's
+`/api/control/` proxy therefore drops the browser's `Host`, `Origin` and
+`Sec-Fetch-Site`.
+
 Errors are `{"error":"..."}` as `application/json`
 (`facilitator/internal/api/api.go`,
 `conductor/internal/api/api.go`). Both `/healthz` endpoints answer
@@ -532,7 +545,7 @@ one field appears here and nowhere else.
 | 200 | Started. The clock is running. |
 | 202 | **Drawn, not started** — a pooled hands-on bank only. The cluster is being prepared for the questions just drawn and the clock has not begun. See [Preparing an attempt](#preparing-an-attempt). |
 | 400 | `mode` is not `exam`, `training` or `speed`; the body is non-empty and not JSON; `seed` is not six lowercase hex digits; `domains` names a domain the bank does not have; or `language` names one the bank does not ship. |
-| 409 | The environment is still starting; the caller declared a coarse pointer and this is not an mcq exam (`code: "desktop_required"` — see [The device gate](#the-device-gate)); a session is already running or ended; a preparation is already in flight; the conductor refused or could not be reached (the body carries its own words); or — pooled hands-on only — **the cluster is still holding a different draw's objects**. |
+| 409 | The environment is still starting; the caller declared a coarse pointer and this is not an mcq exam (`code: "desktop_required"` — see [The device gate](#the-device-gate)); a session is already running or ended; a preparation is already in flight; the conductor refused or could not be reached (the body carries its own words); or — pooled hands-on only — **the cluster is still holding a different draw's objects** (`code: "environment_needs_reset"`; `POST /api/control/reset`, then start again). |
 | 500 | The bank's pool cannot satisfy its own `domainWeights` at this draw size — an authoring bug `tests/bank-weights.sh` should have caught first. |
 | 503 | This build has no route to the conductor, so a pooled hands-on bank's cluster cannot be prepared. |
 
@@ -618,8 +631,12 @@ forever, and the next `POST /api/session/start` is refused 409 until the
 environment is reset.
 
 `DELETE /api/session` cancels and guarantees no attempt starts. It cannot
-stop the conductor's job, so the overlay runs to completion — harmless,
-because `setup.sh` is an idempotent apply.
+stop the conductor's job, so the overlay runs to completion, and the
+cluster keeps those objects: the next draw is refused with
+`environment_needs_reset` until a reset has succeeded (an accepted one is
+not enough). The UI therefore offers no cancel
+during setup, and cancelling a ready hands-on attempt asks for the reset
+straight after.
 
 ### The start gate
 
@@ -640,7 +657,7 @@ than over it.
 | While ready | What happens |
 |---|---|
 | `DELETE /api/session` | Cancels. `preparing` goes, nothing starts, and a later begin is 409. |
-| `POST /api/control/reset` or `/switch` succeeds | The cluster no longer holds the draw, so the ready preparation is dropped as if cancelled. A refused reset leaves it in place. |
+| `POST /api/control/reset` or `/switch` is accepted | The cluster is being rebuilt, so the ready preparation is dropped as if cancelled. A refused reset leaves it in place. A new start is 409 until the job has succeeded. |
 | `POST /api/session/start` | 409, as for any preparation in flight. |
 | The facilitator restarts | The ready preparation comes back ready, with its original `readyAt`, once the conductor confirms it still holds the seed job. No clock starts until begin. If the conductor cannot confirm it, the restart is reported through `prepareError` and the next start is 409 until the environment is reset. See [Surviving a facilitator restart](#surviving-a-facilitator-restart). |
 | Nobody presses Start | Nothing. A ready preparation has no expiry: no clock runs and the cluster costs the same idle as it would after an attempt. A hosted seat is still bounded by the hub's own idle and session-length limits. |
@@ -1056,7 +1073,7 @@ attempt replaying an old seed and is not an error at all.
 An mcq attempt is graded from the session's stored answers
 (`facilitator/internal/mcqgrade/mcqgrade.go`), all-or-nothing per
 question, into the same schema: each question carries one synthetic
-`answer` check plus four mcq-only review fields —
+`answer` check plus six mcq-only review fields —
 
 ```json
 {
@@ -1073,9 +1090,17 @@ question, into the same schema: each question carries one synthetic
   "selected": [0],
   "correct": [0, 3],
   "options": ["...", "...", "...", "..."],
-  "multi": true
+  "multi": true,
+  "prompt": "Which of these are container runtime interfaces?",
+  "language": "en"
 }
 ```
+
+`prompt` is the question's markdown, and `language` is the language it
+and `options` are written in: the attempt's translation, or the bank's
+own when there is none or it cannot be read. Both are absent from a
+result graded before they existed, so a client must show the review
+without them.
 
 `selected` is absent when the question was never answered. This is the
 only place the answer key ever reaches the client
@@ -1366,6 +1391,15 @@ fronts `:8080`.
 While locked the backend is never dialled at all. While unlocked every
 request is proxied, including noVNC's WebSocket upgrade.
 
+A browser lets any page open a WebSocket, so an upgrade request is held to
+the same cross-origin rule as a write: an `Origin` naming another host is a
+403. A proxy in front must keep `Host`, or writes over plain http are
+refused; an exact name in `SIM_ALLOWED_HOSTS` (not a `*.` entry, and not
+another port of the `Host`) only lets the desktop connect, and never when
+`Sec-Fetch-Site` says `cross-site` or `same-site`. In a hosted deployment the hub checks every write and
+upgrade itself, trusting `HUB_BASE_URL`, and drops `Origin` and
+`Sec-Fetch-Site`, because it rewrites `Host` on the way to the Pod.
+
 ### /api/control/
 
 Proxied to the conductor with the path unstripped — the conductor's own
@@ -1377,6 +1411,17 @@ Any path that is not `/api/*` or `/desktop*` serves the embedded UI:
 the real file when one exists, otherwise `index.html`. An unmatched path
 under `/api/` is a JSON 404, never `index.html`
 (`facilitator/internal/api/api.go`).
+
+| Header | Value |
+|---|---|
+| `Cache-Control` | `public, max-age=31536000, immutable` for files under `assets/`, whose names carry a content hash. `no-cache` with an `ETag` for everything else, answering 304 on a match. |
+| `Content-Encoding` | `gzip` for HTML, CSS, JavaScript, JSON and SVG when the client accepts it, never for a `Range` request. |
+| `Content-Security-Policy` | Only what the build ships may load, and only this origin may frame it (`facilitator/internal/web/serve.go`). |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+
+The hub serves its copy of the UI the same way. API answers and the desktop
+proxy are neither compressed nor given these headers.
 
 The UI routes on the fragment (`ui/src/lib/useHashRoute.ts`), so its own
 routes never reach here — `#/results/q01` is a plain `GET /`. The
@@ -1565,7 +1610,7 @@ instances (`conductor/internal/control/control.go`).
 |---|---|
 | 202 | Job accepted; the body is `{"job": {...}}` (`conductor/internal/api/api.go`). |
 | 400 | The body has no non-empty `bank` (`conductor/internal/api/api.go`), or the bank is unknown, malformed or not runnable (`conductor/internal/api/api.go`). |
-| 409 | An attempt is running — end it first (`conductor/internal/api/api.go`) — or another control operation is in flight (`conductor/internal/api/api.go`). |
+| 409 | An attempt is running — end it first (`conductor/internal/api/api.go`) — or The environment is busy with another change. Try again when it finishes. (`conductor/internal/api/api.go`). |
 | 500 | Switching is not configured on this conductor (`conductor/internal/control/control.go`). |
 
 ## Hub
@@ -1580,6 +1625,12 @@ history, admission and the control operations that replace a Pod —
 everything whose truth outlives one session — and **proxies** everything
 else to the candidate's own session Pod, where the facilitator described
 above is unchanged and unaware any of this exists.
+
+With `AUTH_MODE=none` no cookie ties a request to the hub's name, so the
+hub checks `Host` the same way the facilitator does, with the host in
+`HUB_BASE_URL` as its one listed name, and answers `421` otherwise
+(`hub/internal/api/host.go`). The hub sends the Pod's own address as
+`Host`, so a session Pod needs no `SIM_ALLOWED_HOSTS`.
 
 Every route below except `/healthz`, `GET /api/me`, `GET /hub/exams` and
 the OAuth pair requires a signed session cookie and answers `401

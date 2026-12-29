@@ -198,7 +198,7 @@ function Trail({ trail, compact }: { trail: Crumb[]; compact: boolean }) {
         type="button"
         className="navbar-back"
         onClick={() => navigate(parent.to!)}
-        aria-label={strings.header.backTo(parent.label)}
+        aria-label={strings.header.backTo(here.label, parent.label)}
       >
         <Icon name="chevron-left" />
         <span className="navbar-crumb-here">{here.label}</span>

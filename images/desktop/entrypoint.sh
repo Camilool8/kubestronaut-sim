@@ -14,7 +14,10 @@ until su - candidate -c 'DISPLAY=:1 xset q' >/dev/null 2>&1; do
   sleep 1
 done
 su - candidate -c 'DISPLAY=:1 dbus-launch startxfce4' &
-websockify --heartbeat=30 --web /usr/share/novnc 6080 localhost:5901 &
+# Only the facilitator may connect: it sends this origin (desktop.Origin), and a
+# web page that finds this container's address cannot.
+websockify --heartbeat=30 --web /usr/share/novnc \
+  --auth-plugin ExpectOrigin --auth-source http://simulator 6080 localhost:5901 &
 
 # Opens a documentation page as a tab in the candidate's Firefox. Only the
 # facilitator calls it, and only with a URL the current question declared.

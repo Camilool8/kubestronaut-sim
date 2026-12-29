@@ -16,6 +16,8 @@ export function DomainBreakdown({ questions, domains, passingScore }: DomainBrea
 
   if (rows.length === 0) return null;
 
+  const mcq = questions.some((q) => q.options !== undefined);
+
   const taskTotal = questions.length || rows.reduce((sum, r) => sum + r.questionCount, 0);
 
   return (
@@ -39,13 +41,14 @@ export function DomainBreakdown({ questions, domains, passingScore }: DomainBrea
               </span>
               <span className="domain-meta">
                 {r.weightPct === undefined
-                  ? strings.score.domainMeta(r.questionCount, taskTotal, r.earned, r.total)
+                  ? strings.score.domainMeta(r.questionCount, taskTotal, r.earned, r.total, mcq)
                   : strings.score.domainMetaWeighted(
                       Math.round(r.weightPct),
                       r.questionCount,
                       taskTotal,
                       r.earned,
                       r.total,
+                      mcq,
                     )}
                 {below && <span className="domain-below">{strings.score.domainBelow}</span>}
               </span>

@@ -381,7 +381,7 @@ func TestHandsOnPoolWithoutSeederRefuses(t *testing.T) {
 
 func TestHandsOnPoolSeederRefusalIsImmediate(t *testing.T) {
 	seeder := newFakeSeeder()
-	seeder.startErr = errors.New("another control operation is in flight")
+	seeder.startErr = errors.New("The environment is busy with another change. Try again when it finishes.")
 	ts, _ := newHandsOnPoolTestServer(t, seeder)
 
 	rec := ts.doJSON(t, http.MethodPost, "/api/session/start", `{"mode":"exam"}`)
@@ -440,7 +440,7 @@ func TestHandsOnPoolScopesTheAttemptToTheSeededQuestions(t *testing.T) {
 	}
 }
 
-const wantClusterHeld = "the exam environment is still set up for an earlier attempt's questions; reset the environment before starting a different attempt"
+const wantClusterHeld = "The environment still holds an earlier attempt. Rebuild it to start a new one."
 
 func startBody(seed string, domains ...string) string {
 	body := `{"mode":"exam"`
@@ -560,7 +560,7 @@ func TestHandsOnPoolRefusedResetDoesNotClearTheGuard(t *testing.T) {
 
 func writeConflict(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusConflict)
-	w.Write([]byte(`{"error":"another control operation is in flight"}`))
+	w.Write([]byte(`{"error":"The environment is busy with another change. Try again when it finishes."}`))
 }
 
 func TestHandsOnPoolClusterRecordSurvivesARestart(t *testing.T) {

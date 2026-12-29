@@ -61,12 +61,16 @@ export function Explain({ results, questionId, basePath = "/results", live = tru
   const checks = question?.checks;
   const evidence = useMemo(() => collectEvidence(checks ?? []), [checks]);
 
+  const mcqAttempt = results.questions.some((q) => q.options !== undefined);
+
   if (question === null) {
     return (
       <div className="explain">
-        <BackLink basePath={basePath} />
+        <BackLink basePath={basePath} mcq={mcqAttempt} />
         <div className="explain-card explain-unknown">
-          <h1 className="explain-title">{strings.explain.unknownTask}</h1>
+          <h1 className="explain-title">
+            {mcqAttempt ? strings.explain.mcqUnknown : strings.explain.unknownTask}
+          </h1>
         </div>
       </div>
     );
@@ -78,13 +82,17 @@ export function Explain({ results, questionId, basePath = "/results", live = tru
 
   const isMcq = question.options !== undefined;
 
-  const name = question.title || question.id;
+  const name = question.title || (isMcq ? strings.mcq.reviewName(index + 1) : question.id);
+  const step = isMcq ? strings.mcq.reviewName : strings.explain.prevTask;
 
   const prev = index > 0 ? results.questions[index - 1] : null;
   const next = index < results.questions.length - 1 ? results.questions[index + 1] : null;
 
   const eyebrow = [
-    strings.explain.taskLabel(index + 1, results.questions.length),
+    (isMcq ? strings.explain.mcqTaskLabel : strings.explain.taskLabel)(
+      index + 1,
+      results.questions.length,
+    ),
     question.domain || strings.score.domainUnknown,
     question.weightPct !== undefined ? strings.explain.weight(question.weightPct) : null,
   ]
@@ -93,7 +101,7 @@ export function Explain({ results, questionId, basePath = "/results", live = tru
 
   return (
     <div className="explain">
-      <BackLink basePath={basePath} />
+      <BackLink basePath={basePath} mcq={isMcq} />
 
       <article className="explain-card">
         <header className="explain-head">
@@ -113,18 +121,22 @@ export function Explain({ results, questionId, basePath = "/results", live = tru
           </div>
 
           {(prev !== null || next !== null) && (
-            <nav className="explain-nav" aria-label={strings.explain.navLabel}>
+            <nav className="explain-nav" aria-label={isMcq ? strings.explain.mcqNavLabel : strings.explain.navLabel}>
               {prev !== null && (
                 <a className="btn explain-step" href={`#${basePath}/${prev.id}`}>
                   <Icon name="chevron-left" />
-                  <span className="sr-only">{strings.explain.prevLabel}: </span>
-                  {strings.explain.prevTask(index)}
+                  <span className="sr-only">
+                    {isMcq ? strings.explain.mcqPrevLabel : strings.explain.prevLabel}:{" "}
+                  </span>
+                  {step(index)}
                 </a>
               )}
               {next !== null && (
                 <a className="btn explain-step" href={`#${basePath}/${next.id}`}>
-                  <span className="sr-only">{strings.explain.nextLabel}: </span>
-                  {strings.explain.nextTask(index + 2)}
+                  <span className="sr-only">
+                    {isMcq ? strings.explain.mcqNextLabel : strings.explain.nextLabel}:{" "}
+                  </span>
+                  {step(index + 2)}
                   <Icon name="chevron-right" />
                 </a>
               )}
@@ -162,7 +174,7 @@ export function Explain({ results, questionId, basePath = "/results", live = tru
             {isMcq ? strings.mcq.explanation : strings.explain.solutionTitle}
           </h2>
 
-          <div className="explain-solution-body">
+          <div className="explain-solution-body" lang={solution?.language ?? question.language}>
             {shown !== null ? (
               <Markdown headingLevel={3}>{shown.markdown}</Markdown>
             ) : !live ? (
@@ -180,11 +192,11 @@ export function Explain({ results, questionId, basePath = "/results", live = tru
   );
 }
 
-function BackLink({ basePath }: { basePath: string }) {
+function BackLink({ basePath, mcq }: { basePath: string; mcq: boolean }) {
   return (
     <a className="explain-back" href={`#${basePath}`}>
       <Icon name="chevron-left" />
-      {strings.explain.backToResults}
+      {mcq ? strings.explain.mcqBackToResults : strings.explain.backToResults}
     </a>
   );
 }

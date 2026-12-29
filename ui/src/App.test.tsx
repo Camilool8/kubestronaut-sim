@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
+import { reloadOnStaleChunk } from "./lib/staleChunk";
+import { strings } from "./strings";
 import type { ControlJob, ControlStatus, SessionSnapshot } from "./api";
 import { toastStore } from "./components/toastStore";
 import { NARROW_QUERY } from "./lib/useMediaQuery";
@@ -209,6 +211,7 @@ describe("App control failures", () => {
     render(<App />);
     const button = await screen.findByRole("button", { name: "New attempt" });
     await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Start new attempt" }));
 
     const alert = await screen.findByText(/control plane/i);
     expect(alert).toBeInTheDocument();
@@ -239,6 +242,7 @@ describe("App control failures", () => {
     render(<App />);
     const button = await screen.findByRole("button", { name: "New attempt" });
     await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Start new attempt" }));
 
     const alert = await screen.findByText(/control plane/i);
     expect(alert).toBeInTheDocument();
@@ -266,8 +270,9 @@ describe("App control failures", () => {
     );
 
     render(<App />);
-    await screen.findByText("Exams", { selector: "h1" });
-    const card = screen.getByRole("heading", { name: "CKA Mock Exam 01" }).closest("article") as HTMLElement;
+    const card = (await screen.findByRole("heading", { name: "CKA Mock Exam 01" })).closest(
+      "article",
+    ) as HTMLElement;
     await user.click(within(card).getByRole("button", { name: /^Load CKA Mock Exam 01 / }));
     await user.click(screen.getByRole("button", { name: "Load CKA Mock Exam 01" }));
 
@@ -317,6 +322,8 @@ describe("App leaving the results screen", () => {
     await user.click(screen.getByRole("button", { name: "Menu" }));
     const menu = screen.getByRole("group", { name: "Menu" });
     await user.click(within(menu).getByRole("button", { name: "New attempt" }));
+    expect(reset).toBe(0);
+    await user.click(screen.getByRole("button", { name: "Start new attempt" }));
 
     await waitFor(() => expect(reset).toBe(1));
   });
@@ -346,6 +353,8 @@ describe("App leaving the results screen", () => {
     await user.click(screen.getByRole("button", { name: "Menu" }));
     const menu = screen.getByRole("group", { name: "Menu" });
     await user.click(within(menu).getByRole("button", { name: "New attempt" }));
+    expect(reset).toBe(0);
+    await user.click(screen.getByRole("button", { name: "Start new attempt" }));
 
     await waitFor(() => expect(reset).toBe(1));
     expect(window.location.hash).toBe("#/exams");
@@ -441,12 +450,12 @@ describe("App session polling", () => {
     sessionDown = true;
     window.dispatchEvent(new Event("focus"));
 
-    expect(await screen.findByText(/can.t reach the exam services/i)).toBeInTheDocument();
+    expect(await screen.findByText(/can.t reach the simulator/i)).toBeInTheDocument();
 
     sessionDown = false;
     window.dispatchEvent(new Event("focus"));
     await waitFor(() =>
-      expect(screen.queryByText(/can.t reach the exam services/i)).toBeNull(),
+      expect(screen.queryByText(/can.t reach the simulator/i)).toBeNull(),
     );
   });
 });
@@ -586,7 +595,7 @@ describe("App boot gate", () => {
 
     await screen.findByText("The exam environment failed to start");
 
-    expect(screen.getByText(/calico\.yaml/)).toHaveClass("error-text");
+    expect(screen.getByText(/calico\.yaml/).closest("details.error-details")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Try building again" })).toBeInTheDocument();
   });
 });
@@ -801,7 +810,7 @@ describe("an attempt whose tasks are still being set up", () => {
     render(<App />);
 
     expect(
-      await screen.findByText("Setting up the 17 tasks in this draw on the cluster."),
+      await screen.findByText("Preparing your 17 tasks. Your clock has not started."),
     ).toBeInTheDocument();
     expect(screen.getByText(/clock has not started/i)).toBeInTheDocument();
   });
@@ -978,5 +987,186 @@ describe("App start gate and tab titles", () => {
     render(<App />);
 
     await waitFor(() => expect(document.title).toBe("Results · CKA"));
+  });
+});
+
+describe("App cancelling a ready hands-on attempt", () => {
+  const readySession = {
+    ...idleSession,
+    bank: "ckad-mock-01",
+    preparing: {
+      jobId: "job-ready",
+      mode: "exam" as const,
+      questionCount: 16,
+      startedAt: "2026-08-02T10:14:03Z",
+      durationSeconds: 7200,
+      awaitStart: true,
+      ready: true,
+    },
+  };
+
+  afterEach(() => {
+    window.location.hash = "";
+  });
+
+  function stub(reset: Array<() => Response>, elsewhere?: { op: string }) {
+    const calls: string[] = [];
+    let cancelled = false;
+    let rebuilding: object | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+        if (method !== "GET") calls.push(`${method} ${url}`);
+        if (method === "DELETE") {
+          cancelled = true;
+          return new Response(null, { status: 204 });
+        }
+        if (url.endsWith("/api/control/reset")) {
+          const answer = reset.shift()!();
+          if (answer.status === 202) rebuilding = (await answer.clone().json()).job;
+          return answer;
+        }
+        if (url.endsWith("/api/control/status")) {
+          if (rebuilding) return json({ busy: true, job: rebuilding });
+          // What another tab started, seen once this one has cancelled.
+          if (elsewhere && cancelled) {
+            const job = { id: "job-other", bank: "", state: "running", startedAt: "", phases: [] };
+            return json({ busy: true, job: { ...job, ...elsewhere } });
+          }
+          return json({ busy: false });
+        }
+        if (url.endsWith("/api/boot")) return json(readyBoot);
+        if (url.endsWith("/api/session")) return json(cancelled ? idleSession : readySession);
+        if (url.endsWith("/api/exam")) return json(exam);
+        if (url.endsWith("/api/catalog")) return json(catalog);
+        return json({});
+      }),
+    );
+    return calls;
+  }
+
+  const accepted = () =>
+    new Response(
+      JSON.stringify({
+        job: { id: "job-reset", op: "reset", bank: "", state: "running", startedAt: "", phases: [] },
+      }),
+      { status: 202 },
+    );
+  const refused = () =>
+    new Response(JSON.stringify({ error: "The environment is busy with another change. Try again when it finishes." }), { status: 409 });
+
+  async function cancel() {
+    const user = userEvent.setup();
+    localStorage.setItem("sim.tourDone", "1");
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: strings.cancelAttempt.button }));
+    await user.click(screen.getByRole("button", { name: strings.cancelAttempt.confirm }));
+    return user;
+  }
+
+  test("ends the preparation, then rebuilds and shows the progress", async () => {
+    const calls = stub([accepted]);
+    await cancel();
+
+    expect(
+      await screen.findByRole("dialog", { name: strings.control.resetTitle }),
+    ).toBeInTheDocument();
+    expect(calls).toEqual(["DELETE /api/session", "POST /api/control/reset"]);
+  });
+
+  test("a refused rebuild says why and can be tried again", async () => {
+    const calls = stub([refused, accepted]);
+    const user = await cancel();
+
+    const dialog = await screen.findByRole("dialog", { name: strings.rebuild.refusedTitle });
+    expect(dialog).toHaveTextContent("The environment is busy with another change. Try again when it finishes.");
+
+    await user.click(within(dialog).getByRole("button", { name: strings.rebuild.retry }));
+
+    expect(
+      await screen.findByRole("dialog", { name: strings.control.resetTitle }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: strings.rebuild.refusedTitle })).toBeNull();
+    expect(calls.filter((c) => c.endsWith("/api/control/reset"))).toHaveLength(2);
+  });
+
+  test("a reset another tab already started is shown, not called a failure", async () => {
+    stub([refused], { op: "reset" });
+    await cancel();
+
+    expect(
+      await screen.findByRole("dialog", { name: strings.control.resetTitle }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: strings.rebuild.refusedTitle })).toBeNull();
+  });
+
+  test("some other job being in the way is still a refusal", async () => {
+    stub([refused], { op: "seed" });
+    await cancel();
+
+    expect(
+      await screen.findByRole("dialog", { name: strings.rebuild.refusedTitle }),
+    ).toBeInTheDocument();
+  });
+
+  test("a rebuild that cannot be asked for says so too", async () => {
+    stub([
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+    ]);
+    const user = await cancel();
+
+    const dialog = await screen.findByRole("dialog", { name: strings.rebuild.refusedTitle });
+    expect(dialog).toHaveTextContent("Failed to fetch");
+    await user.click(within(dialog).getByRole("button", { name: strings.rebuild.later }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("App and a chunk an upgrade removed", () => {
+  test("holds the reload while the clock runs, and no longer once it is gone", async () => {
+    const running: SessionSnapshot = {
+      ...idleSession,
+      state: "running",
+      bank: "ckad-mock-01",
+      mode: "exam",
+      startedAt: new Date().toISOString(),
+      durationSeconds: 7200,
+      remainingSeconds: 7200,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+        if (url.endsWith("/api/control/status")) return json({ busy: false });
+        if (url.endsWith("/api/boot")) return json(readyBoot);
+        if (url.endsWith("/api/session")) return json(running);
+        if (url.endsWith("/api/exam")) return json(exam);
+        if (url.endsWith("/api/catalog")) return json(catalog);
+        return json({});
+      }),
+    );
+    localStorage.setItem("sim.tourDone", "1");
+    sessionStorage.clear();
+    const reload = vi.fn();
+    const stop = reloadOnStaleChunk(reload);
+    const missingChunk = () => window.dispatchEvent(new Event("vite:preloadError"));
+
+    const { unmount } = render(<App />);
+    await screen.findByRole("button", { name: "Submit exam" });
+    missingChunk();
+    expect(reload).not.toHaveBeenCalled();
+
+    unmount();
+    missingChunk();
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    stop();
+    sessionStorage.clear();
   });
 });

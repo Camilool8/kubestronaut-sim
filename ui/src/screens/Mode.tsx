@@ -3,6 +3,7 @@ import {
   getCatalog,
   getExam,
   getSession,
+  startControlReset,
   startControlSwitch,
   startSession,
   type BanksResponse,
@@ -17,6 +18,7 @@ import {
 import { languageName } from "../lib/language";
 import { Async } from "../components/Async";
 import { DesktopRequired, useDesktopGate } from "../components/DesktopRequired";
+import { ErrorDetails } from "../components/ErrorDetails";
 import { ExamIntro, markIntroSeen } from "../components/ExamIntro";
 import { ExamTips } from "../components/ExamTips";
 import { Icon } from "../components/Icon";
@@ -81,7 +83,7 @@ interface ModeCardProps {
 
 function ModeCard({ mode, fullSeconds, starting, disabled, filtered, theory, onStart }: ModeCardProps) {
   const copy = strings.modes[mode.id];
-  const minutes = Math.round(mode.durationSeconds / 60);
+  const span = formatDuration(mode.durationSeconds);
   const shortened = !mode.untimed && fullSeconds > 0 && mode.durationSeconds < fullSeconds;
 
   return (
@@ -103,7 +105,7 @@ function ModeCard({ mode, fullSeconds, starting, disabled, filtered, theory, onS
             )}
           </p>
 
-          <p className="mode-blurb">{theory ? strings.mode.theoryBlurb[mode.id](minutes) : copy.blurb(minutes)}</p>
+          <p className="mode-blurb">{theory ? strings.mode.theoryBlurb[mode.id](span) : copy.blurb(span)}</p>
 
           <ul className="mode-caps" aria-label={strings.mode.capListLabel}>
             <Capability on={mode.helpAllowed} label={strings.mode.capHelp} />
@@ -361,6 +363,10 @@ export function Mode({
 }: ModeProps) {
   const [starting, setStarting] = useState<SessionMode | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  // The cluster holds another attempt's questions until it is rebuilt. Kept as
+  // the catalogue version it was said at: a finished rebuild moves that on.
+  const [rebuildNeededAt, setRebuildNeededAt] = useState<number | null>(null);
+  const needsRebuild = rebuildNeededAt === catalogVersion;
   const [introOpen, setIntroOpen] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
 
@@ -417,6 +423,7 @@ export function Mode({
   const handleStart = async (mode: Exclude<SessionMode, "">, domains: string[], lang?: string) => {
     setStarting(mode);
     setStartError(null);
+    setRebuildNeededAt(null);
     try {
       const options: StartOptions = { mode };
       if (domains.length > 0) options.domains = domains;
@@ -443,6 +450,7 @@ export function Mode({
       // can mean the attempt is already running somewhere else, and the fresh
       // snapshot is what moves this tab onto it.
       setStartError(result.error);
+      if (result.code === "environment_needs_reset") setRebuildNeededAt(catalogVersion);
       setStarting(null);
       onSessionChange(await getSession());
     } catch (err) {
@@ -454,6 +462,7 @@ export function Mode({
   if (lookingUp) {
     return (
       <div className="page mode-screen">
+        <h1 className="sr-only">{strings.mode.title}</h1>
         <p className="page-loading">{strings.app.working}</p>
       </div>
     );
@@ -493,7 +502,11 @@ export function Mode({
         loading={<p className="page-loading">{strings.app.working}</p>}
         error={(message, reload) => (
           <div className="catalog-error" role="alert">
-            <p className="catalog-error-body">{strings.mode.examFailed(message, hosted)}</p>
+            <p className="catalog-error-body">
+              {strings.mode.examFailed(hosted)}
+              {!hosted && <> <code>{strings.app.composeStatus}</code></>}
+            </p>
+            <ErrorDetails detail={message} />
             <button type="button" className="btn" onClick={reload}>
               {strings.exams.catalogRetry}
             </button>
@@ -550,7 +563,21 @@ export function Mode({
 
               {seeds && <p className="mode-seed-notice">{strings.mode.seedNotice(drawn)}</p>}
 
-              {startError && <p className="error-text">{startError}</p>}
+              {startError && (needsRebuild || rebuildNeededAt === null) && (
+                <p className="error-text">{startError}</p>
+              )}
+              {needsRebuild && (
+                <div className="mode-load-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => void onControlStart(startControlReset)}
+                    disabled={busy}
+                  >
+                    {strings.mode.rebuild}
+                  </button>
+                </div>
+              )}
 
               <DrawPanel exam={loaded} selected={selected} onSelect={setPicked} />
 

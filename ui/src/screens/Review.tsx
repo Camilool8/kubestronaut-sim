@@ -20,9 +20,15 @@ export function Review({ attemptId, questionId }: ReviewProps) {
   return (
     <Async
       state={state}
-      loading={<p className="page-loading">{strings.review.loading}</p>}
+      loading={
+        <>
+          <h1 className="sr-only">{strings.titles.review}</h1>
+          <p className="page-loading">{strings.review.loading}</p>
+        </>
+      }
       error={(message, reload) => (
         <div className="catalog-error" role="alert">
+          <h1 className="sr-only">{strings.titles.review}</h1>
           <p className="catalog-error-body">{strings.review.loadFailed(message)}</p>
           <button type="button" className="btn" onClick={reload}>
             {strings.review.retry}

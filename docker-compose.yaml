@@ -131,6 +131,7 @@ services:
     environment:
       BANK: ${BANK:-}
       SESSION_DURATION_OVERRIDE: ${SESSION_DURATION_OVERRIDE:-}
+      SIM_ALLOWED_HOSTS: ${SIM_ALLOWED_HOSTS:-}
     volumes:
       - ./banks:/banks:ro
       - shared:/shared:ro

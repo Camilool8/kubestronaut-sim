@@ -829,3 +829,19 @@ describe("McqExam keyboard and review", () => {
     );
   });
 });
+
+describe("McqExam skip link", () => {
+  test("is the first stop and moves focus to the question", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    render(<McqExam session={session} fetchedAt={Date.now()} onSessionChange={() => {}} />);
+    await screen.findByText("Which component persists cluster state?");
+
+    await user.tab();
+    const skip = screen.getByRole("button", { name: strings.mcq.skipToQuestion });
+    expect(document.activeElement).toBe(skip);
+
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: /question 1 of 2/i }));
+  });
+});

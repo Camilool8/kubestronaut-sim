@@ -13,6 +13,7 @@ import {
   type HistoryResponse,
 } from "../api";
 import { Async } from "../components/Async";
+import { CodeText } from "../components/CodeText";
 import { Dialog } from "../components/Dialog";
 import { drillHref, formatAttemptDate, pathStatus } from "../lib/attemptHistory";
 import { formatElapsed } from "../lib/format";
@@ -216,7 +217,9 @@ export function Progress({ catalogVersion, hosted = false }: ProgressProps) {
         loading={<p className="page-loading">{strings.app.working}</p>}
         error={(message, reload) => (
           <div className="catalog-error" role="alert">
-            <p className="catalog-error-body">{strings.progress.loadFailed(message, hosted)}</p>
+            <p className="catalog-error-body">
+              <CodeText text={strings.progress.loadFailed(message, hosted)} />
+            </p>
             <button type="button" className="btn" onClick={reload}>
               {strings.progress.retry}
             </button>
