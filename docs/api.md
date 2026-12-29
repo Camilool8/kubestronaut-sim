@@ -354,8 +354,15 @@ answer key, which reaches the client only inside graded results
 (`facilitator/internal/api/api.go`):
 
 ```json
-{"id": "q01", "domain": "Kubernetes Fundamentals", "markdown": "...", "options": ["...", "...", "...", "..."], "multi": false, "language": "en"}
+{"id": "q01", "domain": "Kubernetes Fundamentals", "markdown": "...", "options": ["...", "...", "...", "..."], "optionOrder": [2, 0, 3, 1], "multi": false, "language": "en"}
 ```
+
+`optionOrder` is the order to show the options in: each entry is an index
+into `options`, first place first. It is new on every attempt, also when a
+seed is replayed, and stays the same for that attempt after a reload or a
+restart (`exam.OptionOrder`). It is for display only: an answer is still
+sent and graded as an index into `options`. The field is absent before an
+attempt starts.
 
 `language` is the language the markdown and options are in. For an
 attempt started in one of the bank's `translations`, both come from the
@@ -1073,7 +1080,7 @@ attempt replaying an old seed and is not an error at all.
 An mcq attempt is graded from the session's stored answers
 (`facilitator/internal/mcqgrade/mcqgrade.go`), all-or-nothing per
 question, into the same schema: each question carries one synthetic
-`answer` check plus six mcq-only review fields —
+`answer` check plus seven mcq-only review fields —
 
 ```json
 {
@@ -1083,13 +1090,14 @@ question, into the same schema: each question carries one synthetic
   "earned": 0,
   "total": 1,
   "checks": [
-    {"name": "answer", "desc": "Correct answer selected", "points": 1, "earned": 0, "passed": false, "message": "selected A — correct A, D"}
+    {"name": "answer", "desc": "Correct answer selected", "points": 1, "earned": 0, "passed": false, "message": "selected A — correct A, B"}
   ],
   "weightPct": 1.5555555555555556,
   "verdict": "failed",
   "selected": [0],
   "correct": [0, 3],
   "options": ["...", "...", "...", "..."],
+  "optionOrder": [0, 3, 1, 2],
   "multi": true,
   "prompt": "Which of these are container runtime interfaces?",
   "language": "en"
@@ -1101,6 +1109,11 @@ and `options` are written in: the attempt's translation, or the bank's
 own when there is none or it cannot be read. Both are absent from a
 result graded before they existed, so a client must show the review
 without them.
+
+`optionOrder` is the order the options were shown in during the attempt.
+The letters in the check's `message` follow it: here option 3 stood at the
+second place, so it is B. Results graded before the field existed have no
+order, and their letters follow `options`.
 
 `selected` is absent when the question was never answered. This is the
 only place the answer key ever reaches the client

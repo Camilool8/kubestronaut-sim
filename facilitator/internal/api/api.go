@@ -410,6 +410,10 @@ type questionResponse struct {
 	Options  []string `json:"options,omitempty"`
 	Multi    bool     `json:"multi,omitempty"`
 
+	// The order to show the options in, as indices into them. Absent before
+	// an attempt starts and on hands-on questions.
+	OptionOrder []int `json:"optionOrder,omitempty"`
+
 	// The language the markdown and options are in.
 	Language string `json:"language,omitempty"`
 }
@@ -445,6 +449,8 @@ func (s *server) handleQuestion(w http.ResponseWriter, r *http.Request) {
 		Options:  q.Options,
 		Multi:    q.Multi,
 		Language: s.attemptLanguage(),
+
+		OptionOrder: exam.OptionOrder(s.mgr.AttemptToken(), q.ID, len(q.Options)),
 	}
 	if s.ex.Translated(resp.Language) {
 		tr, err := exam.ReadTranslation(s.bankDir, id, resp.Language)

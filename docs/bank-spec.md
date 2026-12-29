@@ -549,7 +549,8 @@ Em qual diretório o kubelet procura os arquivos de configuração CNI?
 **/etc/cni/net.d/** é a resposta correta: ...
 ```
 
-- **The option order is exam.yaml's.** The key is shared: an answer is
+- **The option order is exam.yaml's.** Learners see the options in another
+  order on every attempt, but that is only for display. The key is shared: an answer is
   stored as an index, so a translation that reorders its options would
   silently change what a stored selection means — the one mistake that
   loads clean and inverts scoring. Two guards, at load and in

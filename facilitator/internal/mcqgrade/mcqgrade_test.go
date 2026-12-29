@@ -247,10 +247,10 @@ func TestGradeRenormalizesOverTheDrawnDomains(t *testing.T) {
 }
 
 func TestLetters(t *testing.T) {
-	if got := letters([]int{0, 2, 3}); got != "A, C, D" {
+	if got := letters([]int{0, 2, 3}, nil); got != "A, C, D" {
 		t.Errorf("letters([0 2 3]) = %q, want %q", got, "A, C, D")
 	}
-	if got := letters(nil); got != "" {
-		t.Errorf("letters(nil) = %q, want empty", got)
+	if got := letters(nil, nil); got != "" {
+		t.Errorf("letters(nil, nil) = %q, want empty", got)
 	}
 }

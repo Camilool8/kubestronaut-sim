@@ -107,7 +107,7 @@ func (g *grader) evaluateResults() (*evaluate.Results, session.Snapshot, error) 
 
 	var res *evaluate.Results
 	if g.ex.Type == exam.TypeMCQ {
-		res = mcqgrade.GradeIn(g.ex, g.bank, g.mgr.Answers(), g.mgr.QuestionIDs(), g.bankDir, snap.Language)
+		res = mcqgrade.GradeIn(g.ex, g.bank, g.mgr.Answers(), g.mgr.QuestionIDs(), g.bankDir, snap.Language, g.mgr.AttemptToken())
 	} else {
 		res = evaluate.Grade(g.ex, g.bank, g.runner, g.timeout, g.mgr.QuestionIDs())
 	}
