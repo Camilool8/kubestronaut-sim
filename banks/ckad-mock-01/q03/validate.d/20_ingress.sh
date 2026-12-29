@@ -30,8 +30,12 @@ exists=$(kubectl -n orbit get netpol api-guard -o jsonpath='{.metadata.name}' 2>
 rules=$(kubectl -n orbit get netpol api-guard -o json 2>/dev/null | jq -c '.spec.ingress // []')
 
 n=$(printf '%s' "$rules" | jq 'length')
-peers=$(printf '%s' "$rules" | jq -r '[.[].from[]? | .podSelector.matchLabels | to_entries[] | "\(.key)=\(.value)"] | .[]')
+from=$(printf '%s' "$rules" | jq -c '[.[].from[]?]')
+peers=$(peer_labels "$from")
+wider=$(wider_peers "$from" orbit)
 ports=$(printf '%s' "$rules" | jq -r '[.[].ports[]? | "\(.port)/\(.protocol // "TCP")"] | .[]')
+
+only_frontend() { same_set "$peers" "role=frontend" && [ "$wider" = "0" ]; }
 
 crit 1 "exactly one ingress rule" \
   "expected exactly 1 ingress rule, found ${n}" \
@@ -39,9 +43,9 @@ crit 1 "exactly one ingress rule" \
   -- [ "$n" = "1" ]
 
 crit 1 "allows only role=frontend as the source" \
-  "ingress peers are '$(printf '%s' "$peers" | tr '\n' ' ')', want role=frontend" \
-  "A podSelector under 'from' selects the Pods allowed to connect, by label, inside this same Namespace — peers are never named, only labelled. An empty from list means every source is allowed, and a namespaceSelector beside it would widen the rule to other Namespaces instead of narrowing it." \
-  -- same_set "$peers" "role=frontend"
+  "ingress peers are '$(printf '%s' "$peers" | tr '\n' ' ')', of which ${wider:-?} reach further than labelled Pods in orbit; want role=frontend alone" \
+  "A podSelector under 'from' selects the Pods allowed to connect, by label, inside this same Namespace — peers are never named, only labelled. An empty from list means every source is allowed, and a namespaceSelector in the same peer moves the match to the Namespaces it picks: an empty one means every Namespace, so role=frontend Pods anywhere in the cluster would get in." \
+  -- only_frontend
 
 crit 1 "restricted to TCP 80" \
   "ingress ports are '$(printf '%s' "$ports" | tr '\n' ' ')', want 80/TCP" \

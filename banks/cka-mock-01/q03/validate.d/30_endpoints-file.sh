@@ -12,6 +12,17 @@ f=/opt/course/3/endpoints
   exit 1
 }
 
+# The number is read off the fixed Service, so there is nothing to have read it
+# from until that Service has endpoints.
+ready=$(kubectl -n draco get endpointslice -l kubernetes.io/service-name=nova-api -o json 2>/dev/null \
+  | jq '[.items[].endpoints[]? | select(.conditions.ready == true)] | length' 2>/dev/null)
+[ "${ready:-0}" -gt 0 ] || {
+  echo "Service nova-api has no ready endpoints yet, so $f cannot hold a count of them"
+  show_actual text "$(kubectl -n draco get endpointslice -l kubernetes.io/service-name=nova-api 2>/dev/null)"
+  show_why "The question asks for the count once the Service answers. Until then the Service's endpoint list is empty, and a number written to the file was not read from it. Fix the Service first, then record what it reports."
+  exit 1
+}
+
 got=$(file_text "$f")
 digits=$(printf '%s' "$got" | tr -dc '0-9')
 bare_number() { [ -n "$digits" ] && [ "$got" = "$digits" ]; }

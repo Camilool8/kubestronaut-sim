@@ -38,8 +38,9 @@ kubectl -n reticulum get netpol allow-teller >/dev/null 2>&1 || {
 pol=$(kubectl -n reticulum get netpol allow-teller -o json 2>/dev/null)
 sel=$(printf '%s' "$pol" | jq -r '.spec.podSelector.matchLabels // {} | to_entries | map("\(.key)=\(.value)") | sort | join(",")')
 n=$(printf '%s' "$pol" | jq '(.spec.ingress // []) | length')
-peers=$(printf '%s' "$pol" | jq -r '[.spec.ingress[]?.from[]? | .podSelector.matchLabels // {} | to_entries[] | "\(.key)=\(.value)"] | .[]')
-wider=$(printf '%s' "$pol" | jq '[.spec.ingress[]?.from[]? | select(has("namespaceSelector") or has("ipBlock"))] | length')
+from=$(printf '%s' "$pol" | jq -c '[.spec.ingress[]?.from[]?]')
+peers=$(peer_labels "$from")
+wider=$(wider_peers "$from" reticulum)
 ports=$(printf '%s' "$pol" | jq -r '[.spec.ingress[]?.ports[]? | "\(.port)/\(.protocol // "TCP")"] | .[]')
 
 only_teller() { same_set "$peers" "role=teller" && [ "$wider" = "0" ]; }
@@ -55,8 +56,8 @@ crit 1 "exactly one ingress rule" \
   -- [ "$n" = "1" ]
 
 crit 1 "only the teller Pods may connect" \
-  "ingress peers are '$(printf '%s' "$peers" | tr '\n' ' ')', want role=teller alone" \
-  "A podSelector under 'from' picks the Pods allowed to connect, by label, inside this same Namespace — peers are never named, only labelled. An empty from list allows every source, and a namespaceSelector or ipBlock beside it widens the rule to other Namespaces or to raw addresses instead of narrowing it." \
+  "ingress peers are '$(printf '%s' "$peers" | tr '\n' ' ')', of which ${wider:-?} reach further than labelled Pods in reticulum; want role=teller alone" \
+  "A podSelector under 'from' picks the Pods allowed to connect, by label, inside this same Namespace — peers are never named, only labelled. An empty from list allows every source, and an ipBlock, or a namespaceSelector for any Namespace but this one, widens the rule to raw addresses or to other Namespaces instead of narrowing it." \
   -- only_teller
 
 crit 1 "only on TCP 80" \

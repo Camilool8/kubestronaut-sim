@@ -2,8 +2,8 @@
 set -euo pipefail
 kubectl create ns columba --dry-run=client -o yaml | kubectl apply -f -
 
-# A Pod's resources are immutable, so a re-seed cannot apply its way back over a
-# repaired archive-indexer — it has to take the object away first. The other two
+# An apply cannot change a Pod's resources, so a re-seed cannot apply its way back
+# over a repaired archive-indexer — it has to take the object away first. The other two
 # Pods are unchanged by the exercise and apply cleanly whether they exist or not.
 kubectl -n columba delete pod archive-indexer \
   --ignore-not-found --grace-period=1 --wait=true --timeout=90s

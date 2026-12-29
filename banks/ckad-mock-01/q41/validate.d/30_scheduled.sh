@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # points: 3
-# desc: archive-indexer was replaced with a request the cluster can satisfy and is Running
+# desc: archive-indexer asks for memory the cluster can give it and is Running
 # expected: pod.json json
 set -uo pipefail
 . /banks/_lib/checks.sh
@@ -28,7 +28,7 @@ for p in price-feed report-cache; do
   has_name "$others" "$p" || {
     echo "Pod ${p} is gone; the other two Pods were to be left alone (found: $(name_list "$others"))"
     show_actual text "$(kubectl -n columba get pod -o wide 2>/dev/null)"
-    show_why "Two of the three Pods here were serving and one was not, and telling them apart before changing anything is most of the exercise. Replacing the Pending one does not require touching either of the others."
+    show_why "Two of the three Pods here were serving and one was not, and telling them apart before changing anything is most of the exercise. Fixing the Pending one does not require touching either of the others."
     exit 1
   }
 done
@@ -37,7 +37,7 @@ phase=$(kubectl -n columba get pod archive-indexer -o jsonpath='{.status.phase}'
 [ -n "$phase" ] || {
   echo "there is no Pod archive-indexer in columba"
   show_actual text "$(kubectl -n columba get pod -o wide 2>/dev/null)"
-  show_why "The Pod had to come back under the same name after being replaced. Deleting it is half of the fix — a bare Pod has no controller behind it, so nothing recreates it and nothing rolls it out again."
+  show_why "The Pod has to end up under the same name. Deleting it is half of one way to fix it — a bare Pod has no controller behind it, so nothing recreates it and nothing rolls it out again."
   exit 1
 }
 
@@ -48,18 +48,17 @@ mem=$(kubectl -n columba get pod archive-indexer \
 
 # The seeded Pod already runs that container on that image — the exercise
 # changes nothing but the request — so "it still does" is true of a Namespace
-# nobody has touched. What survived the replacement only counts once there has
-# been a replacement, which is visible as the request that could not be
-# scheduled being gone.
+# nobody has touched. It only counts once the request that could not be
+# scheduled is gone, whether the Pod was resized in place or replaced.
 seeded_request=$(mib 900Gi)
-survived_the_replacement() {
+kept_the_rest() {
   [ "$img" = "busybox:1.37" ] && [ "$(mib "$mem")" != "$seeded_request" ]
 }
 
-crit 1 "replaced, and still the container and image it had" \
+crit 1 "a new request, and still the container and image it had" \
   "the indexer container runs '$img' asking for '$mem'; want busybox:1.37 on a Pod that no longer carries the 900Gi request it was created with" \
-  "Replacing a Pod is not the same as writing a new one. The question fixes the name, the container name and the image so that only the request changes; an empty value here also means the container was renamed, since it is looked up by name. Keeping them is not work on its own — the Pod that is there already has them — so this counts once the original request has actually been replaced." \
-  -- survived_the_replacement
+  "The question fixes the name, the container name and the image so that only the request changes; an empty value here also means the container was renamed, since it is looked up by name. Keeping them is not work on its own — the Pod that is there already has them — so this counts once the original request has actually been changed." \
+  -- kept_the_rest
 
 crit 1 "asks for 64Mi of memory" \
   "the indexer container requests '$mem' of memory, want 64Mi" \

@@ -104,8 +104,9 @@ eg_selected=$(selected_pods "$eg_pol")
 
 # ------------------------------------------------------------------- ingress
 in_rules=$(printf '%s' "$in_pol" | jq '(.spec.ingress // []) | length' 2>/dev/null)
-in_peers=$(printf '%s' "$in_pol" | jq -r '[.spec.ingress[]?.from[]? | (.podSelector.matchLabels // {}) | to_entries[] | "\(.key)=\(.value)"] | .[]' 2>/dev/null)
-in_wide=$(printf '%s' "$in_pol" | jq '[.spec.ingress[]?.from[]? | select(has("namespaceSelector") or has("ipBlock"))] | length' 2>/dev/null)
+in_from=$(printf '%s' "$in_pol" | jq -c '[.spec.ingress[]?.from[]?]' 2>/dev/null)
+in_peers=$(peer_labels "$in_from")
+in_wide=$(wider_peers "$in_from" hydra)
 in_ports=$(printf '%s' "$in_pol" | jq -r '[.spec.ingress[]?.ports[]? | "\(.port)/\(.protocol // "TCP")"] | .[]' 2>/dev/null)
 in_governs=$(printf '%s' "$in_pol" | jq -r '.spec.policyTypes[]?' 2>/dev/null)
 
@@ -117,7 +118,7 @@ elif ! has_name "$(printf '%s' "$in_governs" | tr '\n' ' ')" Ingress; then
 elif [ "${in_rules:-0}" != "1" ]; then
   ingress_problem="the policy carries ${in_rules:-0} ingress rule(s), want exactly 1"
 elif ! same_set "$in_peers" "tier=frontend" || [ "${in_wide:-1}" != "0" ]; then
-  ingress_problem="the ingress peers are '$(printf '%s' "$in_peers" | tr '\n' ' ')' plus ${in_wide:-?} namespaceSelector/ipBlock peer(s), want the tier=frontend Pods alone"
+  ingress_problem="the ingress peers are '$(printf '%s' "$in_peers" | tr '\n' ' ')' with ${in_wide:-?} peer(s) reaching further than labelled Pods in hydra, want the tier=frontend Pods alone"
 elif ! same_set "$in_ports" "8080/TCP"; then
   ingress_problem="the ingress ports are '$(printf '%s' "$in_ports" | tr '\n' ' ')', want 8080/TCP"
 fi
@@ -168,7 +169,7 @@ egress_least_privilege() { [ -z "$egress_problem" ]; }
 
 crit 1 "the api Pods accept exactly one way in: tier=frontend on TCP 8080" \
   "$ingress_problem" \
-  "spec.podSelector names the Pods the policy applies TO — the destination being protected — while a podSelector under 'from' names the source, by label, inside the same Namespace; naming the source in both places is the classic swap and leaves the api Pods with no allowance at all. Ingress rules are additive, so a second rule widens the opening rather than narrowing it, and a namespaceSelector or ipBlock beside the peer widens it to other Namespaces or to raw addresses. The ports list is what holds this to 8080: leave it out and the same source reaches 9090 too." \
+  "spec.podSelector names the Pods the policy applies TO — the destination being protected — while a podSelector under 'from' names the source, by label, inside the same Namespace; naming the source in both places is the classic swap and leaves the api Pods with no allowance at all. Ingress rules are additive, so a second rule widens the opening rather than narrowing it, and an ipBlock, or a namespaceSelector for any Namespace but this one, widens it to raw addresses or to other Namespaces. The ports list is what holds this to 8080: leave it out and the same source reaches 9090 too." \
   -- ingress_least_privilege
 
 crit 1 "the frontend Pods may leave only for api:8080 and DNS, and nothing in hydra allows all" \

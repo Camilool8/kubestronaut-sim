@@ -71,15 +71,23 @@ evidence() {
 keys=$(printf '%s' "${saved:-null}" | jq -r '.totalKey // empty' 2>/dev/null)
 revision=$(printf '%s' "${saved:-null}" | jq -r '.revision // empty' 2>/dev/null)
 
+# The snapshot the question provides was taken before the ConfigMap was deleted,
+# so one of the cluster as it is now can never be byte for byte the same.
+hash=$(printf '%s' "${saved:-null}" | jq -r '.hash // empty' 2>/dev/null)
+staged_hash=$(printf '%s' "${staged:-null}" | jq -r '.hash // empty' 2>/dev/null)
+is_the_staged_one() { [ -n "$hash" ] && [ "$hash" = "$staged_hash" ]; }
+
 is_snapshot() {
   case ${keys:-} in
     ''|*[!0-9]*) return 1 ;;
   esac
-  [ "$keys" -gt 0 ]
+  [ "$keys" -gt 0 ] && ! is_the_staged_one
 }
 
 if [ "${saved:-null}" = null ]; then
   msg="nothing readable at ${SNAP} — no file there, or not an etcd snapshot"
+elif is_the_staged_one; then
+  msg="${SNAP} is a copy of ${STAGED}, want a snapshot of the cluster as it is now"
 else
   msg="${SNAP} holds ${keys:-0} key(s) at revision ${revision:-?}, want a snapshot with keys in it"
 fi

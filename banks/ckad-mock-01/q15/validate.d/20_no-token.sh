@@ -5,12 +5,22 @@
 set -uo pipefail
 . /banks/_lib/checks.sh
 
-auto=$(kubectl -n phoenix get pod no-token \
-  -o jsonpath='{.spec.automountServiceAccountToken}' 2>/dev/null)
+# The field exists on the Pod and on the ServiceAccount it runs as. The Pod's
+# decides when it is set, and the account's when it is not. The account's is read
+# once, when the Pod is created: a Pod that already carries the token volume was
+# made before the account said no, and still has automounting on.
+pod=$(kubectl -n phoenix get pod no-token -o json 2>/dev/null)
+auto=$(printf '%s' "$pod" | jq -r '.spec.automountServiceAccountToken | select(. != null)' 2>/dev/null)
+sa=$(printf '%s' "$pod" | jq -r '.spec.serviceAccountName // empty' 2>/dev/null)
+if [ -z "$auto" ] && [ -n "$sa" ]; then
+  auto=$(kubectl -n phoenix get serviceaccount "$sa" -o json 2>/dev/null \
+    | jq -r '.automountServiceAccountToken | select(. != null)' 2>/dev/null)
+  printf '%s' "$pod" | jq -e 'any(.spec.volumes[]?; .name | startswith("kube-api-access-"))' >/dev/null 2>&1 \
+    && auto=true
+fi
 phase=$(kubectl -n phoenix get pod no-token -o jsonpath='{.status.phase}' 2>/dev/null)
 
-# Only automountServiceAccountToken is a shape the candidate set on the Pod
-# spec. Whether a token is actually projected into the running container, and
+# Only automountServiceAccountToken is a shape the candidate set. Whether a token is actually projected into the running container, and
 # whether the Pod is Running at all, are live readings and ride on their own
 # crit messages below instead of a second pane.
 snapshot() {
@@ -34,9 +44,9 @@ no_token_mounted() {
   negate token_present
 }
 
-crit 1 "automountServiceAccountToken is false" \
-  "automountServiceAccountToken is '$auto', want false" \
-  "automountServiceAccountToken: false is what stops the kubelet projecting a token volume into the container at all. The field exists on both the Pod and the ServiceAccount and the POD's setting wins — setting it on the account is the better default when nothing using it needs API access, setting it on the Pod is the targeted version the question asks for." \
+crit 1 "automounting is off for this Pod" \
+  "automountServiceAccountToken is '$auto' for this Pod, want false on the Pod or on its ServiceAccount" \
+  "automountServiceAccountToken: false is what stops the kubelet projecting a token volume into the container at all. The field exists on both the Pod and the ServiceAccount and the POD's setting wins — setting it on the account is the better default when nothing using it needs API access, setting it on the Pod is the targeted version. Either one meets this task, but the account's setting is only read when a Pod is created, so a Pod that was already there keeps its token until it is made again." \
   -- [ "$auto" = "false" ]
 
 crit 1 "nothing is mounted at the token path inside the container" \

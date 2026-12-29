@@ -54,6 +54,38 @@ same_set() {
   [ "$(printf '%s\n' "$1" | grep -v '^$' | sort)" = "$(printf '%s\n' "$2" | grep -v '^$' | sort)" ]
 }
 
+# A label selector as one flat list, whichever way it was spelled.
+# shellcheck disable=SC2016  # a jq program: its $ is not the shell's
+JQ_REQUIREMENTS='def requirements:
+  ((.matchLabels // {}) | to_entries | map({key, operator: "In", values: [.value]}))
+  + ((.matchExpressions // []) | map({key, operator, values: (.values // [])}));'
+
+# The labels these NetworkPolicy peers pick Pods by, one a line. A label written
+# as an In expression with one value reads as key=value, since that is what it
+# means; any other expression keeps its operator, so it never equals a label.
+peer_labels() { # JSON array of peers
+  printf '%s' "$1" | jq -r "$JQ_REQUIREMENTS"'
+    .[] | (.podSelector // {}) | requirements[]
+    | if .operator == "In" and (.values | length) == 1 then "\(.key)=\(.values[0])"
+      else "\(.key) \(.operator) \(.values | join(","))" | sub(" $"; "") end' 2>/dev/null
+}
+
+# How many of these NetworkPolicy peers reach further than "Pods picked by label
+# in the policy's own Namespace": an address range, another Namespace, or a
+# selector that names no label and so picks every Pod. A namespaceSelector for
+# the policy's own Namespace, and nothing else, says what leaving it out says,
+# so it does not count.
+wider_peers() { # JSON array of peers, the policy's Namespace
+  printf '%s' "$1" | jq --arg ns "$2" "$JQ_REQUIREMENTS"'
+    [ .[]
+      | select(
+          has("ipBlock")
+          or (((.podSelector // {}) | requirements | length) == 0)
+          or (has("namespaceSelector") and ((.namespaceSelector // {}) | requirements)
+              != [{key: "kubernetes.io/metadata.name", operator: "In", values: [$ns]}]))
+    ] | length' 2>/dev/null
+}
+
 contains_kv() {
   printf '%s\n' "$1" \
     | sed -e 's/[[:space:]]*=[[:space:]]*/=/' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
