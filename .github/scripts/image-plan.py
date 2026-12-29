@@ -97,13 +97,15 @@ def plan(name, releases, rebuild, now):
     if rebuild:
         return None, "a rebuild was asked for"
     for release in releases:
+        # First, because it costs nothing: Docker Hub counts what it is asked.
+        # What changed since this release changed since the ones before it too.
+        if sources_changed(release, IMAGES[name][2]):
+            return None, f"its sources changed since {release}"
         created = published(f"{REPO}{name}:{release}")
         if set(PLATFORMS) <= set(created):
             break
     else:
         return None, "no recent release has it for both processor types"
-    if sources_changed(release, IMAGES[name][2]):
-        return None, f"its sources changed since {release}"
     age = max(age_days(c, now) for c in created.values())
     if age > MAX_AGE_DAYS:
         return None, f"it is {age} days old"
