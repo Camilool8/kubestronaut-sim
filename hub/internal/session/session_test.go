@@ -217,7 +217,7 @@ func TestStartCreatesAPodAndBecomesReady(t *testing.T) {
 
 func TestASeatIsHeldWhileTheSessionIsStillBooting(t *testing.T) {
 	m, pods := newManager(t, 1, nil)
-	pods.notReady["sim-session-practical-first"] = true
+	pods.notReady[m.podName("first", Practical)] = true
 	ctx := context.Background()
 
 	if _, err := m.Start(ctx, "first", Practical, ""); err != nil {
@@ -304,7 +304,7 @@ func TestPodCreationIsSerialised(t *testing.T) {
 	m, pods := newManager(t, 3, func(c *Config) { c.BootConcurrency = 1 })
 	ctx := context.Background()
 	for _, u := range []string{"a", "b", "c"} {
-		pods.notReady["sim-session-practical-"+u] = true
+		pods.notReady[m.podName(u, Practical)] = true
 	}
 
 	for _, u := range []string{"a", "b", "c"} {
@@ -373,7 +373,7 @@ func TestAVanishedPodFreesItsSeat(t *testing.T) {
 	}
 	waitReady(t, m, "unlucky")
 
-	if err := pods.Delete(ctx, "sim-session-practical-unlucky"); err != nil {
+	if err := pods.Delete(ctx, m.podName("unlucky", Practical)); err != nil {
 		t.Fatal(err)
 	}
 	m.Reap(ctx)
@@ -466,7 +466,7 @@ func TestStartWaitsOutAPodStillTerminating(t *testing.T) {
 	m, pods := newManager(t, 1, nil)
 	ctx := context.Background()
 
-	name := "sim-session-practical-583231"
+	name := m.podName("583231", Practical)
 	if err := pods.Create(ctx, []byte(`{"metadata":{"name":"`+name+`"}}`)); err != nil {
 		t.Fatal(err)
 	}

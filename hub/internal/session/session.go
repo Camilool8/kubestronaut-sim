@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"sort"
@@ -796,8 +797,15 @@ func (m *Manager) selector() string {
 	return "kubestronaut-sim/user"
 }
 
+// podName ends in a hash of the user as they signed in. Without it, two users
+// whose names only differ in what podNameSafe drops would share one Pod.
 func (m *Manager) podName(user string, kind Kind) string {
-	return fmt.Sprintf("%s-%s-%s", m.cfg.PodPrefix, kind, podNameSafe(user))
+	safe := podNameSafe(user)
+	if len(safe) > 31 {
+		safe = strings.TrimRight(safe[:31], "-")
+	}
+	sum := sha256.Sum256([]byte(user))
+	return fmt.Sprintf("%s-%s-%s-%x", m.cfg.PodPrefix, kind, safe, sum[:4])
 }
 
 func isGone(err error) bool {
