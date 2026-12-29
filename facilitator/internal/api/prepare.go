@@ -19,7 +19,10 @@ var errPreparing = errors.New("an attempt is already being prepared")
 
 var errPreparingCancelled = errors.New("the attempt was cancelled while its environment was being prepared")
 
-var errClusterHoldsAnotherDraw = errors.New("the exam environment is still set up for an earlier attempt's questions; reset the environment before starting a different attempt")
+var errClusterHoldsAnotherDraw = errors.New("The environment still holds an earlier attempt. Rebuild it to start a new one.")
+
+// The UI offers a rebuild when it sees this.
+const codeEnvironmentNeedsReset = "environment_needs_reset"
 
 var errPreparationLost = errors.New("the exam service restarted while an attempt's environment was being prepared or waiting to start, and that attempt cannot be resumed; reset the environment before starting a new one")
 
@@ -50,6 +53,12 @@ type Seeder interface {
 
 func WithSeeder(s Seeder) Option {
 	return func(srv *server) { srv.seeder = s }
+}
+
+// WithAllowedHosts names the hosts a WebSocket may come from although Host says
+// otherwise.
+func WithAllowedHosts(hosts AllowedHosts) Option {
+	return func(srv *server) { srv.allowedHosts = hosts }
 }
 
 func WithPrepFile(path string) Option {
@@ -188,13 +197,22 @@ func (s *server) watchPrepare(p prep) {
 	}
 }
 
+// startPreparedAttempt holds the lock across the start, so a cancel that
+// arrives during the last status poll cannot be followed by the attempt.
 func (s *server) startPreparedAttempt(p prep) {
-	if _, err := s.mgr.StartDraw(p.mode, p.dur, p.draw); err != nil {
+	s.prepMu.Lock()
+	defer s.prepMu.Unlock()
 
-		s.failPrepare(p.gen, err.Error())
+	if s.prep == nil || s.prep.gen != p.gen {
 		return
 	}
-	s.clearPrep(p.gen, "")
+	s.prep = nil
+	s.prepError = ""
+	if _, err := s.mgr.StartDraw(p.mode, p.dur, p.draw); err != nil {
+		log.Printf("facilitator: attempt not started: %v", err)
+		s.prepError = err.Error()
+	}
+	s.persistPrepLocked()
 }
 
 func (s *server) markReady(gen uint64, at time.Time) {
@@ -298,6 +316,7 @@ func (s *seededSet) matches(ids []string) bool {
 }
 
 func (s *server) checkClusterFree(ids []string) error {
+	s.settleRebuild()
 	s.prepMu.Lock()
 	defer s.prepMu.Unlock()
 
@@ -310,17 +329,48 @@ func (s *server) checkClusterFree(ids []string) error {
 func (s *server) markSeeded(ids []string) {
 	s.prepMu.Lock()
 	defer s.prepMu.Unlock()
-	s.seeded = newSeededSet(ids)
+	s.seeded, s.rebuilding = newSeededSet(ids), false
 }
 
-func (s *server) clearSeeded() {
+// expectRebuild follows an accepted reset or switch. Nothing is clean yet, so
+// no draw matches what the cluster holds until settleRebuild sees it finish.
+func (s *server) expectRebuild() {
 	s.prepMu.Lock()
 	defer s.prepMu.Unlock()
-	s.seeded = nil
+	if s.seeded != nil {
+		s.seeded, s.rebuilding = &seededSet{}, true
+	}
 }
 
+// settleRebuild forgets the old tasks once the rebuild has succeeded. It asks
+// only when a start needs to know; a failed or forgotten job leaves them.
+func (s *server) settleRebuild() {
+	s.prepMu.Lock()
+	rebuilding := s.rebuilding
+	s.prepMu.Unlock()
+	if !rebuilding {
+		return
+	}
+
+	snap, err := s.conductorStatus()
+	if err != nil || snap.Job != nil || snap.LastJob == nil || snap.LastJob.Error != "" ||
+		(snap.LastJob.Op != "reset" && snap.LastJob.Op != "switch") {
+		return
+	}
+	s.prepMu.Lock()
+	defer s.prepMu.Unlock()
+	s.seeded, s.rebuilding = nil, false
+}
+
+// controlProxy hands requests to the conductor. They have passed this server's
+// checks, and the conductor has its own on Host and origin that the browser's
+// names would not pass, so those are left behind.
 func (s *server) controlProxy() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = r.Clone(r.Context())
+		r.Host = ""
+		r.Header.Del("Origin")
+		r.Header.Del("Sec-Fetch-Site")
 		if !rebuildsCluster(r) {
 			s.control.ServeHTTP(w, r)
 			return
@@ -329,7 +379,7 @@ func (s *server) controlProxy() http.Handler {
 		s.control.ServeHTTP(rec, r)
 
 		if rec.status >= 200 && rec.status < 300 {
-			s.clearSeeded()
+			s.expectRebuild()
 			s.cancelPrep()
 		}
 	})

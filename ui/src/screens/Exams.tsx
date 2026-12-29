@@ -9,9 +9,11 @@ import {
   type SessionKind,
 } from "../api";
 import { Async } from "../components/Async";
+import { CodeText } from "../components/CodeText";
 import { CertMark, hasCertMark } from "../components/CertMark";
 import { Dialog } from "../components/Dialog";
 import { useDesktopGate } from "../components/DesktopRequired";
+import { ErrorDetails } from "../components/ErrorDetails";
 import { pathStatus, theoryPractice } from "../lib/attemptHistory";
 import { useHostedDeployment } from "../lib/deployment";
 import { formatDuration } from "../lib/format";
@@ -290,11 +292,20 @@ export function Exams({
     <div className="page exams-screen">
       <Async
         state={catalogState}
-        loading={<p className="page-loading">{strings.app.working}</p>}
+        loading={
+          <>
+            <h1 className="sr-only">{strings.exams.title}</h1>
+            <p className="page-loading">{strings.app.working}</p>
+          </>
+        }
         error={(message, reload) => (
           <div className="catalog-error" role="alert">
-            <p className="catalog-error-title">{strings.exams.catalogErrorTitle}</p>
-            <p className="catalog-error-body">{strings.exams.catalogErrorBody(message, hosted)}</p>
+            <h1 className="catalog-error-title">{strings.exams.catalogErrorTitle}</h1>
+            <p className="catalog-error-body">
+              {strings.exams.catalogErrorBody(hosted)}
+              {!hosted && <> <code>{strings.app.composeStatus}</code></>}
+            </p>
+            <ErrorDetails detail={message} />
             <button type="button" className="btn" onClick={reload}>
               {strings.exams.catalogRetry}
             </button>
@@ -342,7 +353,9 @@ export function Exams({
               </header>
 
               {loaded.exams.length === 0 && (
-                <p className="page-empty">{strings.exams.empty(hosted)}</p>
+                <p className="page-empty">
+                  <CodeText text={strings.exams.empty(hosted)} />
+                </p>
               )}
 
               {live.length > 0 && (

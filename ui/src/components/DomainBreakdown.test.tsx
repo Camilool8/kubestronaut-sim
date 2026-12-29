@@ -146,3 +146,19 @@ describe("DomainBreakdown weighting", () => {
     expect(screen.queryByText("below threshold")).toBeNull();
   });
 });
+
+describe("DomainBreakdown wording", () => {
+  test("counts tasks on a hands-on exam", () => {
+    render(<DomainBreakdown questions={[q("q1", "Storage", 1, 2), q("q2", "Storage", 2, 2)]} />);
+    expect(rows()[0]).toHaveTextContent("2 of 2 tasks");
+  });
+
+  test("counts questions on a multiple-choice one", () => {
+    const mcq = [q("q1", "Storage", 1, 1), q("q2", "Storage", 0, 1)].map((x) => ({
+      ...x,
+      options: ["a", "b"],
+    }));
+    render(<DomainBreakdown questions={mcq} />);
+    expect(rows()[0]).toHaveTextContent("2 of 2 questions");
+  });
+});

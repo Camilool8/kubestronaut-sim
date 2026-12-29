@@ -1,5 +1,6 @@
 import type { Results, SessionMode } from "../api";
 import { formatSpan, rollupDomains, verdictOf, type DomainRow } from "./resultsModel";
+import { formatDuration } from "../lib/format";
 import { strings } from "../strings";
 
 interface ResultsBannerProps {
@@ -48,7 +49,7 @@ export function ResultsBanner({ results, mode, endReason }: ResultsBannerProps) 
             {results.seed && (
               <>
                 {strings.score.eyebrowSeparator}
-                {strings.score.drawSeedLabel}{" "}
+                {strings.score.questionSetLabel}{" "}
                 <span className="results-seed">{results.seed}</span>
               </>
             )}
@@ -107,7 +108,7 @@ function SecondStat({ results }: { results: Results }) {
 
   if (elapsed !== undefined && duration !== undefined && duration > 0) {
     return (
-      <Stat figure={formatSpan(elapsed)} label={strings.score.statTimeUsed(formatSpan(duration))} />
+      <Stat figure={formatSpan(elapsed)} label={strings.score.statTimeUsed(formatDuration(duration))} />
     );
   }
   if (elapsed !== undefined) {
@@ -135,7 +136,8 @@ function taskSentence(results: Results): string | null {
     if (v === "correct") correct++;
     else if (v === "partial") partial++;
   }
-  return strings.score.summaryTasks(correct, partial, results.questions.length);
+  const mcq = results.questions.some((q) => q.options !== undefined);
+  return strings.score.summaryTasks(correct, partial, results.questions.length, mcq);
 }
 
 function clockSentence(results: Results): string | null {
@@ -146,8 +148,8 @@ function clockSentence(results: Results): string | null {
   if (elapsed === undefined) return null;
   const left = duration - elapsed;
   return left > 0
-    ? strings.score.summaryTimeLeft(formatSpan(left), formatSpan(duration))
-    : strings.score.summaryTimeAll(formatSpan(duration));
+    ? strings.score.summaryTimeLeft(formatSpan(left), formatDuration(duration))
+    : strings.score.summaryTimeAll(formatDuration(duration));
 }
 
 function weakSentence(rows: DomainRow[], passingScore: number): string | null {

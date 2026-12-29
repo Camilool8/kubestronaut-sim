@@ -4,6 +4,7 @@ import { formatElapsed } from "../lib/format";
 import { useHostedDeployment } from "../lib/deployment";
 import { useTick } from "../lib/useTick";
 import { Icon } from "../components/Icon";
+import { ErrorDetails } from "../components/ErrorDetails";
 import { strings } from "../strings";
 
 interface BootProgressProps {
@@ -102,10 +103,11 @@ export function BootProgress({ boot, onRetry }: BootProgressProps) {
 
         {failed ? (
           <>
-            <p className="error-text" role="alert">
-              {boot?.error}
+            <p className="control-hint" role="alert">
+              {strings.boot.failedHint(hosted)}
+              {!hosted && <> <code>{strings.boot.failedCommand}</code></>}
             </p>
-            <p className="control-hint">{strings.boot.failedHint(hosted)}</p>
+            <ErrorDetails detail={boot?.error} />
             <div className="control-actions">
               <button className="btn btn-primary" onClick={() => void onRetry()}>
                 {strings.boot.retry}

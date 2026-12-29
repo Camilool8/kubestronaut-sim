@@ -18,6 +18,10 @@ func (s *Server) newProxy() *httputil.ReverseProxy {
 			r.Out.URL.Scheme = target.Scheme
 			r.Out.URL.Host = target.Host
 			r.Out.Host = target.Host
+			// crossOriginGate has judged these, and the Pod would compare
+			// them with its own address.
+			r.Out.Header.Del("Origin")
+			r.Out.Header.Del("Sec-Fetch-Site")
 
 		},
 

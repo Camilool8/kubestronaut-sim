@@ -109,6 +109,8 @@ const catalogExams = [
   catalogExam("cks-mock", "CKS", { available: false, comingSoon: true }),
 ];
 let startStatus = 200;
+let startCode: string | undefined;
+let resets = 0;
 let startCalls: string[] = [];
 
 let startBodies: { mode: string; domains?: string[]; awaitStart?: boolean; language?: string }[] = [];
@@ -156,12 +158,18 @@ function mockApi() {
         switchCalls.push(JSON.parse(String(init.body)).bank);
         return new Response(JSON.stringify({ job: { id: "job-1" } }), { status: 202 });
       }
+      if (url.endsWith("/api/control/reset") && init?.method === "POST") {
+        resets += 1;
+        return new Response(JSON.stringify({ error: "busy" }), { status: 409 });
+      }
       if (url.endsWith("/api/session/start") && init?.method === "POST") {
         const body = JSON.parse(String(init.body)) as { mode: string; domains?: string[]; language?: string };
         startBodies.push(body);
         startCalls.push(body.mode);
         if (startStatus === 409) {
-          return new Response(JSON.stringify({ error: "already running" }), { status: 409 });
+          return new Response(JSON.stringify({ error: "already running", code: startCode }), {
+            status: 409,
+          });
         }
         if (startStatus === 202) {
           return new Response(
@@ -230,15 +238,15 @@ describe("the mode cards", () => {
     await screen.findByRole("heading", { name: "Training" });
 
     expect(within(cardFor("Training")).getByText("No limit")).toBeInTheDocument();
-    expect(within(cardFor("Mastery")).getByText("1h")).toBeInTheDocument();
-    expect(within(cardFor("Exam")).getByText("2h")).toBeInTheDocument();
+    expect(within(cardFor("Mastery")).getByText("1 hour")).toBeInTheDocument();
+    expect(within(cardFor("Exam")).getByText("2 hours")).toBeInTheDocument();
   });
 
   test("a shortened clock names the real one; a full one does not", async () => {
     renderMode();
     await screen.findByRole("heading", { name: "Mastery" });
 
-    expect(within(cardFor("Mastery")).getByText("2h in Exam mode")).toBeInTheDocument();
+    expect(within(cardFor("Mastery")).getByText("2 hours in Exam mode")).toBeInTheDocument();
     expect(within(cardFor("Exam")).queryByText(/in Exam mode/)).not.toBeInTheDocument();
   });
 
@@ -337,6 +345,43 @@ describe("starting", () => {
   });
 });
 
+describe("a cluster that still holds another set of questions", () => {
+  afterEach(() => {
+    startCode = undefined;
+  });
+
+  const rebuild = () => screen.queryByRole("button", { name: strings.mode.rebuild });
+
+  test("offers to rebuild the environment, and asks for a reset", async () => {
+    const user = userEvent.setup();
+    resets = 0;
+    startStatus = 409;
+    startCode = "environment_needs_reset";
+    renderMode();
+    await screen.findByRole("heading", { name: "Exam" });
+    expect(rebuild()).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Start Exam" }));
+    await user.click(await screen.findByRole("button", { name: strings.mode.rebuild }));
+
+    await waitFor(() => expect(resets).toBe(1));
+    // A refused reset is reported by App; the button is still there to try again.
+    expect(rebuild()).toBeEnabled();
+  });
+
+  test("is not offered for any other refusal", async () => {
+    const user = userEvent.setup();
+    startStatus = 409;
+    renderMode();
+    await screen.findByRole("heading", { name: "Exam" });
+
+    await user.click(screen.getByRole("button", { name: "Start Exam" }));
+    await screen.findByText("already running");
+
+    expect(rebuild()).toBeNull();
+  });
+});
+
 describe("what the exam will ask", () => {
   test("an unpooled bank says the set does not change; a pooled one says it does", async () => {
     renderMode();
@@ -346,7 +391,7 @@ describe("what the exam will ask", () => {
   test("a pooled bank names the draw and the pool it comes from", async () => {
     exam = { ...ckad, questionCount: 2 };
     renderMode();
-    expect(await screen.findByText(/2 drawn at random from 3/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 picked at random from 3/)).toBeInTheDocument();
   });
 
   test("a level-mixed bank says so, and one without a mix does not claim it", async () => {
@@ -357,7 +402,7 @@ describe("what the exam will ask", () => {
 
     exam = { ...ckad, questionCount: 2 };
     renderMode();
-    expect(await screen.findByText(/2 drawn at random from 3/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 picked at random from 3/)).toBeInTheDocument();
     expect(screen.queryByText(/mixed across three levels/)).not.toBeInTheDocument();
   });
 

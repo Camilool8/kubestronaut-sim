@@ -71,6 +71,11 @@ func main() {
 
 func openHandler(run runner) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The facilitator sends no Origin. A browser posting here always does.
+		if r.Header.Get("Origin") != "" {
+			http.Error(w, "not for web pages", http.StatusForbidden)
+			return
+		}
 		var body struct {
 			URL string `json:"url"`
 		}

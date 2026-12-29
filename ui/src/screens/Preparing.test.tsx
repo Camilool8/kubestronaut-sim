@@ -1,5 +1,6 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Preparing } from "./Preparing";
 import type { PreparingAttempt } from "../api";
 import { strings } from "../strings";
@@ -11,6 +12,7 @@ const preparing = (over: Partial<PreparingAttempt> = {}): PreparingAttempt => ({
   startedAt: new Date(Date.now() - 5000).toISOString(),
   ...over,
 });
+
 
 describe("Preparing", () => {
   test("names the work, so the wait is not unexplained", () => {
@@ -38,12 +40,6 @@ describe("Preparing", () => {
     expect(status.getAttribute("aria-live")).toBe("polite");
   });
 
-  test("shows which task is being set up once the control poll supplies it", () => {
-    render(<Preparing preparing={preparing()} detail="question 5 of 17" />);
-
-    expect(screen.getByText("question 5 of 17")).toBeTruthy();
-  });
-
   test("renders without the detail, which arrives a poll later than the screen", () => {
     render(<Preparing preparing={preparing()} />);
 
@@ -57,14 +53,104 @@ describe("Preparing", () => {
   });
 });
 
-describe("Preparing layout", () => {
-  test("the per-task detail is its own block, not run onto the sentence", () => {
-    const { container } = render(<Preparing preparing={preparing()} detail="question 5 of 17" />);
+describe("Preparing progress", () => {
+  test("is determinate once the job says which task it is on", () => {
+    render(<Preparing preparing={preparing()} detail="question 5 of 17" />);
 
-    // .phase-detail is a grid cell in the boot and control phase lists; inside
-    // this paragraph it collapsed to an inline span and rendered
-    // "...on the cluster.question 5 of 17".
-    expect(container.querySelector(".phase-detail")).toBeNull();
-    expect(container.querySelector(".preparing-detail")?.textContent).toBe("question 5 of 17");
+    const bar = screen.getByRole("progressbar", { name: strings.preparing.progressLabel });
+    expect(bar.getAttribute("aria-valuenow")).toBe("5");
+    expect(bar.getAttribute("aria-valuemin")).toBe("0");
+    expect(bar.getAttribute("aria-valuemax")).toBe("17");
+    expect(screen.getByText("Task 5 of 17")).toBeTruthy();
+    expect(screen.queryByText("question 5 of 17")).toBeNull();
+  });
+
+  test.each([undefined, "seeding", "question 0 of 0", "question 9 of 4"])(
+    "stays indeterminate for the detail %s",
+    (detail) => {
+      const { container } = render(
+        <Preparing preparing={preparing()} detail={detail} />,
+      );
+
+      expect(screen.queryByRole("progressbar")).toBeNull();
+      expect(container.querySelector(".pending-bar-fill")).not.toBeNull();
+    },
+  );
+});
+
+function stubNotification(permission: string, answer: string) {
+  const requestPermission = vi.fn(async () => answer);
+  class FakeNotification {
+    static permission = permission;
+    static requestPermission = requestPermission;
+    close() {}
+  }
+  vi.stubGlobal("Notification", FakeNotification);
+  return requestPermission;
+}
+
+describe("Preparing notification", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const button = () => screen.queryByRole("button", { name: strings.preparing.notify });
+
+  test("asks only when pressed, and confirms when granted", async () => {
+    const request = stubNotification("default", "granted");
+    const user = userEvent.setup();
+    render(<Preparing preparing={preparing()} />);
+    expect(request).not.toHaveBeenCalled();
+
+    await user.click(button()!);
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(strings.preparing.notifyGranted)).toBeTruthy();
+    expect(button()).toBeNull();
+  });
+
+  test("says the tab title will change when refused", async () => {
+    stubNotification("default", "denied");
+    const user = userEvent.setup();
+    render(<Preparing preparing={preparing()} />);
+
+    await user.click(button()!);
+
+    expect(await screen.findByText(strings.preparing.notifyDenied)).toBeTruthy();
+    expect(button()).toBeNull();
+  });
+
+  test.each(["granted", "denied"])("offers nothing when permission is already %s", (permission) => {
+    stubNotification(permission, permission);
+    render(<Preparing preparing={preparing()} />);
+    expect(button()).toBeNull();
+  });
+
+  // Android Chrome has the API and permission, but its constructor throws.
+  test("offers nothing where a notification cannot be constructed", () => {
+    const requestPermission = vi.fn();
+    class Illegal {
+      static permission = "default";
+      static requestPermission = requestPermission;
+      constructor() {
+        throw new TypeError("Illegal constructor");
+      }
+    }
+    vi.stubGlobal("Notification", Illegal);
+    render(<Preparing preparing={preparing()} />);
+    expect(button()).toBeNull();
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+
+  test("offers nothing without the Notification API", () => {
+    vi.stubGlobal("Notification", undefined);
+    render(<Preparing preparing={preparing()} />);
+    expect(button()).toBeNull();
+  });
+});
+
+describe("Preparing cancel", () => {
+  // Setup cannot stop halfway: cancelling there left the exam unable to start.
+  test("is not offered", () => {
+    render(<Preparing preparing={preparing()} />);
+    expect(screen.queryByRole("button", { name: strings.cancelAttempt.button })).toBeNull();
   });
 });

@@ -28,16 +28,20 @@ RUN mkdir -p /opt/sim \
     && printf '%s' "${AUX_NODE_IMAGE}" > /opt/sim/aux-node-image \
     && printf '%s\n%s\n' "${NGF_IMAGE}" "${NGF_NGINX_IMAGE}" > /opt/sim/gateway-images.txt
 RUN apk add --no-cache bash curl jq yq openssh-client openssh-server openssl busybox-extras
+# Every download goes through fetch.sh, which checks it against checksums.txt.
+COPY fetch.sh checksums.txt /opt/fetch/
+RUN sed -i 's/\r$//' /opt/fetch/* && chmod +x /opt/fetch/fetch.sh
 RUN ARCH=$(uname -m); case "$ARCH" in x86_64) ARCH=amd64 ;; aarch64) ARCH=arm64 ;; esac \
-    && curl -fsSL --retry 5 -o /usr/local/bin/kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-${ARCH}" \
-    && curl -fsSL --retry 5 -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${ARCH}/kubectl" \
-    && curl -fsSL --retry 5 "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" | tar xz -C /tmp \
+    && /opt/fetch/fetch.sh "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-${ARCH}" /usr/local/bin/kind \
+    && /opt/fetch/fetch.sh "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${ARCH}/kubectl" /usr/local/bin/kubectl \
+    && /opt/fetch/fetch.sh "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" /tmp/helm.tar.gz \
+    && tar xzf /tmp/helm.tar.gz -C /tmp && rm /tmp/helm.tar.gz \
     && mv /tmp/linux-${ARCH}/helm /usr/local/bin/helm \
     && chmod +x /usr/local/bin/kind /usr/local/bin/kubectl /usr/local/bin/helm
 
 RUN mkdir -p /opt/sim \
-    && curl -fsSL --retry 5 -o /opt/sim/calico.yaml \
-      "https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/calico.yaml" \
+    && /opt/fetch/fetch.sh "https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/calico.yaml" \
+      /opt/sim/calico.yaml \
     && grep -q '# - name: CALICO_IPV4POOL_CIDR' /opt/sim/calico.yaml \
     && sed -i \
         -e 's|^\( *\)# - name: CALICO_IPV4POOL_CIDR|\1- name: CALICO_IPV4POOL_CIDR|' \
@@ -46,8 +50,8 @@ RUN mkdir -p /opt/sim \
     && grep -q '^ *- name: CALICO_IPV4POOL_CIDR' /opt/sim/calico.yaml \
     && grep -q '^ *value: "10.244.0.0/16"' /opt/sim/calico.yaml
 
-RUN curl -fsSL --retry 5 -o /opt/sim/ingress-nginx.yaml \
-      "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_NGINX_VERSION}/deploy/static/provider/kind/deploy.yaml" \
+RUN /opt/fetch/fetch.sh "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_NGINX_VERSION}/deploy/static/provider/kind/deploy.yaml" \
+      /opt/sim/ingress-nginx.yaml \
     && yq -i '(select(.kind == "Deployment" and .metadata.name == "ingress-nginx-controller") | .spec.template.spec.nodeSelector."ingress-ready") = "true"' \
         /opt/sim/ingress-nginx.yaml \
     && grep -q 'ingress-ready: "true"' /opt/sim/ingress-nginx.yaml \
@@ -62,12 +66,12 @@ RUN curl -fsSL --retry 5 -o /opt/sim/ingress-nginx.yaml \
 #   - the data-plane Service ships as LoadBalancer, which never provisions on
 #     kind; ClusterIP is what the behavioral graders curl. externalTrafficPolicy
 #     is only valid for NodePort/LoadBalancer, so it must go with it.
-RUN curl -fsSL --retry 5 -o /opt/sim/gateway-api-crds.yaml \
-      "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml" \
-    && curl -fsSL --retry 5 -o /opt/sim/ngf-crds.yaml \
-      "https://raw.githubusercontent.com/nginx/nginx-gateway-fabric/v${NGF_VERSION}/deploy/crds.yaml" \
-    && curl -fsSL --retry 5 -o /opt/sim/ngf.yaml \
-      "https://raw.githubusercontent.com/nginx/nginx-gateway-fabric/v${NGF_VERSION}/deploy/default/deploy.yaml" \
+RUN /opt/fetch/fetch.sh "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml" \
+      /opt/sim/gateway-api-crds.yaml \
+    && /opt/fetch/fetch.sh "https://raw.githubusercontent.com/nginx/nginx-gateway-fabric/v${NGF_VERSION}/deploy/crds.yaml" \
+      /opt/sim/ngf-crds.yaml \
+    && /opt/fetch/fetch.sh "https://raw.githubusercontent.com/nginx/nginx-gateway-fabric/v${NGF_VERSION}/deploy/default/deploy.yaml" \
+      /opt/sim/ngf.yaml \
     && grep -q "nginx-gateway-fabric:${NGF_VERSION}" /opt/sim/ngf.yaml \
     && grep -q 'gatewayclasses.gateway.networking.k8s.io' /opt/sim/gateway-api-crds.yaml \
     && yq -i '(select(.kind == "GatewayClass" and .metadata.name == "nginx") | .metadata.name) = "sim"' /opt/sim/ngf.yaml \
@@ -97,11 +101,11 @@ ARG KUBE_UPGRADE_VERSION=v1.37.1
 ARG ETCD_VERSION=v3.7.2
 RUN ARCH=$(uname -m); case "$ARCH" in x86_64) ARCH=amd64 ;; aarch64) ARCH=arm64 ;; esac \
     && mkdir -p /pkg \
-    && for b in kubeadm kubelet kubectl; do \
-         curl -fsSL --retry 5 -o "/pkg/$b" "https://dl.k8s.io/release/${KUBE_UPGRADE_VERSION}/bin/linux/${ARCH}/$b"; \
-       done \
-    && curl -fsSL --retry 5 "https://github.com/etcd-io/etcd/releases/download/${ETCD_VERSION}/etcd-${ETCD_VERSION}-linux-${ARCH}.tar.gz" \
-       | tar xz -C /tmp \
+    && /opt/fetch/fetch.sh "https://dl.k8s.io/release/${KUBE_UPGRADE_VERSION}/bin/linux/${ARCH}/kubeadm" /pkg/kubeadm \
+    && /opt/fetch/fetch.sh "https://dl.k8s.io/release/${KUBE_UPGRADE_VERSION}/bin/linux/${ARCH}/kubelet" /pkg/kubelet \
+    && /opt/fetch/fetch.sh "https://dl.k8s.io/release/${KUBE_UPGRADE_VERSION}/bin/linux/${ARCH}/kubectl" /pkg/kubectl \
+    && /opt/fetch/fetch.sh "https://github.com/etcd-io/etcd/releases/download/${ETCD_VERSION}/etcd-${ETCD_VERSION}-linux-${ARCH}.tar.gz" /tmp/etcd.tar.gz \
+    && tar xzf /tmp/etcd.tar.gz -C /tmp && rm /tmp/etcd.tar.gz \
     && mv "/tmp/etcd-${ETCD_VERSION}-linux-${ARCH}/etcdctl" "/tmp/etcd-${ETCD_VERSION}-linux-${ARCH}/etcdutl" /pkg/ \
     && chmod +x /pkg/kubeadm /pkg/kubelet /pkg/kubectl /pkg/etcdctl /pkg/etcdutl
 

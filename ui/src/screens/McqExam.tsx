@@ -31,6 +31,7 @@ import { NavMenuFact, NavMenuItem } from "../components/NavMenu";
 import { Dialog } from "../components/Dialog";
 import { KeyboardSettings } from "../components/KeyboardSettings";
 import { Icon } from "../components/Icon";
+import { ErrorDetails } from "../components/ErrorDetails";
 import { InlineCode, Markdown } from "../components/Markdown";
 import { textDirection } from "../lib/language";
 import { CheckList } from "../components/CheckList";
@@ -278,6 +279,11 @@ export function McqExam({ session, fetchedAt, onSessionChange }: McqExamProps) {
 
   return (
     <div className="mcq-layout">
+      {selected && (
+        <button type="button" className="skip-link" onClick={() => headingRef.current?.focus()}>
+          {strings.mcq.skipToQuestion}
+        </button>
+      )}
       <h1 className="sr-only">{exam?.title ?? strings.exam.fallbackTitle}</h1>
       <TimerBar
         session={session}
@@ -334,8 +340,10 @@ export function McqExam({ session, fetchedAt, onSessionChange }: McqExamProps) {
         {examState.status === "error" && (
           <div className="pane-error" role="alert">
             <p className="error-text">
-              {strings.exam.questionsFailed(examState.error ?? "", hosted)}
+              {strings.exam.questionsFailed(hosted)}
+              {!hosted && <> <code>{strings.app.composeStatus}</code></>}
             </p>
+            <ErrorDetails detail={examState.error} />
             <button className="btn" onClick={examState.reload}>
               {strings.questionPanel.retry}
             </button>

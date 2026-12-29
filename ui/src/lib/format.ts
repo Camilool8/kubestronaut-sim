@@ -1,9 +1,8 @@
 export function formatDuration(totalSeconds: number): string {
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.round((totalSeconds % 3600) / 60);
-  if (h === 0) return `${m}m`;
-  if (m === 0) return `${h}h`;
-  return `${h}h ${m}m`;
+  const minutes = Math.round(totalSeconds / 60);
+  return minutes > 0 && minutes % 60 === 0
+    ? plural(minutes / 60, "hour")
+    : plural(minutes, "minute");
 }
 
 export function formatElapsed(ms: number): string {

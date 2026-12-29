@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { beginSession, getSession, type PreparingAttempt, type SessionSnapshot } from "../api";
+import { CancelAttempt } from "../components/CancelAttempt";
+import { DesktopRequired, useDesktopGate, useGateOverridden } from "../components/DesktopRequired";
 import { ExamIntro, introSeen, markIntroSeen } from "../components/ExamIntro";
 import { formatDuration } from "../lib/format";
 import { strings } from "../strings";
@@ -7,7 +9,11 @@ import { strings } from "../strings";
 interface ReadyProps {
   preparing: PreparingAttempt;
   examLabel: string;
+  /** A hands-on exam needs a desktop before its clock may start. */
+  handsOn?: boolean;
   onSessionChange: (session: SessionSnapshot) => void;
+  /** A cancelled hands-on attempt leaves its tasks on the cluster. */
+  onRebuild?: () => void;
 }
 
 const notified = new Set<string>();
@@ -29,7 +35,10 @@ function useReadyNotice(jobId: string, title: string, body: string) {
   }, [jobId, title, body]);
 }
 
-export function Ready({ preparing, examLabel, onSessionChange }: ReadyProps) {
+export function Ready({ preparing, examLabel, handsOn, onSessionChange, onRebuild }: ReadyProps) {
+  const verdict = useDesktopGate();
+  const overridden = useGateOverridden();
+  const gated = handsOn && (verdict === "blocked" || (verdict === "narrow" && !overridden));
   const titleId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [introOpen, setIntroOpen] = useState(() => !introSeen());
@@ -48,10 +57,12 @@ export function Ready({ preparing, examLabel, onSessionChange }: ReadyProps) {
   );
 
   useEffect(() => {
-    if (introOpen || !focusHeading.current) return;
+    // Behind the desktop gate there is no heading yet; wait for it.
+    const heading = headingRef.current;
+    if (introOpen || !focusHeading.current || !heading) return;
     focusHeading.current = false;
-    headingRef.current?.focus({ preventScroll: true });
-  }, [introOpen]);
+    heading.focus({ preventScroll: true });
+  }, [introOpen, gated]);
 
   const closeIntro = useCallback(() => {
     markIntroSeen();
@@ -74,6 +85,22 @@ export function Ready({ preparing, examLabel, onSessionChange }: ReadyProps) {
     }
     setStarting(false);
   };
+
+  const cancel = (
+    <CancelAttempt
+      body={handsOn ? strings.cancelAttempt.bodyRebuild : strings.cancelAttempt.bodyReady}
+      onRebuild={handsOn ? onRebuild : undefined}
+      onSessionChange={onSessionChange}
+    />
+  );
+
+  if (gated) {
+    return (
+      <DesktopRequired verdict={verdict} actions={cancel}>
+        <p>{strings.ready.gated}</p>
+      </DesktopRequired>
+    );
+  }
 
   return (
     <div className="boot-screen">
@@ -117,6 +144,7 @@ export function Ready({ preparing, examLabel, onSessionChange }: ReadyProps) {
         )}
 
         <div className="ready-actions">
+          {cancel}
           <button type="button" className="btn" onClick={() => setIntroOpen(true)}>
             {strings.intro.open}
           </button>

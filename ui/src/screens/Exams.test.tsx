@@ -118,7 +118,7 @@ describe("the catalog", () => {
 
     const ckadCard = cardFor("CKAD");
     expect(within(ckadCard).getByText("Certified Kubernetes Application Developer")).toBeInTheDocument();
-    expect(within(ckadCard).getByText("2h")).toBeInTheDocument();
+    expect(within(ckadCard).getByText("2 hours")).toBeInTheDocument();
     expect(within(ckadCard).getByText("66%")).toBeInTheDocument();
     expect(within(ckadCard).getByText("Hands-on")).toBeInTheDocument();
     expect(within(cardFor("KCNA")).getByText("Multiple choice")).toBeInTheDocument();
@@ -163,7 +163,7 @@ describe("the catalog", () => {
     banks = catalog("ckad-mock-01", [ckad, kcna, cks], { passedCount: 1, trackCount: 6 });
     renderExams();
     expect(await screen.findByText("1 of 2 passed")).toBeInTheDocument();
-    expect(screen.getByText("1 without a full bank yet")).toBeInTheDocument();
+    expect(screen.getByText("1 without a full exam yet")).toBeInTheDocument();
     expect(screen.getByText("Kubestronaut path")).toBeInTheDocument();
   });
 
@@ -182,7 +182,7 @@ describe("the catalog", () => {
     expect(within(cardFor("CKNE")).queryByText(/Passed/)).not.toBeInTheDocument();
     expect(within(cardFor("KCNA")).getByText("Multiple choice")).toBeInTheDocument();
     expect(screen.getByText("0 of 2 passed")).toBeInTheDocument();
-    expect(screen.getByText("1 without a full bank yet")).toBeInTheDocument();
+    expect(screen.getByText("1 without a full exam yet")).toBeInTheDocument();
   });
 
   test("an exam with no attempts keeps its description instead of an empty bar", async () => {
@@ -289,7 +289,7 @@ describe("choosing an exam", () => {
     const primary = within(cardFor("CKAD")).getByRole("button", { name: "Choose a mode" });
     expect(primary).toHaveClass("btn-primary");
 
-    const cka = within(cardFor("CKA")).getByRole("button", { name: "Load CKA (about 3 min)" });
+    const cka = within(cardFor("CKA")).getByRole("button", { name: "Load CKA (about 3 minutes)" });
     expect(cka).not.toHaveClass("btn-primary");
     const kcnaLoad = within(cardFor("KCNA")).getByRole("button", {
       name: "Load KCNA (a few seconds)",
@@ -539,9 +539,9 @@ describe("a catalog that will not load", () => {
     renderExams();
     const alert = await screen.findByRole("alert");
     const body = alert.querySelector(".catalog-error-body") as HTMLElement;
-    expect(body).toHaveTextContent(/^The exam services did not answer\./);
-    expect(body).toHaveTextContent(/docker compose ps conductor/);
-    expect(body).toHaveTextContent(/conductor timeout/);
+    expect(body).toHaveTextContent(/^The exam list did not load\./);
+    expect(body).toHaveTextContent(/docker compose ps/);
+    expect(alert).toHaveTextContent(/conductor timeout/);
   });
 
   test("hosted, it says what to do next without any docker advice", async () => {

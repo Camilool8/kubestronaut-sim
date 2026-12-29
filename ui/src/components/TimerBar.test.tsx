@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { toastStore } from "./toastStore";
 import { render, screen } from "@testing-library/react";
 import { TimerBar } from "./TimerBar";
 import { HEADER_COMPACT_QUERY, MCQ_COMPACT_QUERY } from "../lib/useMediaQuery";
@@ -54,5 +55,22 @@ describe("TimerBar", () => {
     renderBar({ ...session, mode: "exam" });
     expect(screen.queryByText(strings.modes.training.label)).toBeNull();
     expect(document.querySelector(".navbar-titles")).toBeNull();
+  });
+});
+
+describe("TimerBar time warnings", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    toastStore.clear();
+  });
+
+  test.each([1350, 675, 225])("the warning at %i s leaves after 8 seconds", (remainingSeconds) => {
+    vi.useFakeTimers();
+    renderBar({ ...session, remainingSeconds });
+    expect(toastStore.list()).toHaveLength(1);
+
+    vi.advanceTimersByTime(8_000);
+
+    expect(toastStore.list()).toHaveLength(0);
   });
 });
