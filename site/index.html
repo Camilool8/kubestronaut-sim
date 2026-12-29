@@ -3,37 +3,133 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>kubestronaut-sim: a local exam simulator for the Kubestronaut certifications</title>
-    <meta
-      name="description"
-      content="An open-source exam simulator for the Kubestronaut certifications. One command builds the exam environment on your own machine: a timed sitting, a real Linux desktop, and a score graded on what your cluster actually does."
-    />
+    <title>Free CKAD simulator, CKA practice exam and KCNA mock exam | kubestronaut-sim</title>
+    <meta name="description" content="A free, open-source Kubernetes exam simulator you run with Docker. CKAD and CKA practice exams on a real cluster, and a KCNA mock exam. No account." />
+    <link rel="canonical" href="https://camilool8.github.io/kubestronaut-sim/" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
     <meta name="theme-color" content="#f6f8fc" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#101728" media="(prefers-color-scheme: dark)" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="kubestronaut-sim" />
-    <meta
-      property="og:description"
-      content="A timed sitting, a real Linux desktop, and a score graded on what your cluster actually does, on your own machine with no account. CKAD, CKA and KCNA have full banks today, and CKNE has theory practice."
-    />
+    <meta property="og:site_name" content="kubestronaut-sim" />
+    <meta property="og:title" content="Free CKAD simulator, CKA practice exam and KCNA mock exam" />
+    <meta property="og:description" content="A free, open-source Kubernetes exam simulator you run with Docker. CKAD and CKA practice exams on a real cluster, and a KCNA mock exam. No account." />
     <meta property="og:url" content="https://camilool8.github.io/kubestronaut-sim/" />
-    <meta
-      property="og:image"
-      content="https://camilool8.github.io/kubestronaut-sim/og.png"
-    />
+    <meta property="og:image" content="https://camilool8.github.io/kubestronaut-sim/og.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="kubestronaut-sim. Rehearse the Kubernetes exams on a real cluster. Six tilted orbits circle the wordmark: CKAD, CKA, KCNA and CKNE lit and live, KCSA and CKS still dark and coming soon."
-    />
+    <meta property="og:image:alt" content="kubestronaut-sim. Practice the Kubernetes exams on your own computer. CKAD and CKA hands-on, KCNA multiple choice, CKNE theory practice, KCSA and CKS coming soon." />
     <meta name="twitter:card" content="summary_large_image" />
 
+    <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://camilool8.github.io/kubestronaut-sim/#app",
+      "name": "kubestronaut-sim",
+      "url": "https://camilool8.github.io/kubestronaut-sim/",
+      "description": "A free, open-source Kubernetes exam simulator you run with Docker. CKAD and CKA practice exams on a real cluster, and a KCNA mock exam. No account.",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Windows, macOS, Linux",
+      "softwareRequirements": "Docker with Compose v2",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "license": "https://github.com/Camilool8/kubestronaut-sim/blob/main/LICENSE",
+      "isAccessibleForFree": true,
+      "image": "https://camilool8.github.io/kubestronaut-sim/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "Camilo Joga",
+        "url": "https://cjoga.cloud"
+      },
+      "sameAs": [
+        "https://github.com/Camilool8/kubestronaut-sim"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://camilool8.github.io/kubestronaut-sim/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is this the real exam?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It is an independent study tool that rehearses the exams on your own computer. A pass here gives you no certification."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are these real exam questions?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The questions were written for this project or contributed to it. There are no exam dumps, and none are accepted."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work on Apple Silicon?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The images are published for Intel, AMD and ARM, and Apple Silicon needs nothing extra."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work on Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. You need Docker Desktop with the WSL 2 engine, and you run .\\sim.ps1 in PowerShell instead of ./sim. You do not need python3."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How much memory does it need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Give Docker 4 GB of memory, or 8 GB for the CKA exam. Keep 25 GB of disk free, or 40 GB for CKA."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I use it offline?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not completely. The first start needs a connection to download the images. After that, resetting an exam needs no network. The documentation you open inside the exam desktop is the live site, so it does need one."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I remove it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run ./sim purge. It stops the simulator and deletes its data, but keeps your attempt history. Run ./sim purge --all to delete the history too. The downloaded Docker images stay until you remove them with Docker, and then you can delete the folder."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I take an exam on a phone or tablet?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not a hands-on exam: it needs a computer with a keyboard and a larger screen. A multiple-choice exam works in the phone's browser, if the phone can reach a computer that runs the simulator."
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
     <!-- project-bar-head:start -->
     <script>
       try {
@@ -59,7 +155,7 @@
           <div class="nav-links">
             <a class="nav-link" data-place="learn" data-course-link data-course-path="" hidden href="https://camilool8.github.io/kubestronaut-learn/">Learn</a>
             <a class="nav-link" data-place="simulator" href="./" aria-current="page">Simulator</a>
-            <a class="nav-link" data-place="docs" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md">Docs</a>
+            <a class="nav-link" data-place="docs" href="https://camilool8.github.io/kubestronaut-sim/docs/">Docs</a>
           </div>
           <span class="theme-pill" role="group" aria-label="Theme">
             <button type="button" class="theme-btn" data-set-theme="system" aria-label="Follow system theme" title="Follow system theme">
@@ -86,7 +182,7 @@
       <div id="mobile-menu" class="mobile-menu" hidden>
         <a class="mobile-menu-link" data-place="learn" data-course-link data-course-path="" hidden href="https://camilool8.github.io/kubestronaut-learn/">Learn</a>
         <a class="mobile-menu-link" data-place="simulator" href="./" aria-current="page">Simulator</a>
-        <a class="mobile-menu-link" data-place="docs" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md">Docs</a>
+        <a class="mobile-menu-link" data-place="docs" href="https://camilool8.github.io/kubestronaut-sim/docs/">Docs</a>
         <a class="mobile-menu-link" data-place="github" aria-label="GitHub" href="https://github.com/Camilool8/kubestronaut-sim">GitHub</a>
         <div class="mobile-theme-row">
           <span class="mobile-theme-label">Theme</span>
@@ -118,220 +214,316 @@
         </div>
         <div class="hero-inner">
           <div class="hero-copy">
-            <h1 class="hero-title">Rehearse the Kubernetes exams on a real cluster.</h1>
-            <p class="hero-lede">One command builds the exam environment on your own machine: a timed sitting, a real Linux desktop, and a score graded on what your cluster actually does. CKAD, CKA and KCNA have full banks today, and CKNE has theory practice.</p>
+            <p class="hero-eyebrow">Free and open source. No account.</p>
+            <h1 class="hero-title">Practice the CKAD, CKA and KCNA exams on your own computer.</h1>
+            <p class="hero-lede">A Kubernetes exam simulator for people preparing to certify. In CKAD and CKA you solve tasks on a real cluster that Docker runs for you. KCNA is multiple choice, and CKNE is theory practice only.</p>
             <div class="hero-ctas">
-              <a class="btn-primary" href="https://github.com/Camilool8/kubestronaut-sim">Get it on GitHub</a>
-              <a class="btn-secondary" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md">Read the docs</a>
+              <a class="btn-primary" href="https://camilool8.github.io/kubestronaut-sim/docs/install/">Get started</a>
+              <a class="btn-secondary" href="https://camilool8.github.io/kubestronaut-sim/docs/">Read the docs</a>
             </div>
+            <p class="hero-needs">You need Docker with 4 GB of memory and 25 GB of disk, or 8 GB and 40 GB for the CKA exam. The first start downloads a few GB.</p>
             <p class="hero-learn"><a data-course-link data-course-path="" hidden href="https://camilool8.github.io/kubestronaut-learn/">New to Kubernetes? Learn it first</a></p>
-            <div class="term">
-              <div class="term-head">
-                <span class="term-dots" aria-hidden="true"><span class="term-dot"></span><span class="term-dot"></span><span class="term-dot"></span></span>
-                <span class="term-controls">
-                  <span class="os-tabs" role="group" aria-label="Show commands for">
+            <p class="hero-phone-note">The simulator runs on a computer with Docker.<span data-course-link hidden> The course works on a phone.</span></p>
+          </div>
+        </div>
+        <p class="orbit-caption">CKAD, CKA, KCNA and CKNE theory practice · <span class="banks-live">4 of 6</span> banks live</p>
+      </section>
+
+      <section id="start" class="section">
+        <div class="inner start-grid">
+          <div class="start-copy">
+            <h2>Start it</h2>
+            <p>Clone the repository, check your computer, and start with the exam you want. Then open <b>localhost:8080</b> in your browser.</p>
+            <dl class="needs">
+              <dt>Docker</dt><dd>Docker Desktop, or Docker Engine with Compose v2. Windows, macOS or Linux.</dd>
+              <dt>Memory</dt><dd>4 GB for Docker. 8 GB for CKA.</dd>
+              <dt>Disk</dt><dd>25 GB free. 40 GB for CKA.</dd>
+              <dt>Time</dt><dd>The first start downloads a few GB, once per version. Later starts take seconds. A hands-on exam then builds its cluster, which takes a few minutes.</dd>
+              <dt>Tools</dt><dd>Git. On macOS and Linux, also python3 and curl.</dd>
+            </dl>
+            <p><a href="https://camilool8.github.io/kubestronaut-sim/docs/install/">Install steps for your system</a></p>
+            <p><a data-course-link data-course-path="" hidden href="https://camilool8.github.io/kubestronaut-learn/">No machine for it yet? The course needs only a browser.</a></p>
+          </div>
+          <div class="term">
+            <div class="term-head">
+              <span class="term-controls">
+                <span class="os-tabs" role="group" aria-label="Show commands for">
                     <button type="button" class="os-tab" data-set-os="win" aria-pressed="false" aria-label="Windows commands"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M0,0H11.377V11.372H0ZM12.623,0H24V11.372H12.623ZM0,12.623H11.377V24H0Zm12.623,0H24V24H12.623"></path></svg><span class="os-tab-label">Windows</span></button>
                     <button type="button" class="os-tab" data-set-os="mac" aria-pressed="false" aria-label="macOS commands"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"></path></svg><span class="os-tab-label">macOS</span></button>
                     <button type="button" class="os-tab" data-set-os="linux" aria-pressed="false" aria-label="Linux commands"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202a1.635 1.635 0 01-.018-.2v-.02a1.772 1.772 0 01.15-.768c.082-.22.232-.406.43-.533a.985.985 0 01.594-.2zm-2.962.059h.036c.142 0 .27.048.399.135.146.129.264.288.344.465.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024-.152.055-.274.135-.393.2.012-.09.013-.18.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.613.613 0 00-.166-.267.248.248 0 00-.183-.064h-.021c-.071.006-.13.04-.186.132a.552.552 0 00-.12.27.944.944 0 00-.023.33v.015c.012.135.037.2.08.334.046.134.098.2.166.268.01.009.02.018.034.024-.07.057-.117.07-.176.136a.304.304 0 01-.131.068 2.62 2.62 0 01-.275-.402 1.772 1.772 0 01-.155-.667 1.759 1.759 0 01.08-.668 1.43 1.43 0 01.283-.535c.128-.133.26-.2.418-.2zm1.37 1.706c.332 0 .733.065 1.216.399.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.571.571 0 01.016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465-.276.135-.588.292-1.012.267a1.139 1.139 0 01-.448-.067 3.566 3.566 0 01-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71-.07-.268-.005-.47.193-.6.224-.135.38-.271.483-.336.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473.286.534.855 1.659 1.102 3.024.156-.005.33.018.513.064.646-1.671-.546-3.467-1.089-3.966-.22-.2-.232-.335-.123-.335.59.534 1.365 1.572 1.646 2.757.13.535.16 1.104.021 1.67.067.028.135.06.205.067 1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224-.915-.4-1.646-.336-1.77.465-.008.043-.013.066-.018.135-.068.023-.139.053-.209.064-.43.268-.662.669-.793 1.187-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35-1.5 1.072-3.58 1.538-5.348.334a2.645 2.645 0 00-.402-.533 1.45 1.45 0 00-.275-.333c.182 0 .338-.03.465-.067a.615.615 0 00.314-.334c.108-.267 0-.697-.345-1.163-.345-.467-.931-.995-1.788-1.521-.63-.4-.986-.87-1.15-1.396-.165-.534-.143-1.085-.015-1.645.245-1.07.873-2.11 1.274-2.763.107-.065.037.135-.408.974-.396.751-1.14 2.497-.122 3.854a8.123 8.123 0 01.647-2.876c.564-1.278 1.743-3.504 1.836-5.268.048.036.217.135.289.202.218.133.38.333.59.465.21.201.477.335.876.335.039.003.075.006.11.006.412 0 .73-.134.997-.268.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876.085.4.154.78.409 1.066.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595-.63.401-1.746.712-2.457 1.57-.618.737-1.37 1.14-2.036 1.191-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69.176-.668.428-1.344.463-1.897.037-.714.076-1.335.195-1.814.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01c.053 0 .105.005.157.014.376.055.706.333 1.023.752l.91 1.664.003.003c.243.533.754 1.064 1.189 1.637.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294-.645.135-1.52.002-2.395-.464-.968-.536-2.118-.469-2.857-.602-.369-.066-.61-.2-.723-.4-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118-.055-.401-.083-.71.043-.94.16-.334.396-.4.69-.533.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838.19-.201.38-.336.663-.336zm7.159-9.074c-.435.201-.945.535-1.488.535-.542 0-.97-.267-1.28-.466-.154-.134-.28-.268-.373-.335-.164-.134-.144-.333-.074-.333.109.016.129.134.199.2.096.066.215.2.36.333.292.2.68.467 1.167.467.485 0 1.053-.267 1.398-.466.195-.135.445-.334.648-.467.156-.136.149-.267.279-.267.128.016.034.134-.147.332a8.097 8.097 0 01-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05.074-.043.18-.027.26.004.063 0 .16.067.15.135-.006.049-.085.066-.135.066-.055 0-.092-.043-.141-.068-.052-.018-.146-.008-.163-.065zm-.551 0c-.02.058-.113.049-.166.066-.047.025-.086.068-.14.068-.05 0-.13-.02-.136-.068-.01-.066.088-.133.15-.133.08-.031.184-.047.259-.005.019.009.036.03.03.05v.02h.003z"></path></svg><span class="os-tab-label">Linux</span></button>
                   </span>
-                  <button type="button" id="copy-btn" class="copy-btn"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg><span id="copy-label">copy</span></button>
+                  <button type="button" id="copy-btn" class="copy-btn" aria-label="Copy commands"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg><span id="copy-label">copy</span></button>
                   <span id="copy-status" class="visually-hidden" aria-live="polite"></span>
-                </span>
-              </div>
-              <div class="term-body">
-                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-clone">git clone https://github.com/Camilool8/kubestronaut-sim.git</span><span class="t-note" id="note-clone"></span></div>
+              </span>
+            </div>
+            <div class="term-body">
+              <div class="term-cmds"><div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-clone">git clone https://github.com/Camilool8/kubestronaut-sim.git</span><span class="t-note" id="note-clone"></span></div>
                 <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-cd">cd kubestronaut-sim</span></div>
-                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-doctor">./sim doctor</span><span class="t-note"> # preflight: RAM, disk, cgroups</span></div>
-                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-up">./sim up</span><span class="t-note"> # up in seconds</span></div>
-                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-open">xdg-open </span><span class="t-url">http://localhost:8080</span></div>
-              </div>
-            </div>
-            <div class="hero-reqs"><p class="hero-license">Open source under Apache-2.0. No account, no service.</p><p>Docker + ~9GB free RAM (~12GB for the CKA bank) · Windows, macOS, Linux · nothing is built until you pick an exam. <a data-course-link data-course-path="" hidden href="https://camilool8.github.io/kubestronaut-learn/">No machine for it yet? The course needs only a browser.</a></p></div>
-            <p class="hero-phone-note">The simulator runs on a computer with Docker.<span data-course-link hidden> The course works on a phone.</span></p>
-          </div>
-        </div>
-        <div class="orbit-caption">KCNA + CKAD + CKA in flight, CKNE in theory · <span class="banks-live">4 of 6</span> banks live</div>
-      </section>
+                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-doctor">./sim doctor</span></div>
+                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-up">./sim up ckad</span></div></div>
+              <pre class="term-out">Kubestronaut Simulator
+  <span class="t-ok">✓</span> Docker is running
+  <span class="t-ok">✓</span> Images downloaded (4m 10s)
+  <span class="t-ok">✓</span> Containers started (9s)
+  <span class="t-ok">✓</span> Simulator ready (4s)
+  <span class="t-ok">✓</span> ckad-mock-01 loaded (1m 2s)
 
-      <section id="sitting" class="section-sitting">
-        <div class="sitting-inner">
-          <h2 data-reveal="1" class="sitting-title">Pick an exam. Pick how hard. Sit it. Read the verdicts.</h2>
-          <div class="sitting-grid">
-            <div data-reveal="1">
-              <button type="button" class="shot-card" data-shot="1" title="View full size">
-                <div class="shot-frame">
-                  <img class="shot-dark" loading="lazy" decoding="async" src="shots/mode-dark.webp" alt="Mode screen: Training, Mastery and Exam side by side with domain chips to narrow the draw" width="1600" height="1000">
-                  <img class="shot-light" loading="lazy" decoding="async" src="shots/mode-light.webp" alt="Mode screen: Training, Mastery and Exam side by side with domain chips to narrow the draw" width="1600" height="1000">
-                </div>
-              </button>
-              <p class="shot-caption"><b>01 · Choose the clock.</b> Training is untimed with two-tier hints and solutions on demand. Mastery is half the real clock. Exam is the real thing: full duration, no help, graded when you submit. Chips narrow the draw to the domains you want to drill.</p>
-            </div>
-            <div data-reveal="1">
-              <button type="button" class="shot-card" data-shot="1" title="View full size">
-                <div class="shot-frame">
-                  <img class="shot-dark" loading="lazy" decoding="async" src="shots/exam-dark.webp" alt="Exam view: task on the left, Linux desktop with terminal and Kubernetes docs on the right" width="1600" height="1000">
-                  <img class="shot-light" loading="lazy" decoding="async" src="shots/exam-light.webp" alt="Exam view: task on the left, Linux desktop with terminal and Kubernetes docs on the right" width="1600" height="1000">
-                </div>
-              </button>
-              <p class="shot-caption"><b>02 · Work like the day itself.</b> The task on the left; a full Linux desktop on the right, terminal already open on the instance the question names. Firefox reaches the allowlisted documentation and nothing else. Clipboard works both ways.</p>
-            </div>
-            <div data-reveal="1">
-              <button type="button" class="shot-card" data-shot="1" title="View full size">
-                <div class="shot-frame">
-                  <img class="shot-dark" loading="lazy" decoding="async" src="shots/score-dark.webp" alt="Score screen: pass against threshold, domain breakdown weakest first, per-task verdicts" width="1600" height="1000">
-                  <img class="shot-light" loading="lazy" decoding="async" src="shots/score-light.webp" alt="Score screen: pass against threshold, domain breakdown weakest first, per-task verdicts" width="1600" height="1000">
-                </div>
-              </button>
-              <p class="shot-caption"><b>03 · Get a score you can act on.</b> Weighted to the published curriculum, domain breakdown ordered weakest first, and every task carries the checks that scored it, with full solutions to review.</p>
-            </div>
-            <div data-reveal="1">
-              <button type="button" class="shot-card" data-shot="1" title="View full size">
-                <div class="shot-frame">
-                  <img class="shot-dark" loading="lazy" decoding="async" src="shots/progress-dark.webp" alt="Progress screen: a card per certification, attempt history, weakest domains across attempts" width="1600" height="1040">
-                  <img class="shot-light" loading="lazy" decoding="async" src="shots/progress-light.webp" alt="Progress screen: a card per certification, attempt history, weakest domains across attempts" width="1600" height="1040">
-                </div>
-              </button>
-              <p class="shot-caption"><b>04 · Watch the weak domains close.</b> Every graded attempt is kept on its own volume. The weakest-domains list is built from all of them, and a drill is one click from there. <code>./sim down</code> then <code>up</code> resumes an attempt mid-sitting.</p>
+ckad-mock-01 is ready at <span class="t-url">http://localhost:8080</span></pre>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="grading" class="section-verdict">
-        <div class="verdict-inner">
-          <div data-reveal="1" class="verdict-copy">
-            <h2 class="verdict-title">When a check fails, it shows you why.</h2>
-            <p class="verdict-lede">Hands-on answers are graded on what the cluster does: a NetworkPolicy that actually denies (Calico, not kindnet), an Ingress the controller really routes. Never on the shape of your YAML.</p>
-            <p class="verdict-lede">A failed check puts your cluster state beside the expected one and explains the difference, so the review is where the learning happens.</p>
-            <p class="verdict-note">Every question ships a reference solution; a fresh environment must grade 0 and the references must grade 100%.</p>
-          </div>
-          <div data-reveal="1" class="verdict-panel">
-            <div class="verdict-head"><span class="verdict-badge">✕ FAILED</span> q19 · 10_service: selector is 'app=inventory-api', want app=inventory</div>
-            <div class="verdict-diff">
-              <div class="verdict-col">
-                <div class="verdict-label verdict-label-bad">YOUR CLUSTER STATE</div>
-                <pre class="verdict-pre">kind: Service
+      <section id="sitting" class="section">
+        <div class="inner">
+          <h2>How it works</h2>
+          <ol class="steps">
+          <li class="step">
+            <div class="step-copy">
+              <span class="step-num" aria-hidden="true">1</span>
+              <h3>Choose an exam and a mode</h3>
+              <p class="step-text">Load an exam, then pick how to sit it. <b>Training</b> has no clock, with hints and solutions. <b>Mastery</b> gives you half the time and no help. <b>Exam</b> gives the full time and no help. You can narrow the draw to the domains you want to practice.</p>
+            </div>
+            <div class="step-shot">
+              <button type="button" class="shot-card" data-shot="1" title="View full size">
+                <span class="shot-frame">
+                  <img class="shot-dark" loading="lazy" decoding="async" src="shots/mode-dark.webp" srcset="shots/mode-dark-1080.webp 1080w, shots/mode-dark.webp 2000w" sizes="(max-width: 900px) calc(100vw - 40px), 700px" alt="The mode screen with three cards, Training, Mastery and Exam, each showing its time limit and what help it allows, above a filter for the domains to draw from" width="1000" height="625">
+                  <img class="shot-light" loading="lazy" decoding="async" src="shots/mode-light.webp" srcset="shots/mode-light-1080.webp 1080w, shots/mode-light.webp 2000w" sizes="(max-width: 900px) calc(100vw - 40px), 700px" alt="The mode screen with three cards, Training, Mastery and Exam, each showing its time limit and what help it allows, above a filter for the domains to draw from" width="1000" height="625">
+                </span>
+              </button>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-copy">
+              <span class="step-num" aria-hidden="true">2</span>
+              <h3>Sit it</h3>
+              <p class="step-text">The task is on the left. On the right is a Linux desktop with a terminal, and a browser that opens only the allowed documentation. A hands-on exam sets up its tasks first, which takes a few minutes. The clock starts when you press <b>Start the clock</b>.</p>
+            </div>
+            <div class="step-shot">
+              <button type="button" class="shot-card" data-shot="1" title="View full size">
+                <span class="shot-frame">
+                  <img class="shot-dark" loading="lazy" decoding="async" src="shots/exam-dark.webp" srcset="shots/exam-dark-1080.webp 1080w, shots/exam-dark.webp 2000w" sizes="(max-width: 900px) calc(100vw - 40px), 700px" alt="The exam screen: a CKAD task on the left, and on the right a Linux desktop with a terminal where kubectl has written a Deployment manifest" width="1000" height="625">
+                  <img class="shot-light" loading="lazy" decoding="async" src="shots/exam-light.webp" srcset="shots/exam-light-1080.webp 1080w, shots/exam-light.webp 2000w" sizes="(max-width: 900px) calc(100vw - 40px), 700px" alt="The exam screen: a CKAD task on the left, and on the right a Linux desktop with a terminal where kubectl has written a Deployment manifest" width="1000" height="625">
+                </span>
+              </button>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-copy">
+              <span class="step-num" aria-hidden="true">3</span>
+              <h3>Read why</h3>
+              <p class="step-text">You get a score weighted by domain, with the weakest domains first. Each hands-on task lists the checks that scored it and a reference solution. Each multiple-choice question explains why the answers are right or wrong.</p>
+            </div>
+            <div class="step-shot">
+              <button type="button" class="shot-card" data-shot="1" title="View full size">
+                <span class="shot-frame">
+                  <img class="shot-dark" loading="lazy" decoding="async" src="shots/score-dark.webp" srcset="shots/score-dark-1080.webp 1080w, shots/score-dark.webp 2000w" sizes="(max-width: 900px) calc(100vw - 40px), 700px" alt="The results screen: pass or fail against the passing score, a breakdown by domain with the weakest first, and a verdict for each task" width="1000" height="625">
+                  <img class="shot-light" loading="lazy" decoding="async" src="shots/score-light.webp" srcset="shots/score-light-1080.webp 1080w, shots/score-light.webp 2000w" sizes="(max-width: 900px) calc(100vw - 40px), 700px" alt="The results screen: pass or fail against the passing score, a breakdown by domain with the weakest first, and a verdict for each task" width="1000" height="625">
+                </span>
+              </button>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-copy">
+              <span class="step-num" aria-hidden="true">4</span>
+              <h3>Come back to the weak domains</h3>
+              <p class="step-text">Every Mastery and Exam attempt is kept, also when you rebuild the environment or load another exam. The progress screen ranks your weakest domains across all of them and builds a practice draw from them.</p>
+            </div>
+            <div class="step-shot">
+              <button type="button" class="shot-card" data-shot="1" title="View full size">
+                <span class="shot-frame">
+                  <img class="shot-dark" loading="lazy" decoding="async" src="shots/progress-dark.webp" srcset="shots/progress-dark-1080.webp 1080w, shots/progress-dark.webp 2000w" sizes="(max-width: 900px) calc(100vw - 40px), 700px" alt="The progress screen: a card for each certification, the history of attempts, and the weakest domains across all attempts" width="1000" height="650">
+                  <img class="shot-light" loading="lazy" decoding="async" src="shots/progress-light.webp" srcset="shots/progress-light-1080.webp 1080w, shots/progress-light.webp 2000w" sizes="(max-width: 900px) calc(100vw - 40px), 700px" alt="The progress screen: a card for each certification, the history of attempts, and the weakest domains across all attempts" width="1000" height="650">
+                </span>
+              </button>
+            </div>
+          </li>
+          </ol>
+          <p class="section-more"><a href="https://camilool8.github.io/kubestronaut-sim/docs/taking-an-exam/">More about taking an exam</a></p>
+        </div>
+      </section>
+
+      <section id="grading" class="section">
+        <div class="inner">
+          <h2>What is different here</h2>
+          <ul class="diffs">
+            <li><h3>Your own cluster</h3><p>CKAD and CKA run on a real Kubernetes cluster on your computer. You can break it, and <code>./sim reset</code> builds it again.</p></li>
+            <li><h3>Graded on what the cluster does</h3><p>A NetworkPolicy has to deny, and an Ingress has to route. The shape of your YAML is not graded.</p></li>
+            <li><h3>Kept on your machine</h3><p>No account. Your attempts and their history are stored on your own computer.</p></li>
+          </ul>
+          <div class="verdict">
+            <div class="verdict-copy">
+              <h3>When a check fails, it shows you why</h3>
+              <p>A failed check says what it found in your cluster. Where there is a document to compare, your state appears beside the expected one, with the reason it matters.</p>
+              <p>Every hands-on task ships a reference solution. The rule for every task: the solution grades 100%, and an untouched environment grades 0.</p>
+            </div>
+            <div class="verdict-panel">
+              <div class="verdict-head"><span class="verdict-badge">✕ FAILED</span> q19 · 10_service: selector is 'app=inventory-api', want app=inventory</div>
+              <div class="verdict-diff">
+                <div class="verdict-col">
+                  <div class="verdict-label verdict-label-bad">YOUR CLUSTER STATE</div>
+                  <pre class="verdict-pre">kind: Service
 spec:
   selector:
     <span class="verdict-hl-bad">app: inventory-api</span></pre>
-              </div>
-              <div class="verdict-col">
-                <div class="verdict-label verdict-label-good">EXPECTED</div>
-                <pre class="verdict-pre">kind: Service
+                </div>
+                <div class="verdict-col">
+                  <div class="verdict-label verdict-label-good">EXPECTED</div>
+                  <pre class="verdict-pre">kind: Service
 spec:
   selector:
     <span class="verdict-hl-good">app: inventory</span></pre>
+                </div>
               </div>
+              <div class="verdict-why"><span class="verdict-why-label">WHY&nbsp;&nbsp;</span>A Service finds its Pods by label, never by name. While spec.selector matches no Pod, the Service has no endpoints at all. <a class="verdict-why-link" data-course-link data-course-path="04-workloads/4-4-replicasets-deployments/" hidden href="https://camilool8.github.io/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/">Learn how Services find Pods</a></div>
             </div>
-            <div class="verdict-why"><span class="verdict-why-label">WHY&nbsp;&nbsp;</span>A Service finds its Pods by label, never by name. While spec.selector matches no Pod, the Service has no endpoints at all. <a class="verdict-why-link" data-course-link data-course-path="04-workloads/4-4-replicasets-deployments/" hidden href="https://camilool8.github.io/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/">Learn how Services find Pods</a></div>
           </div>
         </div>
       </section>
 
-      <section id="exams" class="section-exams">
-        <div class="exams-inner">
-          <div data-reveal="1" class="exams-head">
-            <h2 class="exams-title">An honest draw, every attempt</h2>
-            <div class="exams-total">All <b class="qtotal">335</b> questions original, no exam dumps. Banks are CC BY-SA 4.0.</div>
+      <section id="exams" class="section">
+        <div class="inner">
+          <div class="exams-head">
+            <h2>What is in each exam</h2>
+            <p class="exams-total"><b class="qtotal">335</b> questions, no exam dumps. Each attempt draws by domain weight.</p>
           </div>
           <ul class="exam-grid">
-            <li id="exam-ckad" data-reveal="1" class="exam-card" data-bank="ckad-mock-01">
+            <li id="exam-ckad" class="exam-card" data-bank="ckad-mock-01">
               <div class="exam-card-head">
-                <div class="exam-card-id"><svg class="cert-mark" data-cert="CKAD" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.4l8.2 4.4L12 12.2 3.8 7.8z"/><path d="M3.8 12l8.2 4.4L20.2 12"/><path d="M3.8 16.2l8.2 4.4 8.2-4.4"/></svg><span class="exam-card-name">CKAD</span></div>
-                <div class="exam-card-live">LIVE</div>
+                <h3 class="exam-card-id"><svg class="cert-mark" data-cert="CKAD" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.4l8.2 4.4L12 12.2 3.8 7.8z"/><path d="M3.8 12l8.2 4.4L20.2 12"/><path d="M3.8 16.2l8.2 4.4 8.2-4.4"/></svg><span class="exam-card-name">CKAD</span></h3>
+                <span class="exam-card-badge badge-live">Hands-on</span>
               </div>
               <div class="exam-facts">
                 <span class="fact fact-clock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>2h</span>
                 <span class="fact fact-draw"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path><path d="M9 7h6M9 11h6M9 15h4"></path></svg>17 of 44 drawn</span>
                 <span class="fact fact-pass"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>66% to pass</span>
               </div>
-              <p class="exam-card-desc">Hands-on, on a two-node Kubernetes 1.37 cluster. Each draw is stratified to the published domain weights and mixed across quick, core and deep tasks, so a sitting is never a wall of long multi-step questions.</p>
+              <p class="exam-card-desc">A two-node Kubernetes 1.37 cluster. Each attempt mixes quick, core and deep tasks.</p>
+              <ul class="exam-domains" aria-label="CKAD domains"><li>Application Design and Build</li><li>Application Deployment</li><li>Application Environment, Configuration and Security</li><li>Application Observability and Maintenance</li><li>Services and Networking</li></ul>
             </li>
-            <li id="exam-cka" data-reveal="1" class="exam-card" data-bank="cka-mock-01">
+            <li id="exam-cka" class="exam-card" data-bank="cka-mock-01">
               <div class="exam-card-head">
-                <div class="exam-card-id"><svg class="cert-mark" data-cert="CKA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="11.6" r="3.1" fill="currentColor" stroke="none"/><circle cx="12" cy="3.7" r="2.2"/><circle cx="19.1" cy="17.6" r="2.2"/><circle cx="4.9" cy="17.6" r="2.2"/><path d="M12 8.5V5.9M14.6 13.4l2.6 2.5M9.4 13.4l-2.6 2.5"/></svg><span class="exam-card-name">CKA</span></div>
-                <div class="exam-card-live">LIVE</div>
+                <h3 class="exam-card-id"><svg class="cert-mark" data-cert="CKA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="11.6" r="3.1" fill="currentColor" stroke="none"/><circle cx="12" cy="3.7" r="2.2"/><circle cx="19.1" cy="17.6" r="2.2"/><circle cx="4.9" cy="17.6" r="2.2"/><path d="M12 8.5V5.9M14.6 13.4l2.6 2.5M9.4 13.4l-2.6 2.5"/></svg><span class="exam-card-name">CKA</span></h3>
+                <span class="exam-card-badge badge-live">Hands-on</span>
               </div>
               <div class="exam-facts">
                 <span class="fact fact-clock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>2h</span>
                 <span class="fact fact-draw"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path><path d="M9 7h6M9 11h6M9 15h4"></path></svg>16 of 26 drawn</span>
                 <span class="fact fact-pass"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>66% to pass</span>
               </div>
-              <p class="exam-card-desc">Hands-on, on a five-node Kubernetes 1.37 cluster with root ssh to every node, control plane included. Disruptive tasks (scheduler repair, CNI install, kubeadm upgrade, etcd restore) get their own auxiliary clusters, and Gateway API routes are graded through a real controller.</p>
+              <p class="exam-card-desc">A five-node Kubernetes 1.37 cluster with root ssh to every node. Scheduler repair, kubeadm upgrade and etcd restore get clusters of their own.</p>
+              <ul class="exam-domains" aria-label="CKA domains"><li>Troubleshooting</li><li>Cluster Architecture, Installation and Configuration</li><li>Services and Networking</li><li>Workloads and Scheduling</li><li>Storage</li></ul>
             </li>
-            <li id="exam-kcna" data-reveal="1" class="exam-card" data-bank="kcna-mock">
+            <li id="exam-kcna" class="exam-card" data-bank="kcna-mock">
               <div class="exam-card-head">
-                <div class="exam-card-id"><svg class="cert-mark" data-cert="KCNA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.3"/><circle cx="12" cy="5.7" r="2.15" fill="currentColor" stroke="none"/></svg><span class="exam-card-name">KCNA</span></div>
-                <div class="exam-card-live">LIVE</div>
+                <h3 class="exam-card-id"><svg class="cert-mark" data-cert="KCNA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.3"/><circle cx="12" cy="5.7" r="2.15" fill="currentColor" stroke="none"/></svg><span class="exam-card-name">KCNA</span></h3>
+                <span class="exam-card-badge badge-live">Multiple choice</span>
               </div>
               <div class="exam-facts">
                 <span class="fact fact-clock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>90m</span>
                 <span class="fact fact-draw"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path><path d="M9 7h6M9 11h6M9 15h4"></path></svg>60 of 97 drawn</span>
                 <span class="fact fact-pass"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>75% to pass</span>
               </div>
-              <p class="exam-card-desc">Multiple-choice in the real exam's shape, weighted across the four KCNA domains on every draw. Every answer explained. No cluster involved, so it starts instantly. <a data-course-link data-course-path="" hidden href="https://camilool8.github.io/kubestronaut-learn/">Learn the ideas in the course</a></p>
+              <p class="exam-card-desc">No cluster, so it loads in seconds. Every answer is explained. <a data-course-link data-course-path="" hidden href="https://camilool8.github.io/kubestronaut-learn/">Learn the ideas in the course</a></p>
+              <ul class="exam-domains" aria-label="KCNA domains"><li>Kubernetes Fundamentals</li><li>Container Orchestration</li><li>Cloud Native Application Delivery</li><li>Cloud Native Architecture</li></ul>
             </li>
-            <li data-reveal="1" class="exam-card" data-bank="ckne-mock">
+            <li class="exam-card" data-bank="ckne-mock">
               <div class="exam-card-head">
-                <div class="exam-card-id"><svg class="cert-mark" data-cert="CKNE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8.5" y="2.5" width="7" height="5" rx="1.3"/><rect x="2.5" y="15.5" width="7" height="5" rx="1.3"/><rect x="14.5" y="15.5" width="7" height="5" rx="1.3"/><path d="M12 7.5v4M6 15.5v-4h12v4"/></svg><span class="exam-card-name">CKNE</span></div>
-                <div class="exam-card-live">LIVE</div>
+                <h3 class="exam-card-id"><svg class="cert-mark" data-cert="CKNE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8.5" y="2.5" width="7" height="5" rx="1.3"/><rect x="2.5" y="15.5" width="7" height="5" rx="1.3"/><rect x="14.5" y="15.5" width="7" height="5" rx="1.3"/><path d="M12 7.5v4M6 15.5v-4h12v4"/></svg><span class="exam-card-name">CKNE</span></h3>
+                <span class="exam-card-badge badge-theory">Theory practice</span>
               </div>
               <div class="exam-facts">
                 <span class="fact fact-clock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>90m</span>
                 <span class="fact fact-draw"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path><path d="M9 7h6M9 11h6M9 15h4"></path></svg>75 of 168 drawn</span>
                 <span class="fact fact-pass"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>67% to pass</span>
               </div>
-              <p class="exam-card-desc">Theory practice: multiple-choice across the five CKNE domains the Linux Foundation published: CNI, Service networking and DNS, Gateway API, network policy and observability. Weighted on every draw, explained on every answer. The real CKNE is a two-hour hands-on exam; this bank drills the knowledge behind it, in English, Portuguese, Spanish, German, French, Russian or Arabic, chosen before the clock starts.</p>
+              <p class="exam-card-desc">Multiple choice only. The real CKNE is a hands-on exam, and a pass here does not count toward the Kubestronaut path. Available in English, Portuguese, Spanish, German, French, Russian and Arabic.</p>
+              <ul class="exam-domains" aria-label="CKNE domains"><li>Core Infrastructure and CNI</li><li>Service Networking and DNS</li><li>Advanced Traffic Management</li><li>Network Security and Policy</li><li>Observability</li></ul>
             </li>
-            <li data-reveal="1" class="exam-soon">
-              <div class="exam-soon-eyebrow">COMPLETING THE PATH</div>
+            <li class="exam-soon">
               <div class="exam-soon-chips">
                 <span class="cert-chip" data-cert="KCSA"><svg class="cert-mark" data-cert="KCSA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.4" y="10.6" width="15.2" height="10.2" rx="2.4"/><path d="M7.9 10.6V7.9a4.1 4.1 0 0 1 8.2 0v2.7"/><circle cx="12" cy="15.7" r="1.7" fill="currentColor" stroke="none"/></svg>KCSA</span>
                 <span class="cert-chip" data-cert="CKS"><svg class="cert-mark" data-cert="CKS" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2.9l7.4 2.8v6c0 4.7-3.2 7.1-7.4 8.4-4.2-1.3-7.4-3.7-7.4-8.4v-6z"/><path d="M9.1 11.9l2 2 3.8-3.9"/></svg>CKS</span>
               </div>
-              <div class="exam-soon-note">In the catalog with the reason each can't be sat yet. The <a href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/bank-spec.md">bank format is documented</a>: write one, and the same gates that check ours check yours.</div>
+              <p class="exam-soon-note"><b>Coming soon.</b> KCSA and CKS cannot be taken yet. The <a href="https://camilool8.github.io/kubestronaut-sim/docs/bank-spec/">question bank format</a> is documented if you want to write one.</p>
             </li>
           </ul>
+          <p class="path-note">The Kubestronaut title takes KCNA, KCSA, CKA, CKAD and CKS. From 15 February 2027 it also requires CKNE.</p>
         </div>
       </section>
 
-      <section id="cli" class="section-cli">
-        <div class="cli-inner">
-          <div data-reveal="1" class="cli-head">
-            <h2 class="cli-title">The whole CLI is nine subcommands</h2>
-            <div class="cli-note">Sitting, grading, resets and progress happen in the browser; the CLI is for the stack itself.</div>
-          </div>
-          <div data-reveal="1" class="cli-grid">
-            <div class="cli-card"><span class="cli-name">up</span><div class="cli-desc">stack up; nothing is built until you pick an exam</div></div>
-            <div class="cli-card"><span class="cli-name">down</span><div class="cli-desc">stop; attempt state survives</div></div>
-            <div class="cli-card"><span class="cli-name">reset</span><div class="cli-desc">fresh attempt on the same bank</div></div>
-            <div class="cli-card"><span class="cli-name">purge</span><div class="cli-desc">reclaim disk; attempt history survives; <code>--all</code> alone destroys it</div></div>
-            <div class="cli-card"><span class="cli-name">doctor</span><div class="cli-desc">preflight: Docker, RAM, disk, cgroups, line endings</div></div>
-            <div class="cli-card"><span class="cli-name">ssh</span><div class="cli-desc">shell on an instance, default instance-1</div></div>
-            <div class="cli-card"><span class="cli-name">status</span><div class="cli-desc">docker compose ps</div></div>
-            <div class="cli-card"><span class="cli-name">grade</span><div class="cli-desc">read-only scoreboard, as the environment stands</div></div>
-            <div class="cli-card"><span class="cli-name">help</span><div class="cli-desc">usage; also the default with no argument</div></div>
+      <section id="cli" class="section">
+        <div class="inner">
+          <h2>Commands you will use</h2>
+          <dl class="cli-grid">
+            <div><dt>./sim up ckad</dt><dd>Start it and load an exam.</dd></div>
+            <div><dt>./sim update</dt><dd>Get the newest version and start it.</dd></div>
+            <div><dt>./sim down</dt><dd>Stop it. Your attempt is kept.</dd></div>
+            <div><dt>./sim reset</dt><dd>Rebuild for a fresh attempt.</dd></div>
+            <div><dt>./sim doctor</dt><dd>Check that your computer can run it.</dd></div>
+            <div><dt>./sim purge</dt><dd>Delete its data. Attempt history is kept.</dd></div>
+          </dl>
+          <p class="section-more">On Windows, type <code>.\sim.ps1</code> instead of <code>./sim</code>. <a href="https://camilool8.github.io/kubestronaut-sim/docs/cli/">All commands</a></p>
+        </div>
+      </section>
+
+      <section id="faq" class="section">
+        <div class="inner faq-inner">
+          <h2>Questions people ask</h2>
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary><h3>Is this the real exam?</h3></summary>
+              <p>No. It is an independent study tool that rehearses the exams on your own computer. A pass here gives you no certification.</p>
+            </details>
+            <details class="faq-item">
+              <summary><h3>Are these real exam questions?</h3></summary>
+              <p>No. The questions were written for this project or contributed to it. There are no exam dumps, and none are accepted.</p>
+            </details>
+            <details class="faq-item">
+              <summary><h3>Does it work on Apple Silicon?</h3></summary>
+              <p>Yes. The images are published for Intel, AMD and ARM, and Apple Silicon needs nothing extra. <a href="https://camilool8.github.io/kubestronaut-sim/docs/install/">Install on macOS</a></p>
+            </details>
+            <details class="faq-item">
+              <summary><h3>Does it work on Windows?</h3></summary>
+              <p>Yes. You need Docker Desktop with the WSL 2 engine, and you run <code>.\sim.ps1</code> in PowerShell instead of <code>./sim</code>. You do not need <code>python3</code>. <a href="https://camilool8.github.io/kubestronaut-sim/docs/install/">Install on Windows</a></p>
+            </details>
+            <details class="faq-item">
+              <summary><h3>How much memory does it need?</h3></summary>
+              <p>Give Docker 4 GB of memory, or 8 GB for the CKA exam. Keep 25 GB of disk free, or 40 GB for CKA. <a href="https://camilool8.github.io/kubestronaut-sim/docs/install/">Prerequisites</a></p>
+            </details>
+            <details class="faq-item">
+              <summary><h3>Can I use it offline?</h3></summary>
+              <p>Not completely. The first start needs a connection to download the images. After that, resetting an exam needs no network. The documentation you open inside the exam desktop is the live site, so it does need one. <a href="https://camilool8.github.io/kubestronaut-sim/docs/cli/">Command reference</a></p>
+            </details>
+            <details class="faq-item">
+              <summary><h3>How do I remove it?</h3></summary>
+              <p>Run <code>./sim purge</code>. It stops the simulator and deletes its data, but keeps your attempt history. Run <code>./sim purge --all</code> to delete the history too. The downloaded Docker images stay until you remove them with Docker, and then you can delete the folder. <a href="https://camilool8.github.io/kubestronaut-sim/docs/cli/">What each command destroys</a></p>
+            </details>
+            <details class="faq-item">
+              <summary><h3>Can I take an exam on a phone or tablet?</h3></summary>
+              <p>Not a hands-on exam: it needs a computer with a keyboard and a larger screen. A multiple-choice exam works in the phone's browser, if the phone can reach a computer that runs the simulator. <a href="https://camilool8.github.io/kubestronaut-sim/docs/taking-an-exam/">Taking an exam</a></p>
+            </details>
           </div>
         </div>
       </section>
     </main>
 
     <footer id="docs" class="site-footer">
-      <div data-reveal="1" class="footer-inner">
-        <div class="footer-cta">Sit your first mock exam tonight.</div>
+      <div class="footer-inner">
+        <h2 class="footer-cta">Take your first mock exam</h2>
         <div class="footer-buttons">
-          <a class="btn-primary" href="https://github.com/Camilool8/kubestronaut-sim">Get it on GitHub</a>
-          <a class="btn-secondary" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/install.md">Install guide</a>
+          <a class="btn-primary" href="https://camilool8.github.io/kubestronaut-sim/docs/install/">Get started</a>
+          <a class="btn-secondary" href="https://github.com/Camilool8/kubestronaut-sim">Source on GitHub</a>
         </div>
         <div class="footer-links">
-          <a class="footer-link" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/install.md">Install</a>
-          <a class="footer-link" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/cli.md">Command reference</a>
-          <a class="footer-link" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/TROUBLESHOOTING.md">Troubleshooting</a>
-          <a class="footer-link" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/bank-spec.md">Write a question bank</a>
-          <a class="footer-link" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/hosting.md">Self-host for a group</a>
-          <a class="footer-link" href="https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/api.md">API</a>
+          <a class="footer-link" href="https://camilool8.github.io/kubestronaut-sim/docs/install/">Install</a>
+          <a class="footer-link" href="https://camilool8.github.io/kubestronaut-sim/docs/cli/">Command reference</a>
+          <a class="footer-link" href="https://camilool8.github.io/kubestronaut-sim/docs/troubleshooting/">Troubleshooting</a>
+          <a class="footer-link" href="https://camilool8.github.io/kubestronaut-sim/docs/bank-spec/">Write a question bank</a>
+          <a class="footer-link" href="https://camilool8.github.io/kubestronaut-sim/docs/hosting/">Self-host for a group</a>
+          <a class="footer-link" href="https://camilool8.github.io/kubestronaut-sim/docs/api/">API</a>
         </div>
-        <div class="footer-legal">Built by <a href="https://cjoga.cloud">Camilo Joga</a>. An independent open-source study tool, not affiliated with, endorsed by, or associated with the CNCF, The Linux Foundation, or PSI. Kubernetes and the certification names are trademarks of The Linux Foundation. Simulator: Apache-2.0 · Question banks: CC BY-SA 4.0.</div>
+        <p class="footer-legal">Built by <a href="https://cjoga.cloud">Camilo Joga</a>. An independent open-source study tool, not affiliated with, endorsed by, or associated with the CNCF, The Linux Foundation, or PSI. Kubernetes and the certification names are trademarks of The Linux Foundation. Simulator: <a href="https://github.com/Camilool8/kubestronaut-sim/blob/main/LICENSE">Apache-2.0</a> · Question banks: <a href="https://github.com/Camilool8/kubestronaut-sim/blob/main/banks/LICENSE">CC BY-SA 4.0</a>.</p>
       </div>
     </footer>
 
@@ -402,9 +594,9 @@ spec:
         const CLONE_CMD = "git clone https://github.com/Camilool8/kubestronaut-sim.git";
         const CD_CMD = "cd kubestronaut-sim";
         const OS = {
-          win:   { prompt: "PS> ", clone: CLONE_CMD, cd: CD_CMD, doctor: ".\\sim.ps1 doctor", up: ".\\sim.ps1 up", open: "start " },
-          mac:   { prompt: "$ ",   clone: CLONE_CMD, cd: CD_CMD, doctor: "./sim doctor",      up: "./sim up",      open: "open " },
-          linux: { prompt: "$ ",   clone: CLONE_CMD, cd: CD_CMD, doctor: "./sim doctor",      up: "./sim up",      open: "xdg-open " },
+          win:   { prompt: "PS> ", clone: CLONE_CMD, cd: CD_CMD, doctor: ".\\sim.ps1 doctor", up: ".\\sim.ps1 up ckad" },
+          mac:   { prompt: "$ ",   clone: CLONE_CMD, cd: CD_CMD, doctor: "./sim doctor",      up: "./sim up ckad" },
+          linux: { prompt: "$ ",   clone: CLONE_CMD, cd: CD_CMD, doctor: "./sim doctor",      up: "./sim up ckad" },
         };
         let os = /Windows/i.test(navigator.userAgent) ? "win"
           : /Mac|iPhone|iPad/i.test(navigator.userAgent) ? "mac" : "linux";
@@ -416,7 +608,6 @@ spec:
           $("#cmd-cd").textContent = o.cd;
           $("#cmd-doctor").textContent = o.doctor;
           $("#cmd-up").textContent = o.up;
-          $("#cmd-open").textContent = o.open;
           $$("[data-set-os]").forEach((b) =>
             b.setAttribute("aria-pressed", String(b.dataset.setOs === os)));
         };
@@ -436,7 +627,7 @@ spec:
           showCopy("copy failed", "Copy failed. Select the commands and copy them by hand.");
           try {
             const sel = window.getSelection && window.getSelection();
-            const body = $(".term-body");
+            const body = $(".term-cmds");
             if (sel && body) sel.selectAllChildren(body);
           } catch (e) {}
         };
@@ -491,7 +682,6 @@ spec:
           const orb = (_orb = {
             canvas, ctx: canvas.getContext("2d"),
             t: 60, last: 0, raf: 0, visible: true, dark: KS.isDark(),
-            on: true,
             reduce: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
             scale: 1, parts: [], grads: null,
             g: { TILT, K: 0.3, CX: 560, CY: 370, DW: 1240, DH: 740, RIN: 64, ROUT: 470, RH: 44, cosT: Math.cos(TILT), sinT: Math.sin(TILT) }
@@ -524,7 +714,7 @@ spec:
             { label: "CKAD", live: true, r: 252, p0: 8.54, name: "Certified Kubernetes Application Developer", sub: "Bank live · hands-on · 2h · 66% to pass" },
             { label: "KCNA", live: true, r: 344, p0: 4.61, name: "Kubernetes and Cloud Native Associate", sub: "Bank live · multiple-choice · 90m · 75% to pass" },
             { label: "CKA", live: true, r: 436, p0: 7.23, name: "Certified Kubernetes Administrator", sub: "Bank live · hands-on · 2h · 66% to pass" },
-            { label: "CKNE", live: true, r: 390, p0: 1.92, name: "Certified Kubernetes Network Engineer", sub: "Theory practice · multiple-choice · 90m · the real exam is hands-on" },
+            { label: "CKNE theory", live: true, r: 390, p0: 1.92, name: "Certified Kubernetes Network Engineer", sub: "Theory practice · multiple-choice · 90m · the real exam is hands-on" },
             { label: "KCSA", live: false, r: 478, p0: 7.64, name: "Kubernetes and Cloud Native Security Associate", sub: "In the catalog · bank not sittable yet" },
             { label: "CKS", live: false, r: 520, p0: 3.37, name: "Certified Kubernetes Security Specialist", sub: "In the catalog · bank not sittable yet" }
           ];
@@ -597,6 +787,11 @@ spec:
             orb.mq = window.matchMedia("(prefers-color-scheme: dark)");
             orb.onMq = () => orbitSync();
             if (orb.mq.addEventListener) orb.mq.addEventListener("change", orb.onMq);
+          }
+          document.addEventListener("visibilitychange", orbitSync);
+          if (window.matchMedia) {
+            const rm = window.matchMedia("(prefers-reduced-motion: reduce)");
+            if (rm.addEventListener) rm.addEventListener("change", () => { orb.reduce = rm.matches; orbitSync(); });
           }
           orbitSync();
         };
@@ -852,7 +1047,7 @@ spec:
         const orbitSync = () => {
           const orb = _orb;
           if (!orb) return;
-          const run = orb.on && orb.visible && !orb.reduce;
+          const run = orb.visible && !orb.reduce && !document.hidden;
           if (run && !orb.raf) {
             orb.last = 0;
             const step = (ts) => {
@@ -862,7 +1057,7 @@ spec:
               orb.t += dt;
               renderOrbit();
               if (orb.mx != null) orbitHover();
-              if (_orb === orb && orb.on && orb.visible && !orb.reduce) orb.raf = requestAnimationFrame(step);
+              if (_orb === orb && orb.visible && !orb.reduce && !document.hidden) orb.raf = requestAnimationFrame(step);
             };
             orb.raf = requestAnimationFrame(step);
           } else if (!run) {
@@ -934,31 +1129,6 @@ spec:
         KS.orbitSync = orbitSync;
         initOrbit();
 
-        /* ---- reveal ---- */
-        let _io = null;
-        const setupReveal = () => {
-          if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-          if (!("IntersectionObserver" in window)) return;
-          const els = Array.from(document.querySelectorAll("[data-reveal]"));
-          const io = new IntersectionObserver((entries) => {
-            entries.forEach((e) => {
-              if (e.isIntersecting) {
-                e.target.style.opacity = "1";
-                e.target.style.transform = "none";
-                io.unobserve(e.target);
-              }
-            });
-          }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
-          els.forEach((el) => {
-            if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return;
-            el.style.opacity = "0";
-            el.style.transform = "translateY(18px)";
-            el.style.transition = "opacity 0.65s ease, transform 0.65s ease";
-            io.observe(el);
-          });
-          _io = io;
-        };
-
         /* ---- lightbox ---- */
         const lb = $("#ks-lb"), lbImg = document.createElement("img");
         lbImg.id = "lb-img"; lbImg.className = "lb-img"; lbImg.alt = "";
@@ -983,13 +1153,14 @@ spec:
           const cards = $$("[data-shot]");
           shots = cards.map((c) => {
             const img = $$("img", c).find((el) => getComputedStyle(el).display !== "none");
-            const p = c.parentElement ? c.parentElement.querySelector("p") : null;
-            const bEl = p ? p.querySelector("b") : null;
+            const li = c.closest(".step");
+            const p = li ? li.querySelector(".step-text") : null;
+            const bEl = li ? li.querySelector("h3") : null;
             const title = bEl ? bEl.textContent.trim() : "";
             const full = p ? p.textContent.trim() : "";
-            return { src: img ? (img.currentSrc || img.src) : "",
+            return { src: img ? img.src : "",
                      alt: img ? (img.alt || "Screenshot") : "", title,
-                     desc: title && full.indexOf(title) === 0 ? full.slice(title.length).trim() : full };
+                     desc: full };
           }).filter((sh) => sh.src);
           if (!shots.length) return;
           shotI = Math.max(0, cards.indexOf(btn));
@@ -1039,7 +1210,6 @@ spec:
           if (Math.abs(dx) > 48) lbGo(dx < 0 ? 1 : -1);
         }, { passive: true });
 
-        setupReveal();
       })();
     </script>
   </body>

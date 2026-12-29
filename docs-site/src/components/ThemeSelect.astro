@@ -1,0 +1,69 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+
+const options = [
+  { value: "system", label: "Follow system theme", icon: "laptop" },
+  { value: "light", label: "Light theme", icon: "sun" },
+  { value: "dark", label: "Dark theme", icon: "moon" },
+] as const;
+---
+
+<ks-theme-select role="group" aria-label="Theme">
+  {
+    options.map((o) => (
+      <button type="button" data-set-theme={o.value} aria-label={o.label} title={o.label} aria-pressed="false">
+        <Icon name={o.icon} />
+      </button>
+    ))
+  }
+</ks-theme-select>
+
+<script>
+  customElements.define(
+    "ks-theme-select",
+    class extends HTMLElement {
+      connectedCallback() {
+        this.addEventListener("click", (e) => {
+          const button = (e.target as Element).closest<HTMLButtonElement>("[data-set-theme]");
+          if (button) window.ksTheme.set(button.dataset.setTheme!);
+        });
+        window.ksTheme.sync();
+      }
+    },
+  );
+  declare global {
+    interface Window {
+      ksTheme: { set(choice: string): void; sync(): void };
+    }
+  }
+</script>
+
+<style>
+  ks-theme-select {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--ks-border);
+    border-radius: 999px;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ks-secondary);
+    cursor: pointer;
+  }
+  button:hover {
+    color: var(--ks-text);
+  }
+  button[aria-pressed="true"] {
+    background: var(--ks-accent);
+    color: var(--ks-accent-contrast);
+  }
+</style>

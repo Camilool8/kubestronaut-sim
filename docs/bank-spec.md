@@ -709,7 +709,7 @@ near it.
 The rules the grader
 ([evaluate/artifact.go](../facilitator/internal/evaluate/artifact.go)) applies:
 
-| | |
+| Part | Rule |
 |---|---|
 | `kind` | Exactly `actual`, `expected` or `why`. A closed set: each names a region of the explanation screen, and a fourth value would arrive at a client with nowhere to put it |
 | `lang` | Required in the sentinel, a highlighter tag (`yaml`, `json`, `text`), 1-16 characters of `[A-Za-z0-9_+-]` |

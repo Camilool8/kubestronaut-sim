@@ -1,0 +1,167 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+import Search from "virtual:starlight/components/Search";
+import ThemeSelect from "virtual:starlight/components/ThemeSelect";
+import { BASE, LANDING, LEARN, REPO } from "../paths.mjs";
+
+// Pages with no sidebar have no menu button, so the links stay in the bar.
+const { hasSidebar } = Astro.locals.starlightRoute;
+---
+
+<div class:list={["ks-header", { "no-menu": !hasSidebar }]}>
+  <a class="brand" href={LANDING}>
+    <img src={`${BASE}/favicon.svg`} alt="" width="24" height="24" />
+    <span class="word">kubestronaut<span>-sim</span></span>
+  </a>
+  <div class="search"><Search /></div>
+  <nav aria-label="Project">
+    <ul>
+      <li><a href={LEARN}>Learn</a></li>
+      <li><a href={LANDING}>Simulator</a></li>
+      <li><a href={`${BASE}/`} aria-current="true">Docs</a></li>
+    </ul>
+    <div class="theme"><ThemeSelect /></div>
+    <a class="github" href={REPO} aria-label="GitHub">
+      <Icon name="github" />
+      <span>GitHub</span>
+    </a>
+  </nav>
+</div>
+
+<style>
+  .ks-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 100%;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.5rem;
+    color: var(--ks-text);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .word span {
+    color: var(--ks-accent);
+  }
+  .search {
+    display: flex;
+    margin-inline-start: auto;
+  }
+  nav {
+    display: none;
+  }
+  ul {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li a {
+    display: block;
+    padding: 0.5rem 0.6rem;
+    color: var(--ks-secondary);
+    font-size: 0.84375rem;
+    text-decoration: none;
+  }
+  li a:hover {
+    color: var(--ks-text);
+  }
+  li a[aria-current] {
+    color: var(--ks-text);
+    font-weight: 600;
+    text-decoration: underline 2px var(--ks-accent);
+    text-underline-offset: 6px;
+  }
+  .github {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0 0.7rem;
+    border: 1px solid var(--ks-border);
+    border-radius: 6px;
+    color: var(--ks-text);
+    font-size: 0.84375rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .github:hover {
+    border-color: var(--ks-border-strong);
+  }
+
+  .no-menu nav {
+    display: flex;
+    align-items: center;
+  }
+  .no-menu nav ul,
+  .no-menu .github {
+    display: none;
+  }
+
+  /* The 404 page has no menu to move the theme switch into. */
+  @media (max-width: 24rem) {
+    .no-menu .word {
+      display: none;
+    }
+  }
+
+  @media (min-width: 50rem) {
+    nav,
+    .no-menu nav {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    nav ul,
+    .no-menu nav ul {
+      display: flex;
+    }
+    .github,
+    .no-menu .github {
+      display: inline-flex;
+    }
+    .search {
+      flex: 1;
+      max-width: 22rem;
+      margin-inline: auto;
+    }
+  }
+  /* Narrow desktops and tablets: the search and GitHub buttons keep their icons only. */
+  @media (min-width: 50rem) and (max-width: 71.99rem) {
+    .search {
+      flex: 0;
+      margin-inline: auto 0;
+    }
+    .search :global(site-search > button) {
+      width: 2.5rem;
+      justify-content: center;
+      padding: 0;
+      border: 1px solid var(--ks-border);
+      background: transparent;
+    }
+    .search :global(site-search > button kbd),
+    .github span {
+      display: none;
+    }
+  }
+  /* Icon only, with the word kept as the button's name. */
+  @media (max-width: 71.99rem) {
+    .search :global(site-search > button > span) {
+      /* Starlight's own class hides it with display: none. */
+      display: block !important;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+</style>

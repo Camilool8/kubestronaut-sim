@@ -92,8 +92,16 @@ readme_text = (root / "README.md").read_text(encoding="utf-8")
 head = "\n".join(readme_text.splitlines()[:12])
 if "https://camilool8.github.io/kubestronaut-sim/" not in head:
     fail.append("README.md first 12 lines lack the website link")
-if "docs/README.md" not in head:
-    fail.append("README.md first 12 lines lack the docs index link")
+if "https://camilool8.github.io/kubestronaut-sim/docs/" not in head:
+    fail.append("README.md first 12 lines lack the docs link")
+
+# The documentation site takes its sidebar from the index, so a page the index
+# does not list is a page nobody finds.
+index = (root / "docs" / "README.md").read_text(encoding="utf-8")
+listed = {destination(t).split("#", 1)[0] for t in link_re.findall(index)}
+for page in sorted(docs.glob("*.md")):
+    if page.name != "README.md" and page.name not in listed:
+        fail.append(f"docs/README.md does not list {page.name}")
 
 quick = re.search(r"^## Quickstart\n(.*?)(?=^## |\Z)", readme_text, re.S | re.M)
 quick_body = quick.group(1) if quick else ""

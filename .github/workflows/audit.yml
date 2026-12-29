@@ -2,7 +2,8 @@ name: Dependency audit
 
 # Known security problems in what the services and the page are built from.
 # Weekly, and on a change to the dependencies. Not part of CI: a problem that is
-# published today would turn every open pull request red.
+# published today would turn every open pull request red. docs-site is not here:
+# it only runs at build time, on this repository's own Markdown.
 
 on:
   schedule:

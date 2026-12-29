@@ -1,0 +1,39 @@
+---
+// Same key as the landing page: "light", "dark", or "system" / absent.
+---
+
+<script is:inline>
+  (() => {
+    const light = matchMedia("(prefers-color-scheme: light)");
+    const stored = () => {
+      try {
+        const t = localStorage.getItem("ks-theme");
+        return t === "light" || t === "dark" ? t : "system";
+      } catch {
+        return "system";
+      }
+    };
+    const apply = (choice) => {
+      document.documentElement.dataset.theme =
+        choice === "system" ? (light.matches ? "light" : "dark") : choice;
+      document.documentElement.dataset.themeChoice = choice;
+      for (const b of document.querySelectorAll("[data-set-theme]")) {
+        b.setAttribute("aria-pressed", String(b.dataset.setTheme === choice));
+      }
+    };
+    apply(stored());
+    window.ksTheme = {
+      sync: () => apply(stored()),
+      set: (choice) => {
+        try {
+          localStorage.setItem("ks-theme", choice);
+        } catch {}
+        apply(choice);
+      },
+    };
+    light.addEventListener("change", window.ksTheme.sync);
+    addEventListener("storage", (e) => e.key === "ks-theme" && window.ksTheme.sync());
+    // Coming back with the Back button restores the page without running this again.
+    addEventListener("pageshow", window.ksTheme.sync);
+  })();
+</script>

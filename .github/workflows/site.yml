@@ -1,18 +1,23 @@
 name: Deploy static content to Pages
 
+# One Pages artifact: the landing page (site/, published as it is) at the root,
+# and the documentation (docs-site/, built from docs/) under docs/. A pull
+# request builds the same artifact, so a broken doc fails before the merge, and
+# deploys nothing.
+
 on:
   push:
     branches: ["main"]
-
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  pages: read      # configure-pages reads the site's settings
 
 concurrency:
-  group: "pages"
+  # Deploys queue behind each other. A pull request only waits for itself.
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: false
 
 jobs:
@@ -21,15 +26,47 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # each page's "last updated" date comes from git log
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - name: Build the documentation, and check its links
+        working-directory: docs-site
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+        run: |
+          npm ci
+          npm run build
+      - name: Assemble the site
+        run: |
+          set -euo pipefail
+          if [ -e site/docs ]; then
+            echo "site/docs exists, and the documentation is published there" >&2
+            exit 1
+          fi
+          mkdir _site
+          cp -R site/. _site/
+          cp -R docs-site/dist _site/docs
+          # Pages serves only the 404.html at the root, for every missing address.
+          [ -e _site/404.html ] || cp docs-site/dist/404.html _site/404.html
       - name: Setup Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: './site'
+          path: ./_site
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -1,5 +1,15 @@
 version: 2
 updates:
+  # -------------------------------------------------- the documentation site (npm)
+  - package-ecosystem: npm
+    directory: /docs-site
+    schedule:
+      interval: monthly
+    groups:
+      docs-site:
+        patterns:
+          - "*"
+
   # ----------------------------------------------------------------- ui (npm)
   - package-ecosystem: npm
     directory: /ui

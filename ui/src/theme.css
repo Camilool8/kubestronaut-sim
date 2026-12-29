@@ -2662,6 +2662,7 @@ button.nav-menu-item:hover {
 }
 
 .results-meter-scale {
+  position: relative;
   display: flex;
   justify-content: space-between;
   margin-top: var(--space-2);
@@ -2671,6 +2672,9 @@ button.nav-menu-item:hover {
 }
 
 .results-meter-pass {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
   color: var(--warn-marker);
 }
 
@@ -5398,7 +5402,12 @@ h2[tabindex="-1"]:focus {
   margin: 0 0 var(--space-6);
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  /* Three across at the most: the six exams make two full rows, and one is never
+     left alone on a row of its own. */
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(max(220px, (100% - 2 * var(--space-3)) / 3), 100%), 1fr)
+  );
   gap: var(--space-3);
 }
 

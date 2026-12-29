@@ -7,7 +7,7 @@ const LINKS = [
   ["Course", COURSE_URL],
   ["Website", "https://camilool8.github.io/kubestronaut-sim/"],
   ["GitHub", "https://github.com/Camilool8/kubestronaut-sim"],
-  ["Docs", "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md"],
+  ["Docs", "https://camilool8.github.io/kubestronaut-sim/docs/"],
 ] as const;
 
 describe("InfoDrawer project links", () => {

@@ -28,7 +28,8 @@ cd kubestronaut-sim
 | `banks/` | Question banks, the shared validator library, Helm charts |
 | `tests/` | The offline gates, the smoke suite, reference solutions |
 | `site/` | The GitHub Pages landing page. Published verbatim on push to `main` |
-| `docs/` | HTTP API and question-bank references |
+| `docs/` | The documentation, in Markdown. The only source of the docs site |
+| `docs-site/` | Astro + Starlight. Builds `docs/`, `SECURITY.md` and this file into the pages under `/docs/` |
 
 ## Before you push
 
@@ -43,6 +44,7 @@ tests/bank-weights.sh && tests/check-lint.sh && tests/check-lib.sh \
   && tests/curriculum-watch.sh \
   && tests/bank-hints.sh && tests/bank-mcq.sh && tests/check-shell.sh \
   && tests/check-figures.sh && sh tests/check-preload.sh \
+  && bash tests/check-docs-index.sh && bash tests/check-md-links.sh \
   && bash tests/check-k8s-pins.sh && sh tests/check-windows-paths.sh
 for m in conductor facilitator proxy hub images/desktop/opener; do (cd $m && go test ./... && go vet ./...); done
 (cd ui && npm ci && npx tsc --noEmit && npm run lint && npm test)
@@ -52,6 +54,19 @@ If you touched `site/`, also run `bash site/build.sh --check`. It diffs
 `site/fonts/*.woff2` against `ui/node_modules/@fontsource`, so `npm ci` in
 `ui/` has to have run first — with the sources missing the check now fails
 instead of quietly skipping that comparison.
+
+If you touched a Markdown page, build the docs site too. It needs Node 22.23
+or newer, and it fails on a broken link or anchor in what it built:
+
+```bash
+(cd docs-site && npm ci && npm run build)   # npm run dev to read it while writing
+```
+
+A file in `docs/` becomes a page by itself. List it in
+[docs/README.md](docs/README.md), which is also the site's home page and
+sidebar. Write plain Markdown: the same files are read on GitHub.
+`docs-site/package-lock.json` is written by the npm that ships with Node 22
+(`npx npm@10 install`), so that `npm ci` accepts it in CI.
 
 If you touched `sim` or `sim.ps1`, also run `bash tests/check-launcher.sh`,
 which runs what `up`, `open` and `update` do on both, and
@@ -84,6 +99,8 @@ gate green precisely because nothing ran it.
 | `bank-mcq.sh` | Eight invariants over every `examType: mcq` bank, including a non-degenerate answer key, complete translations and a refutation of every distractor |
 | `site/build.sh --check` | The generated mirrors are current, the page's question totals and drawn/pool stats match `banks/*/exam.yaml`, and its cert marks match `CertMark.tsx` |
 | `check-figures.sh` | Every other published exam figure — the clock, the passing score, the domain weights, the mode table's per-certification clocks — agrees with the `exam.yaml` that owns it, across `README.md`, `site/index.html`, `docs/api.md` and each bank's own README and tips page. The API samples are parsed rather than grepped, so a neighbouring sample's draw of 10 is never read as this bank's pool. A listable bank that no page states a figure for is a failure rather than a skip, and a pass prints how many comparisons it made |
+| `check-docs-index.sh` | Every relative link in the reader-facing Markdown names a file that exists, `docs/README.md` lists every page, and the README keeps its quickstart and its links to the website and the docs |
+| `check-md-links.sh` | Every relative link and `#anchor` in the README, this file, `SECURITY.md` and `docs/` names a file and a heading that exist, by GitHub's anchor rules |
 | `check-preload.sh` | The two image tags two questions depend on *not* resolving are still absent from `images/k8s-env/preload.txt`. It reads that tag list out of the prose under [Rules that are not negotiable](#rules-that-are-not-negotiable) rather than keeping a second copy, and confirms each tag against the question the prose attributes it to — so a wrong question number fails the gate rather than surviving in the document, which is how issue #88 stood until someone corrected it by hand |
 | `check-k8s-pins.sh` | The Kubernetes **minor** agrees across every `banks/*/exam.yaml`, `images/k8s-env/Dockerfile` and `images/instance/Dockerfile`. The patch levels differ on purpose and are not compared. A cutover that raises three pins and forgets the fourth builds a cluster whose kubectl, whose node image and whose catalog card disagree, and nothing else in CI notices |
 | `check-launcher.sh` | What `up`, `open` and `update` do, as one table for both launchers: when they download, build or switch, and what they say when something fails. Runs against a stub `docker` and a small server, so it starts nothing. CI also runs it on Windows, with PowerShell 5.1 and 7 |
@@ -106,7 +123,8 @@ machine:
 - The reference solutions must score 100%.
 
 `tests/smoke.sh` is destructive — it purges every volume first — needs
-Docker and ~9GB of RAM, and takes about 35 minutes. Run it by hand for
+Docker with [enough memory](docs/install.md#prerequisites), and takes about
+35 minutes. Run it by hand for
 any change to `sim`, `images/`, `docker-compose.yaml` or a validator,
 and before a release.
 

@@ -3,7 +3,7 @@ export const APP_VERSION: string = __APP_VERSION__;
 
 const WEBSITE = "https://camilool8.github.io/kubestronaut-sim/";
 const REPO = "https://github.com/Camilool8/kubestronaut-sim";
-const DOCS = "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md";
+const DOCS = "https://camilool8.github.io/kubestronaut-sim/docs/";
 
 export function projectLinks(courseUrl: string): {
   id: "course" | "website" | "repo" | "docs";

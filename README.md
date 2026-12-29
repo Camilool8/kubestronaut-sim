@@ -1,9 +1,9 @@
 # kubestronaut-sim
 
-**[Website](https://camilool8.github.io/kubestronaut-sim/) · [Docs](docs/README.md) · [Course](https://camilool8.github.io/kubestronaut-learn/)**
+**[Website](https://camilool8.github.io/kubestronaut-sim/) · [Docs](https://camilool8.github.io/kubestronaut-sim/docs/) · [Course](https://camilool8.github.io/kubestronaut-learn/)**
 
 <img src="site/og.png" width="1200"
-     alt="kubestronaut-sim. An exam simulator you run yourself. A timed rehearsal for the Kubernetes certifications, run locally." />
+     alt="kubestronaut-sim. Practice the Kubernetes exams on your own computer. A free, open-source simulator." />
 
 An open-source exam simulator for the Kubestronaut certifications, run
 locally on your own machine.
@@ -15,14 +15,14 @@ locally on your own machine.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/shots/progress-dark.webp" />
-  <img src="site/shots/progress-light.webp" width="1600"
+  <img src="site/shots/progress-light.webp" width="1000"
        alt="The progress screen: a card per certification, a table of every attempt with its mode, date, time and score, and a weakest-domains list built from all attempts." />
 </picture>
 
 ## Quickstart
 
-**Requirements:** Docker Desktop (or docker + compose v2) and ~9GB of
-free RAM — the CKA bank's larger cluster wants ~12GB (see
+**Requirements:** Docker Desktop (or docker + compose v2) with 4 GB of
+memory and 25 GB of disk, or 8 GB and 40 GB for the CKA exam (see
 [The exams](#the-exams)). Full per-OS steps are in
 [docs/install.md](docs/install.md).
 
@@ -71,9 +71,8 @@ what creates its cluster, and the page shows each phase as it completes.
 - CKA runs a five-node kind cluster with **root ssh to every node** —
   the control plane included — plus per-question auxiliary clusters for
   the disruptive tasks (scheduler repair, CNI install, kubeadm upgrade,
-  etcd restore), and a real Gateway API controller. It wants more RAM
-  than the other banks: ~12GB free, plus about 1GB per aux-cluster
-  question drawn — worst case ~15-16GB.
+  etcd restore), and a real Gateway API controller. It needs more
+  memory than the other banks: 8 GB for Docker.
 - CKAD runs against a two-node kind cluster, at the Kubernetes version
   its bank pins.
 - KCNA and CKNE ship a full explanation for every question.
@@ -90,65 +89,33 @@ routes.
 
 ## Taking an exam
 
-1. **Exams** — pick a certification. Each card shows duration, draw
-   size, passing score and engine. Choosing one that is not loaded
-   rebuilds the environment, and asks first.
-2. **Mode** — Training, Mastery or Exam. They differ in the clock, in
-   what help is allowed, and in whether the run is kept as an attempt.
-   [docs/api.md](docs/api.md#attempt-modes) is the table. A hands-on
-   exam then sets its drawn tasks up on the cluster, which takes a few
-   minutes, and waits on a ready screen. The clock starts when you
-   press **Start the clock**, not before.
+Pick a certification and a mode. Training has no clock and allows hints and
+solutions, Mastery runs a shorter clock, and Exam runs the exam's own. A
+hands-on exam then gives you the questions beside a Linux desktop. Submit, or
+let the clock run out, and the score screen shows a verdict for every question.
+`./sim down` then `./sim up` resumes where you were, and the clock keeps counting
+while the simulator is stopped.
 
-   <picture>
-     <source media="(prefers-color-scheme: dark)" srcset="site/shots/mode-dark.webp" />
-     <img src="site/shots/mode-light.webp" width="1600"
-          alt="The mode screen: Training, Mastery and Exam side by side, each listing its clock and what help it allows, with chips below for narrowing the draw to particular domains." />
-   </picture>
+[Taking an exam](docs/taking-an-exam.md) goes through every screen, the three
+modes, the keyboard and clipboard, and what is kept.
 
-3. **Exam view** — timer bar, question panel, and the exam desktop in a
-   built-in VNC client. The terminal is already open. Firefox is
-   restricted to a documentation allowlist.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/shots/mode-dark.webp" />
+  <img src="site/shots/mode-light.webp" width="1000"
+       alt="The mode screen: Training, Mastery and Exam side by side, each listing its clock and what help it allows, with chips below for narrowing the draw to particular domains." />
+</picture>
 
-   <picture>
-     <source media="(prefers-color-scheme: dark)" srcset="site/shots/exam-dark.webp" />
-     <img src="site/shots/exam-light.webp" width="1600"
-          alt="The exam view: the task on the left, and on the right a Linux desktop where a terminal on instance-1 lists the namespaces the task asked for, with the Kubernetes documentation open behind it." />
-   </picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/shots/exam-dark.webp" />
+  <img src="site/shots/exam-light.webp" width="1000"
+       alt="The exam view: the task on the left, and on the right a Linux desktop where a terminal on instance-2 shows the Deployment manifest that kubectl has just written." />
+</picture>
 
-4. **End** — submit early, or let the timer expire. The desktop locks
-   and grading runs in the background.
-5. **Score** — percent, pass/fail, per-question checks, full solutions,
-   and a New attempt button.
-
-   <picture>
-     <source media="(prefers-color-scheme: dark)" srcset="site/shots/score-dark.webp" />
-     <img src="site/shots/score-light.webp" width="1600"
-          alt="The score screen: a pass against the threshold, a domain breakdown ordered weakest first with two domains flagged below threshold, and a table of per-task verdicts with the points each one earned." />
-   </picture>
-
-Press `?` in the exam view for the full shortcut list. The key is bound
-on that screen only.
-
-### Clipboard
-
-| Direction | How |
-|---|---|
-| Question → desktop | Highlight text, press ⌘C. No permission needed, any browser. |
-| Any app → desktop | Copy, then return to the tab. |
-| Paste in the terminal | Ctrl+V, ⌘V, Ctrl+Shift+V, or right-click → Paste. |
-| Desktop → host | Chrome only. In Firefox, use the Clipboard panel. |
-
-Text reaching the desktop is reduced to ASCII: an em dash arrives as a
-hyphen, curly quotes arrive straight.
-
-### Session behaviour
-
-- `./sim down` then `./sim up` resumes your exam state, including an
-  in-progress attempt.
-- Light and dark themes follow your system.
-- The exam needs a desktop-sized screen. Phones get an explanation
-  rather than a broken layout.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/shots/score-dark.webp" />
+  <img src="site/shots/score-light.webp" width="1000"
+       alt="The score screen: a pass against the threshold, a domain breakdown ordered weakest first with one domain flagged below threshold, and a table of per-task verdicts with the points each one earned." />
+</picture>
 
 ## The cluster you get
 
@@ -198,7 +165,7 @@ Calibration choices, not gaps.
 | Divergence | Reason |
 |---|---|
 | Harder than the real exam | Pass here, be comfortable there. |
-| Cluster sized per bank | CKAD's two nodes give headroom for scheduling, affinity and DaemonSet questions and fit in 9GB — no CKAD question needs the second node, since CKAD has no node-management competency. CKA's five nodes exist because its questions do manage nodes: drain, kubelet repair, taints. |
+| Cluster sized per bank | CKAD's two nodes give headroom for scheduling, affinity and DaemonSet questions and fit in 4 GB — no CKAD question needs the second node, since CKAD has no node-management competency. CKA's five nodes exist because its questions do manage nodes: drain, kubelet repair, taints. |
 | Ingress and NodePorts published to your host | Convenience for debugging. No grading check depends on it. |
 | Documentation allowlist has no deny-override | Allowing `kubernetes.io` also allows `discuss.kubernetes.io`. |
 | Solutions readable in Training | That is the point of the mode. Exam and Mastery keep the gate. |
@@ -209,10 +176,14 @@ training.
 
 ## Documentation
 
+The same pages, with search, are at
+<https://camilool8.github.io/kubestronaut-sim/docs/>.
+
 | Document | Covers |
 |---|---|
 | [docs/README.md](docs/README.md) | Index of every guide, by task |
 | [docs/install.md](docs/install.md) | Per-OS prerequisites and setup |
+| [docs/taking-an-exam.md](docs/taking-an-exam.md) | Screens, modes, reviewing and what is kept |
 | [docs/cli.md](docs/cli.md) | `./sim` subcommands, environment variables, host ports |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Symptoms and fixes |
 | [docs/hosting.md](docs/hosting.md) | The Helm chart and its values |

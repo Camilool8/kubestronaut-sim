@@ -2,16 +2,25 @@
 
 Guides for kubestronaut-sim, grouped by the task you are doing.
 
+With Docker running, the shortest way to a first exam is:
+
+```bash
+git clone https://github.com/Camilool8/kubestronaut-sim.git
+cd kubestronaut-sim
+./sim doctor
+./sim up
+```
+
 ## Get started
 
 - [Install](install.md): per-OS setup, including the clone.
-- [Taking an exam](../README.md#taking-an-exam): sit one, then read the verdicts.
+- [Taking an exam](taking-an-exam.md): sit one, then read the verdicts.
 - [Updating](install.md#updating): pull a release and restart without losing an attempt.
 
 ## Use it
 
 - [Command reference](cli.md): `./sim` subcommands, environment variables and host ports.
-- [Session behaviour](../README.md#session-behaviour): what `down` and `up` keep.
+- [Session behaviour](taking-an-exam.md#what-is-kept): what `down` and `up` keep.
 - [Troubleshooting](TROUBLESHOOTING.md): symptoms and fixes.
 
 ## Extend it

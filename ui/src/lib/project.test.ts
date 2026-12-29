@@ -6,7 +6,7 @@ describe("projectLinks", () => {
     expect(projectLinks("").map((l) => [l.id, l.href])).toEqual([
       ["website", "https://camilool8.github.io/kubestronaut-sim/"],
       ["repo", "https://github.com/Camilool8/kubestronaut-sim"],
-      ["docs", "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md"],
+      ["docs", "https://camilool8.github.io/kubestronaut-sim/docs/"],
     ]);
   });
 

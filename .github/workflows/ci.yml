@@ -51,6 +51,8 @@ jobs:
         run: bash tests/check-figures.sh
       - name: Docs links resolve
         run: bash tests/check-docs-index.sh
+      - name: Docs headings the links name exist
+        run: bash tests/check-md-links.sh
       - name: Preload exclusions
         run: sh tests/check-preload.sh
       - name: Kubernetes pins agree

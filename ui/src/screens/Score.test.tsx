@@ -370,6 +370,11 @@ describe("Score heading", () => {
 });
 
 describe("Score banner", () => {
+  test("the pass mark's label sits under the mark, not in the middle of the bar", async () => {
+    render(<Score onNewAttempt={() => {}} endReason="submitted" />);
+    expect(await screen.findByText(strings.score.meterPass(66))).toHaveStyle({ left: "66%" });
+  });
+
   test("names the run, the date and the seed the draw came from", async () => {
     stubResults(modernResults);
     render(<Score onNewAttempt={() => {}} endReason="submitted" />);

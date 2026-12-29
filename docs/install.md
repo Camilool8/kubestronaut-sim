@@ -11,8 +11,8 @@ reaches Docker, and whether `python3` is needed at all.
 |---|---|
 | Docker Engine or Docker Desktop | Every service is a container |
 | Docker Compose v2 (`docker compose`) | The stack is one compose project |
-| ~9GB RAM available to Docker | The desktop plus a two-node cluster. **The CKA bank wants ~12GB**: its five-node cluster, plus about 1GB per aux-cluster question drawn — worst case ~15-16GB |
-| ~25GB free disk | The images alone are ~10GB |
+| 4 GB of memory for Docker, **8 GB for CKA** | The exam cluster. [What was measured](#how-much-an-exam-uses) |
+| 25 GB of free disk, **40 GB for CKA** | The images and the clusters. [What was measured](#how-much-an-exam-uses) |
 | cgroup v2 | The instances run with `cgroup: host` |
 | `python3` | `./sim up` and `./sim reset` read JSON with it. **Not needed by `.\sim.ps1`**, which parses JSON natively |
 | `curl` | `up`, `reset` and `doctor` poll the facilitator |
@@ -51,16 +51,14 @@ prints `container OS` and flags it unless the value is `linux`.
 
 ### 3. Give WSL2 enough memory
 
-WSL2 allocates itself a fraction of your RAM, which is often under the
-~9GB the stack needs. Create `%UserProfile%\.wslconfig`:
+WSL2 takes half of your computer's memory unless told otherwise. CKAD needs
+4 GB and CKA needs 8 GB. If half is less than that, create
+`%UserProfile%\.wslconfig`:
 
 ```ini
 [wsl2]
-memory=10GB
+memory=8GB
 ```
-
-Sitting the CKA bank? Its five-node cluster plus aux clusters wants
-~12GB free, worst case ~15-16GB — set `memory=13GB` or more instead.
 
 Then apply it:
 
@@ -106,15 +104,32 @@ cd ~ && git clone https://github.com/Camilool8/kubestronaut-sim
 cd kubestronaut-sim && ./sim doctor && ./sim up
 ```
 
+## How much an exam uses
+
+The most memory that all containers together used, on an Apple silicon Mac with
+v0.17.0:
+
+| Exam | Most used |
+|---|---|
+| CKAD, a whole attempt with 13 tasks solved | 2.2 GB |
+| CKA, its five nodes without an attempt | 2.9 GB |
+| CKA, an attempt with all four tasks that add a cluster of their own | 6.3 GB |
+
+A CKAD attempt was also solved to full marks with the cluster held to 2.5 GB.
+KCNA and CKNE run no cluster and need far less.
+
+On disk, the images take about 8 GB. The clusters add 9 GB for CKAD, and 28 GB
+for a CKA attempt with all four of those tasks, because every node keeps its own
+copy of the images it runs.
+
 ## macOS
 
 Docker Desktop, and `python3` for the launcher.
 
 ### 1. Docker Desktop
 
-In **Settings → Resources**, raise the memory limit to at least 9GB —
-12GB or more if you plan to sit the CKA bank, whose five-node cluster
-plus aux clusters can want ~15-16GB at worst.
+In **Settings → Resources**, give Docker at least 4 GB of
+memory, or 8 GB if you plan to sit the CKA exam.
 
 ### 2. python3
 
@@ -207,7 +222,7 @@ If your copy answers with `usage:` instead, it is from before this command: run
 `git pull`, then `./sim up`.
 
 `./sim down` then `./sim up` keeps attempt history and an in-progress
-attempt, as [Session behaviour](../README.md#session-behaviour) describes.
+attempt, as [What is kept](taking-an-exam.md#what-is-kept) describes.
 `./sim purge` reclaims disk without touching that history.
 
 ## When something goes wrong
