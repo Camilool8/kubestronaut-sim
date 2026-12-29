@@ -344,7 +344,7 @@ css = (repo / "site" / "styles.css").read_text()
 fail = []
 
 COURSE_URL = "https://camilool8.github.io/kubestronaut-learn/"
-DOCS_INDEX = "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md"
+DOCS_INDEX = "https://camilool8.github.io/kubestronaut-sim/docs/"
 
 
 def need(cond, msg):

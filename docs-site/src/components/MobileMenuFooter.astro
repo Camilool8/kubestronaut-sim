@@ -1,0 +1,40 @@
+---
+import ThemeSelect from "virtual:starlight/components/ThemeSelect";
+import { LANDING, LEARN, REPO } from "../paths.mjs";
+---
+
+<div class="menu-footer">
+  <ul>
+    <li><a href={LEARN}>Learn</a></li>
+    <li><a href={LANDING}>Simulator</a></li>
+    <li><a href={REPO}>GitHub</a></li>
+  </ul>
+  <div class="theme"><span>Theme</span><ThemeSelect /></div>
+</div>
+
+<style>
+  .menu-footer {
+    border-top: 1px solid var(--ks-border);
+    padding-block: 0.5rem 1rem;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: block;
+    padding: 0.7rem 0;
+    color: var(--ks-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .theme {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.5rem;
+    color: var(--ks-secondary);
+    font-size: 0.8125rem;
+  }
+</style>

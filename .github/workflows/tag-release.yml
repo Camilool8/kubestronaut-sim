@@ -12,6 +12,17 @@ name: Tag and release
 on:
   push:
     branches: ["main"]
+    # Documentation and the two web sites ship nothing a release would carry.
+    # GitHub skips the run only when every file in the push matches, so a push
+    # that also touches code still releases, and the version is then worked out
+    # from every commit since the last tag, the skipped ones included.
+    # '*.md' is the files at the root only: the Markdown under banks/ is exam
+    # content that goes into an image, so it must release.
+    paths-ignore:
+      - "docs/**"
+      - "docs-site/**"
+      - "site/**"
+      - "*.md"
   workflow_dispatch:
     inputs:
       bump:

@@ -154,7 +154,7 @@ your nodes hold is labelling another node. Neither is a code change.
 
 Per practical session, across its eight containers:
 
-| | Requested | Limit |
+| Resource | Requested | Limit |
 |---|---|---|
 | Memory | 3.9Gi | 11.8Gi |
 | CPU | 540m | 5900m |

@@ -207,7 +207,7 @@ A copy older than v0.16.0 does not have this command yet: run `git pull`, then
 `./sim up`.
 
 `./sim down` then `./sim up` keeps attempt history and an in-progress
-attempt, as [Session behaviour](../README.md#session-behaviour) describes.
+attempt, as [What is kept](taking-an-exam.md#what-is-kept) describes.
 `./sim purge` reclaims disk without touching that history.
 
 ## When something goes wrong
