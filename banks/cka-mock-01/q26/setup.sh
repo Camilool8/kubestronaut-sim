@@ -66,9 +66,9 @@ etcd_datadir() {
 # one cannot always, because the candidate's last act may have been to point
 # etcd at a data directory that never comes up. When the API stays silent, this
 # question's own cluster is deleted and aux_up builds it again. Guarded by an
-# actual health probe, because the
-# common warm path (a resume, a Training-mode re-seed of a solved question) must
-# stay fast and must not throw away a working cluster.
+# actual health probe, because the common warm path (a resume, a Training-mode
+# re-seed of a solved question) must stay fast and must not throw away a working
+# cluster.
 if kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
   # A resume leaves the node container stopped; that is not a wrecked cluster.
   # Give it its nudge (aux_up's warm path does the same) before judging it.
