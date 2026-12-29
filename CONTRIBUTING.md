@@ -38,6 +38,7 @@ Run these. They need no Docker and take seconds:
 tests/bank-weights.sh && tests/check-lint.sh && tests/check-lib.sh \
   && tests/check-evidence.sh && tests/check-mcq-boot.sh \
   && tests/next-version.sh \
+  && tests/image-plan.sh \
   && tests/curriculum-watch.sh \
   && tests/bank-hints.sh && tests/bank-mcq.sh && tests/check-shell.sh \
   && tests/check-figures.sh && sh tests/check-preload.sh \
@@ -73,6 +74,7 @@ gate green precisely because nothing ran it.
 | `check-lib.sh` | The `banks/_lib/checks.sh` helpers still treat `0.1` and `100m`, or `1Gi` and `1024Mi`, as the same answer |
 | `check-evidence.sh` | Drives real `validate.d` scripts against a stubbed `kubectl` to prove what a **failing** check reports: a failure never arrives without an `actual` pane, and a name the candidate did not use is named, not shown as an empty field. `tests/solutions/` only ever walks the happy path, which is how a check came to report `runAsUser='', want 10001` for a whole release |
 | `next-version.sh` | `.github/scripts/next-version.py` computes the release tag from the commit log, so this pins the arithmetic: which prefixes are a patch, that the largest bump wins, and that a breaking change on 0.x is a minor rather than v1.0.0 |
+| `image-plan.sh` | `.github/scripts/image-plan.py` decides which images a release builds and which it carries over unchanged. This pins those reasons, and that every file a Dockerfile copies is one whose change rebuilds the image |
 | `curriculum-watch.sh` | The weekly watch still finds the exam versions in the CNCF README, opens no duplicate issue, and fails when it can read no version. Runs on saved files, not the network |
 | `bank-hints.sh` | Every hinted question has both tiers, and no hint shares 120 consecutive characters with its solution |
 | `bank-mcq.sh` | Eight invariants over every `examType: mcq` bank, including a non-degenerate answer key, complete translations and a refutation of every distractor |
