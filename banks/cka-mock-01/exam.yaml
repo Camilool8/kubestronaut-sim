@@ -379,3 +379,15 @@ spec:
           url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
         - label: kubectl top pod
           url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/
+    - id: q31
+      title: A claim that finds no volume
+      instance: instance-1
+      domain: Storage
+      weight: 6
+      targetSeconds: 330
+      difficulty: core
+      docs:
+        - label: Persistent volumes
+          url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+        - label: Change the reclaim policy of a PersistentVolume
+          url: https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/

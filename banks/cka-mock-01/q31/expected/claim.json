@@ -1,0 +1,11 @@
+{
+  "accessModes": [
+    "ReadWriteOnce"
+  ],
+  "resources": {
+    "requests": {
+      "storage": "2Gi"
+    }
+  },
+  "storageClassName": "indus-disk"
+}
