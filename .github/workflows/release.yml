@@ -8,6 +8,8 @@ name: Release images
 on:
   push:
     tags: ["v*"]
+  # From the page of the workflow, choose the tag itself under "Use workflow
+  # from": a branch would publish its own code under that version.
   workflow_dispatch:
     inputs:
       tag:
@@ -52,7 +54,18 @@ jobs:
             echo "refusing to publish '$version': expected vMAJOR.MINOR.PATCH" >&2
             exit 1
           fi
+          if [ "$GITHUB_REF" != "refs/tags/$version" ]; then
+            echo "refusing to publish $version from $GITHUB_REF: run this workflow from the tag" >&2
+            exit 1
+          fi
           echo "version=$version" >>"$GITHUB_OUTPUT"
+
+      # Without an account Docker Hub soon stops answering what is published.
+      - name: Log in to Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
       - name: Plan
         id: plan
@@ -129,7 +142,7 @@ jobs:
     needs: [plan, build]
     # `build` is skipped when nothing changed, and a skipped need would skip this.
     if: >-
-      always() && needs.plan.result == 'success' &&
+      !cancelled() && needs.plan.result == 'success' &&
       (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
