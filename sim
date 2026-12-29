@@ -101,7 +101,8 @@ normalize_line_endings() {
 # everything instead.
 tty=0; [ -t 1 ] && tty=1
 columns=80
-if [ "$tty" = 1 ]; then columns=$(tput cols 2>/dev/null) || columns=80; fi
+if [ "$tty" = 1 ]; then columns=$( (stty size </dev/tty | cut -d' ' -f2) 2>/dev/null) || columns=80; fi
+case "$columns" in ''|0|*[!0-9]*) columns=80 ;; esac
 verbose=${SIM_VERBOSE:-0}
 good=""; bad=""; dim=""; off=""
 if [ "$tty" = 1 ] && [ -z "${NO_COLOR:-}" ]; then
@@ -219,10 +220,15 @@ download_note() { echo "$(images_here) of $(image_refs | wc -l | tr -d ' ') imag
 # then are only in images built here.
 has_tag() { git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null 2>&1; }
 sources_changed() {
-  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
+  # Its own .git: a copy from a ZIP file may lie inside another repository.
+  { [ -e .git ] && command -v git >/dev/null 2>&1; } || return 1
   if ! has_tag; then
-    # A shallow clone has no tags. Ask for this one.
-    GIT_TERMINAL_PROMPT=0 limited 20 git fetch --quiet --no-tags origin "refs/tags/$VERSION:refs/tags/$VERSION" >/dev/null 2>&1 || true
+    # A shallow clone has no tags. Ask for this one, without a question.
+    ( export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
+      if [ -z "${GIT_SSH_COMMAND:-}${GIT_SSH:-}" ] && [ -z "$(git config core.sshCommand 2>/dev/null)" ]; then
+        export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10"
+      fi
+      limited 20 git fetch --quiet --no-tags origin "refs/tags/$VERSION:refs/tags/$VERSION" ) >/dev/null 2>&1 || true
     has_tag || return 0
   fi
   # shellcheck disable=SC2086  # one argument per path
@@ -325,6 +331,44 @@ wait_for_boot() {
   done
   done_step "Simulator ready" $((SECONDS - started))
 }
+# Whether the containers hold an attempt, being prepared or running: replacing
+# them would replace the machines being worked on. Moves $UI to where it is.
+# 0: they do. 1: they do not. 2: they do not say.
+attempt_here() {
+  local port session tries=0
+  # Made but never started: a start that failed. Nobody has worked in them.
+  [ -n "$(docker compose ps -a -q facilitator 2>/dev/null)" ] || return 1
+  [ -z "$(docker compose ps -a -q --status created facilitator 2>/dev/null)" ] || return 1
+  # Stopped but not removed, as after a restart of the computer. Only the
+  # simulator itself knows what they hold.
+  if [ -z "$(docker compose ps -q --status running facilitator 2>/dev/null)" ]; then
+    mkdir -p "$(dirname "$LOG")"; : > "$LOG"
+    step "Looking for an attempt in the stopped containers" "Looked for an attempt in the stopped containers" "" \
+      docker compose start || return 2
+  fi
+  port=$(docker compose port facilitator 8080 2>/dev/null | sed -n 's/.*:\([0-9][0-9]*\)$/\1/p' | head -n 1) || return 2
+  [ -n "$port" ] || return 2
+  until session=$(curl -fsS --max-time 5 "http://localhost:$port/api/session" 2>/dev/null); do
+    tries=$((tries + 1))
+    [ "$tries" -lt 15 ] || return 2
+    sleep 1
+  done
+  # Preparing is told apart from the state, which is still `idle` then.
+  printf '%s' "$session" | python3 -c '
+import json, sys
+s = json.load(sys.stdin)
+sys.exit(0 if s.get("state") == "running" or s.get("preparing") else 1)' 2>/dev/null || return 1
+  SIM_PORT=$port
+  UI=http://localhost:$port
+}
+nothing_replaced() {
+  failed_step "The simulator does not say whether it holds an attempt, so nothing is replaced"
+  explain_failure
+  echo
+  echo "To give up an attempt that may be there and start with new machines:"
+  echo "  ./sim down, then ./sim up"
+  exit 1
+}
 active_exam() { curl -fsS --max-time 5 "${UI}/api/catalog" 2>/dev/null | json_field active; }
 
 # Asks the simulator to load an exam, the way the Exams page does.
@@ -337,6 +381,15 @@ load_exam() { # exam
       -d "{\"bank\":\"$1\"}" "${UI}/api/control/switch" 2>/dev/null) || true
     err=$(printf '%s' "$answer" | json_field error)
     job=$(printf '%s' "$answer" | python3 -c 'import json,sys; print(json.load(sys.stdin)["job"]["id"])' 2>/dev/null) || job=""
+    if [ -n "$err" ]; then
+      # Refused because it is loading this exam already: the answer to an earlier
+      # request got lost, or an earlier ./sim up was stopped.
+      job=$(curl -fsS --max-time 5 "${UI}/api/control/status" 2>/dev/null | python3 -c '
+import json, sys
+job = json.load(sys.stdin).get("job") or {}
+print(job["id"] if job.get("bank") == sys.argv[1] else "")' "$1" 2>/dev/null) || job=""
+      [ -z "$job" ] || err=""
+    fi
     if [ -n "$err" ] || [ -n "$job" ]; then break; fi
     if [ $((SECONDS - started)) -ge 60 ]; then err="the simulator did not take the request"; break; fi
     working "Loading $1" $((SECONDS - started))
@@ -406,8 +459,10 @@ bring_up() { # exam or ""
   esac
   done_step "Docker is running" 0
   normalize_line_endings
-  if [ "$(curl -fsS --max-time 5 "${UI}/api/session" 2>/dev/null | json_field state)" = running ]; then
-    # Another image, or another setting, would replace the machines being worked on.
+  local held=0
+  attempt_here || held=$?
+  [ "$held" != 2 ] || nothing_replaced
+  if [ "$held" = 0 ]; then
     echo "  An attempt is in progress, so nothing is replaced."
     set -- "$1" start
   else
@@ -421,6 +476,12 @@ bring_up() { # exam or ""
   echo "$SIM_PORT" > .sim/port
   wait_for_boot
   active=$(active_exam)
+  if [ "$held" = 0 ] && [ -n "$1" ] && [ "$active" != "$1" ]; then
+    failed_step "$1 was not loaded"
+    echo
+    echo "An attempt on $active is in progress. End it at $UI first."
+    exit 1
+  fi
   if [ -n "$1" ] && [ "$active" != "$1" ]; then load_exam "$1"; active=$1; fi
 
   echo
@@ -496,12 +557,18 @@ case "$cmd" in
     bring_up "$exam" ;;
   open)  open_page ;;
   update)
-    if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    if ! command -v git >/dev/null 2>&1; then
+      echo "git is not installed, and the update needs it. See docs/install.md"; exit 1
+    fi
+    if [ ! -e .git ]; then
       echo "This copy was not made with git, so it cannot update itself."
       echo "Download the new version from https://github.com/Camilool8/kubestronaut-sim"
       exit 1
     fi
-    if [ "$(curl -fsS --max-time 5 "${UI}/api/session" 2>/dev/null | json_field state)" = running ]; then
+    held=0
+    attempt_here || held=$?
+    [ "$held" != 2 ] || nothing_replaced
+    if [ "$held" = 0 ]; then
       echo "An attempt is in progress. Finish or end it at $UI, then update."
       exit 1
     fi
