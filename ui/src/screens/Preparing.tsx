@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { PreparingAttempt } from "../api";
 import { PendingBar } from "../components/Pending";
 import { formatElapsed } from "../lib/format";
@@ -13,6 +13,58 @@ interface PreparingProps {
    * the control poll a moment after the screen does, and is absent until then.
    */
   detail?: string;
+}
+
+/** "question 5 of 17" from the seed job; anything else is not a position. */
+function parsePosition(detail: string | undefined) {
+  const match = /question (\d+) of (\d+)/i.exec(detail ?? "");
+  if (!match) return null;
+  const n = Number(match[1]);
+  const total = Number(match[2]);
+  return total > 0 && n <= total ? { n, total } : null;
+}
+
+// Android Chrome has the API and throws "Illegal constructor" on use. While
+// permission is undecided a notification shows nothing, so trying one is safe.
+function offerablePermission(): NotificationPermission | null {
+  if (typeof Notification === "undefined") return null;
+  if (Notification.permission !== "default") return Notification.permission;
+  try {
+    new Notification("").close();
+    return "default";
+  } catch {
+    return null;
+  }
+}
+
+function NotifyMe() {
+  const [permission, setPermission] = useState(offerablePermission);
+  const [asked, setAsked] = useState(false);
+
+  const ask = async () => {
+    try {
+      setPermission(await Notification.requestPermission());
+    } catch {
+      setPermission("denied");
+    }
+    setAsked(true);
+  };
+
+  if (permission === "default") {
+    return (
+      <p className="preparing-notify">
+        <button type="button" className="btn" onClick={() => void ask()}>
+          {strings.preparing.notify}
+        </button>
+      </p>
+    );
+  }
+  if (!asked) return null;
+  return (
+    <p className="preparing-notify" role="status">
+      {permission === "granted" ? strings.preparing.notifyGranted : strings.preparing.notifyDenied}
+    </p>
+  );
 }
 
 /**
@@ -38,6 +90,8 @@ export function Preparing({ preparing, detail }: PreparingProps) {
   const started = Date.parse(preparing.startedAt);
   const elapsed = Number.isNaN(started) ? null : formatElapsed(now - started);
 
+  const position = parsePosition(detail);
+
   return (
     <div className="boot-screen">
       <div className="boot-panel" role="group" aria-labelledby={titleId}>
@@ -45,10 +99,30 @@ export function Preparing({ preparing, detail }: PreparingProps) {
 
         <p className="control-status" role="status" aria-live="polite" aria-atomic="true">
           {strings.preparing.body(preparing.questionCount)}
-          {detail && <span className="preparing-detail">{detail}</span>}
+          {position && (
+            <span className="preparing-detail">
+              {strings.preparing.position(position.n, position.total)}
+            </span>
+          )}
         </p>
 
-        <PendingBar />
+        {position ? (
+          <div
+            className="pending-bar"
+            role="progressbar"
+            aria-label={strings.preparing.progressLabel}
+            aria-valuemin={0}
+            aria-valuemax={position.total}
+            aria-valuenow={position.n}
+          >
+            <div
+              className="pending-bar-value"
+              style={{ transform: `scaleX(${position.n / position.total})` }}
+            />
+          </div>
+        ) : (
+          <PendingBar />
+        )}
 
         <p className="control-hint">
           {strings.control.hintSeed}
@@ -58,6 +132,8 @@ export function Preparing({ preparing, detail }: PreparingProps) {
             </span>
           )}
         </p>
+
+        <NotifyMe />
       </div>
     </div>
   );

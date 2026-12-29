@@ -33,7 +33,7 @@ func withSolutions(res *evaluate.Results, ex *exam.Exam, bankDir string, logf fu
 	for i := range out.Questions {
 		id := out.Questions[i].ID
 
-		md, err := os.ReadFile(filepath.Join(bankDir, id, "solution.md"))
+		md, err := solutionIn(ex, bankDir, id, out.Questions[i].Language)
 		if err != nil {
 			logf("history mirror: no reference solution stored for %s: %v", id, err)
 			continue
@@ -42,4 +42,13 @@ func withSolutions(res *evaluate.Results, ex *exam.Exam, bankDir string, logf fu
 		out.Questions[i].Docs = docs[id]
 	}
 	return &out
+}
+
+func solutionIn(ex *exam.Exam, bankDir, id, lang string) ([]byte, error) {
+	if ex != nil && ex.Translated(lang) {
+		if tr, err := exam.ReadTranslation(bankDir, id, lang); err == nil && tr.Solution != "" {
+			return []byte(tr.Solution), nil
+		}
+	}
+	return os.ReadFile(filepath.Join(bankDir, id, "solution.md"))
 }

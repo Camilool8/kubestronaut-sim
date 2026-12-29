@@ -194,7 +194,7 @@ describe("TaskVerdicts columns", () => {
       />,
     );
     expect(screen.getByText("+2m 41s")).toBeInTheDocument();
-    expect(screen.getByText(/2m 41s over the 6m target/)).toBeInTheDocument();
+    expect(screen.getByText(/2m 41s over the target of 6 minutes/)).toBeInTheDocument();
   });
 
   test("says nothing about pacing for a task inside its target", () => {
@@ -258,5 +258,30 @@ describe("TaskVerdicts filters", () => {
     expect(flagged).toHaveTextContent("Flagged");
     expect(flagged?.querySelector("svg.icon")).not.toBeNull();
     expect(flagged?.textContent).not.toContain("⚑");
+  });
+});
+
+describe("TaskVerdicts for multiple choice", () => {
+  test("lists questions by number, never as tasks or ids", () => {
+    const { container } = render(
+      <TaskVerdicts
+        questions={[
+          {
+            id: "q07",
+            instance: "",
+            domain: "Orchestration",
+            earned: 0,
+            total: 1,
+            checks: [],
+            options: ["a", "b"],
+            correct: [1],
+          },
+        ]}
+      />,
+    );
+
+    expect(container.querySelector(".tv-task-name")).toHaveTextContent("Question 1");
+    expect(screen.getByRole("heading", { name: "Question verdicts" })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/q07|\btask/i);
   });
 });

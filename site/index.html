@@ -66,7 +66,7 @@
           "name": "Is this the real exam?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. It is an independent study tool that rehearses the exams on your own computer. The questions are set to be harder than the real ones, and a pass here gives you no certification."
+            "text": "No. It is an independent study tool that rehearses the exams on your own computer. A pass here gives you no certification."
           }
         },
         {
@@ -122,7 +122,7 @@
           "name": "Can I take an exam on a phone or tablet?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. The simulator runs on a computer with Docker, and the exam needs a desktop-sized screen."
+            "text": "Not a hands-on exam: it needs a computer with a keyboard and a larger screen. A multiple-choice exam works in the phone's browser, if the phone can reach a computer that runs the simulator."
           }
         }
       ]
@@ -261,9 +261,9 @@
                 <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-cd">cd kubestronaut-sim</span></div>
                 <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-doctor">./sim doctor</span></div>
                 <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-up">./sim up ckad</span></div></div>
-              <pre class="term-out">Kubestronaut Simulator v0.16.0
+              <pre class="term-out">Kubestronaut Simulator
   <span class="t-ok">✓</span> Docker is running
-  <span class="t-ok">✓</span> Images for v0.16.0 downloaded (4m 10s)
+  <span class="t-ok">✓</span> Images downloaded (4m 10s)
   <span class="t-ok">✓</span> Containers started (9s)
   <span class="t-ok">✓</span> Simulator ready (4s)
   <span class="t-ok">✓</span> ckad-mock-01 loaded (1m 2s)
@@ -355,7 +355,7 @@ ckad-mock-01 is ready at <span class="t-url">http://localhost:8080</span></pre>
             <div class="verdict-copy">
               <h3>When a check fails, it shows you why</h3>
               <p>A failed check says what it found in your cluster. Where there is a document to compare, your state appears beside the expected one, with the reason it matters.</p>
-              <p>Every hands-on task ships a reference solution. It has to grade 100%, and an untouched environment has to grade 0.</p>
+              <p>Every hands-on task ships a reference solution. The rule for every task: the solution grades 100%, and an untouched environment grades 0.</p>
             </div>
             <div class="verdict-panel">
               <div class="verdict-head"><span class="verdict-badge">✕ FAILED</span> q19 · 10_service: selector is 'app=inventory-api', want app=inventory</div>
@@ -473,7 +473,7 @@ spec:
           <div class="faq-list">
             <details class="faq-item">
               <summary><h3>Is this the real exam?</h3></summary>
-              <p>No. It is an independent study tool that rehearses the exams on your own computer. The questions are set to be harder than the real ones, and a pass here gives you no certification.</p>
+              <p>No. It is an independent study tool that rehearses the exams on your own computer. A pass here gives you no certification.</p>
             </details>
             <details class="faq-item">
               <summary><h3>Are these real exam questions?</h3></summary>
@@ -501,7 +501,7 @@ spec:
             </details>
             <details class="faq-item">
               <summary><h3>Can I take an exam on a phone or tablet?</h3></summary>
-              <p>No. The simulator runs on a computer with Docker, and the exam needs a desktop-sized screen. <a href="https://camilool8.github.io/kubestronaut-sim/docs/taking-an-exam/">Taking an exam</a></p>
+              <p>Not a hands-on exam: it needs a computer with a keyboard and a larger screen. A multiple-choice exam works in the phone's browser, if the phone can reach a computer that runs the simulator. <a href="https://camilool8.github.io/kubestronaut-sim/docs/taking-an-exam/">Taking an exam</a></p>
             </details>
           </div>
         </div>

@@ -299,7 +299,7 @@ describe("QuestionPanel task header", () => {
       <QuestionPanel questions={timed} selectedId="q01" onSelect={() => {}} />,
     );
 
-    const authored = await screen.findByText("Target 6m");
+    const authored = await screen.findByText("Target 6 minutes");
     expect(authored).toHaveAttribute("title", expect.stringMatching(/budget, not a limit/i));
 
     expect(authored).toHaveTextContent(/not a limit/i);
@@ -307,7 +307,7 @@ describe("QuestionPanel task header", () => {
 
     rerender(<QuestionPanel questions={timed} selectedId="q02" onSelect={() => {}} />);
 
-    const derived = await screen.findByText("Target ≈7m");
+    const derived = await screen.findByText("Target ≈7 minutes");
     expect(derived).toHaveAttribute("title", expect.stringMatching(/derived/i));
     expect(derived).toHaveTextContent(/derived from this task's share of the exam clock/i);
   });
@@ -317,7 +317,7 @@ describe("QuestionPanel task header", () => {
     const { container } = render(
       <QuestionPanel questions={timed} selectedId="q01" onSelect={() => {}} />,
     );
-    await screen.findByText("Target 6m");
+    await screen.findByText("Target 6 minutes");
 
     expect(container.textContent).not.toMatch(/\bspent\b|\bworked\b|\beffort\b/i);
   });

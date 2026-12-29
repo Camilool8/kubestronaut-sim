@@ -78,15 +78,23 @@ and ARM. `up` downloads the ones for the release your copy is on, once. It
 builds them here instead when:
 
 - you ask for it with `--build`;
-- a file that goes into an image differs from that release;
+- a file that goes into an image differs from that release, or is new;
+- git cannot find that release's tag, as in a fork without tags;
 - the release is not published yet.
+
+A copy from a ZIP file has no git history to compare with, so it always
+downloads. Use `--build` if you changed it.
 
 **When something fails,** `up` shows the end of docker's output, what to do
 about the common causes, and where the rest is: `.sim/last-run.log`, which
 starts empty on every run. It exits 1.
 
-An exam does not load while an attempt is in progress. End the attempt in the
-browser first.
+**While an attempt is in progress,** `up` only starts what is stopped. It
+replaces no container, so a new version or setting waits until the attempt
+ends. Another exam does not load either. End the attempt in the browser first.
+
+**Use `./sim up`, not `docker compose up`.** Compose alone does not know which
+images `up` chose, and builds its own.
 
 ### update
 
@@ -94,8 +102,8 @@ Runs `git pull --ff-only`, starts the new version, and then removes the
 downloaded images of earlier versions. It refuses while an attempt is in
 progress. Attempts and their history stay.
 
-Copies from before v0.16.0 built their images under other names, which nothing
-uses any more. See what is there, then remove it:
+Copies from before `./sim update` existed built their images under other names,
+which nothing uses any more. See what is there, then remove it:
 
 ```bash
 docker image ls 'kubestronaut-sim-*'
@@ -149,7 +157,8 @@ machine pulls that image.
 | Variable | Default | `sim.ps1` flag | Purpose |
 |---|---|---|---|
 | `SIM_BIND` | `127.0.0.1` | `up -Bind <address>` | Host interface every published port binds to |
-| `SIM_PORT` | `8080` | — | Port of the exam page |
+| `SIM_PORT` | `8080` | — | Port of the exam page. `up` remembers it for every later command. `SIM_PORT=8080 ./sim up` goes back |
+| `SIM_ALLOWED_HOSTS` | unset | — | Extra host names the UI on `8080` answers to |
 | `SIM_BUILD` | unset | — | `1` is the same as `--build` |
 | `SIM_VERBOSE` | unset | — | `1` is the same as `--verbose` |
 | `SIM_BOOT_BUDGET` | `3600` | `up <exam> -BootBudget <seconds>` | Seconds `up` waits for an exam's environment |
@@ -181,6 +190,24 @@ What that default is defending, and what you take on by changing it, is
 [SECURITY.md](../SECURITY.md#sim_bind). Read it before `0.0.0.0`: there
 is no authentication anywhere in this stack, and your host firewall does
 not cover a published port.
+
+The UI answers to IP addresses, `localhost`, `.localhost` and `.local`
+names, and names without a dot. Reaching it by any other name,
+`host.docker.internal` included, returns
+`421` until you list the name in `SIM_ALLOWED_HOSTS`, comma separated,
+with a leading `*.` for subdomains
+([why](../SECURITY.md)). Write host names only, with no scheme or path.
+A reverse proxy in front must keep the `Host` header: over plain http every
+write is refused otherwise. Listing the exact name you open only lets the
+desktop connect.
+
+```bash
+SIM_BIND=0.0.0.0 SIM_ALLOWED_HOSTS=sim.home.arpa ./sim up
+```
+
+```powershell
+$env:SIM_ALLOWED_HOSTS = 'sim.home.arpa'; .\sim.ps1 up -Bind 0.0.0.0
+```
 
 ### SIM_BOOT_BUDGET
 

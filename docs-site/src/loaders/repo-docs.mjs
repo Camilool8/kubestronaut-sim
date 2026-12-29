@@ -46,7 +46,7 @@ function home(html) {
   const rows = groups.map((group) =>
     group.replace(
       /<li>\s*(<a [^>]*>[\s\S]*?<\/a>):\s*([\s\S]*?)<\/li>/g,
-      (_, link, text) => `<li>${link}<span>${text[0].toUpperCase()}${text.slice(1)}</span></li>`,
+      (_, link, text) => `<li>${link}<span>${text.charAt(0).toUpperCase()}${text.slice(1)}</span></li>`,
     ),
   );
   return intro + rows.map((row) => `<section class="docs-group">${row}</section>`).join("");
@@ -64,8 +64,18 @@ export function repoDocs() {
         const rendered = await renderMarkdown(body, { fileURL: pathToFileURL(file) });
         rendered.html = rendered.html.replace(
           /(<a\b[^>]*?\shref=")([^"]*)(")/g,
-          (_, open, href, close) => open + rewriteHref(href.replaceAll("&amp;", "&"), source) + close,
+          (_, open, href, close) =>
+            open + rewriteHref(href.replace(/&(amp|#x26|#38);/g, "&"), source).replaceAll("&", "&amp;") + close,
         );
+        // The pages are text. Code in them is escaped, so it does not match. The
+        // one script allowed is the copy button, which the renderer adds.
+        const active = rendered.html.replace(/<script type="module" src="[^"]*\/_astro\/ec\.[\w-]+\.js"><\/script>/g, "").match(
+          /<script\b|<[a-z][^>]*\s(?:on[a-z]+\s*=|(?:href|src)\s*=\s*["']?\s*javascript:)/i,
+        );
+        if (active) throw new Error(`${source}: a page may not run script: ${active[0]}`);
+        // Astro writes a relative image as a placeholder for its own pages only.
+        const image = rendered.html.match(/<img\b[^>]*(?:__ASTRO_IMAGE_|\ssrc="(?![a-z]+:|\/))[^>]*/i);
+        if (image) throw new Error(`${source}: an image by relative path has no address on the site: ${image[0]}`);
         const data = await parseData({
           id,
           data: { title: heading[1].replaceAll("`", ""), description: describe(rendered.html), ...extra },

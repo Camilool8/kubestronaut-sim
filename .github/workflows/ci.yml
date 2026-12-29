@@ -14,7 +14,7 @@ jobs:
     name: Question banks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Weights and domain balance
         run: bash tests/bank-weights.sh
       - name: Check idioms
@@ -37,6 +37,8 @@ jobs:
         run: bash tests/next-version.sh
       - name: Images a release builds or carries over
         run: bash tests/image-plan.sh
+      - name: Downloads and actions are pinned
+        run: bash tests/check-supply-chain.sh
       - name: Curriculum watch
         run: bash tests/curriculum-watch.sh
       - name: Hints
@@ -53,7 +55,7 @@ jobs:
         run: sh tests/check-preload.sh
       - name: Kubernetes pins agree
         run: bash tests/check-k8s-pins.sh
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: npm
@@ -72,8 +74,8 @@ jobs:
       matrix:
         module: [facilitator, conductor, proxy, hub, images/desktop/opener]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.26"
           cache-dependency-path: ${{ matrix.module }}/go.mod
@@ -95,8 +97,8 @@ jobs:
       run:
         working-directory: ui
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: npm
@@ -113,11 +115,11 @@ jobs:
     name: Helm chart
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v3.16.3
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.26"
           cache-dependency-path: hub/go.mod
@@ -250,7 +252,7 @@ jobs:
     name: Images build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: k8s-env
         run: docker build --build-arg PRELOAD=none -t sim-k8s-env images/k8s-env
       - name: NODE_IMAGE resolves with no environment at all
@@ -342,7 +344,7 @@ jobs:
       SHELLCHECK_VERSION: v0.11.0
       SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install ShellCheck
         run: |
           url="https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
@@ -400,7 +402,7 @@ jobs:
     name: Windows launcher
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Windows PowerShell 5.1 can parse and run it
         shell: powershell
         run: |
@@ -450,7 +452,7 @@ jobs:
     env:
       PRELOAD: none   # when this change means building: the cluster pulls instead
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0   # the launcher compares with the release tag
       # Published images when their sources are untouched, built ones otherwise:
@@ -468,6 +470,7 @@ jobs:
           ./sim down
           ./sim up
           test "$(curl -fsS http://localhost:8080/api/catalog | jq -r .active)" = ckad-mock-01
+          docker compose exec -T instance-1 su - candidate -c 'kubectl get nodes'
       - name: What the containers said
         if: failure()
         run: |

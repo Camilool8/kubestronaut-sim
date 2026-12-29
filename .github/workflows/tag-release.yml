@@ -45,8 +45,12 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The tip, not the commit that started the run: a push can wait here for
+          # another release, and what lands meanwhile may be a documentation push,
+          # which starts no run of its own.
+          ref: main
           fetch-depth: 0   # the whole history, and the tags, to read the range
 
       - name: Should this push release at all?
@@ -149,7 +153,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$chart"
           git commit -m "chore(release): $VERSION [skip release]"
-          git push origin HEAD:main
+          # Something may have landed since the checkout. It then belongs to this
+          # release: its own run, if it has one, finds nothing left to release.
+          git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
 
       - name: Tag it
         if: steps.gate.outputs.skip == 'false' && steps.next.outputs.skip == 'false'

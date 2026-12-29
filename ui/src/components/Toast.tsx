@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { modalExemptProps } from "../lib/modalLayer";
+import { CodeText } from "./CodeText";
 import { toastStore } from "./toastStore";
 import { strings } from "../strings";
 
@@ -28,15 +29,30 @@ export function ToastLayer() {
 }
 
 function ToastCard({ id, kind, message }: { id: number; kind: string; message: string }) {
+  const held = useRef({ hover: false, focus: false });
+  const hold = (by: "hover" | "focus", on: boolean) => {
+    held.current[by] = on;
+    if (held.current.hover || held.current.focus) toastStore.pause(id);
+    else toastStore.resume(id);
+  };
+
   return (
-    <div className={`toast toast-${kind}`}>
+    <div
+      className={`toast toast-${kind}`}
+      onPointerEnter={() => hold("hover", true)}
+      onPointerLeave={() => hold("hover", false)}
+      onFocus={() => hold("focus", true)}
+      onBlur={() => hold("focus", false)}
+    >
 
       {kind === "warning" && (
         <span className="toast-mark" aria-hidden="true">
           !
         </span>
       )}
-      <span className="toast-message">{message}</span>
+      <span className="toast-message">
+        <CodeText text={message} />
+      </span>
       <button
         className="toast-dismiss"
         onClick={() => toastStore.dismiss(id)}

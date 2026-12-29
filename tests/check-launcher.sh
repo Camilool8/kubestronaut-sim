@@ -45,7 +45,9 @@ cat > "$tmp/bin/docker" <<'STUB'
 echo "$* [SIM_VERSION=${SIM_VERSION:-}]" >> "$T/calls"
 is() { [ "$(cat "$T/$1" 2>/dev/null)" = "$2" ]; }
 case "$*" in
-  "info --format {{.MemTotal}}") is docker down && { echo 0; exit 1; }; cat "$T/mem" ;;
+  "info --format {{.MemTotal}}") is docker down && { echo 0; exit 1; }
+    is docker denied && { echo 0; echo "permission denied while trying to connect to the Docker daemon socket" >&2; exit 1; }
+    cat "$T/mem" ;;
   "image inspect"*) is images here || exit 1
     shift 4; for i in "$@"; do echo "sha256:$i"; done ;;
   "image ls"*) cat "$T/old-images" 2>/dev/null ;;
@@ -53,6 +55,10 @@ case "$*" in
   "compose pull"*)
     echo "pulling from the registry"
     is pull unpublished && { echo "Error: manifest unknown: manifest unknown" >&2; exit 1; }
+    is pull missing && {
+      echo 'Error response from daemon: failed to resolve reference "docker.io/cjoga/kubestronaut-sim-desktop:v9.8.7": docker.io/cjoga/kubestronaut-sim-desktop:v9.8.7: not found' >&2; exit 1; }
+    is pull nohelper && {
+      echo 'error getting credentials - err: exec: "docker-credential-desktop": executable file not found in $PATH' >&2; exit 1; }
     is pull limited && {
       echo " Image cjoga/kubestronaut-sim-hub:$SIM_VERSION Pulling "
       echo ' Image cjoga/kubestronaut-sim-hub: unexpected status from HEAD request: 429 Too Many Requests'
@@ -110,7 +116,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self.answer(200, {"busy": True, "job": {"phases": [
                     {"id": "a", "label": "First part", "state": "done"},
                     {"id": "b", "label": "Recreate Kubernetes cluster", "state": "running", "detail": "Preparing nodes"}]}})
-            job = {"op": "switch"}
+            if read("lost"):
+                return self.answer(200, {"busy": False})
+            job = {"id": "job-1", "op": "switch"}
             if read("switch"):
                 job["error"] = read("switch")
             else:
@@ -121,6 +129,9 @@ class H(http.server.BaseHTTPRequestHandler):
         bank = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["bank"]
         with open(path("calls"), "a") as f:
             f.write("switch to " + bank + "\n")
+        # What the page answers while the service behind it is still starting.
+        if self.count("posts") < int(read("refuse", "0")):
+            self.send_response(502); self.send_header("Content-Length", "0"); self.end_headers(); return
         if read("session") == "running":
             return self.answer(409, {"error": "an exam is running; end it first"})
         write("target", bank)
@@ -163,7 +174,7 @@ new_project() {
 }
 
 # --------------------------------------------------------------- one scenario
-name=""; out=""; code=0; which_one=""
+name=""; out=""; code=0; give_port=""; which_one=""
 bad() { echo "FAIL ($which_one, $name): $1"; echo "$out" | sed 's/^/    | /'; sed 's/^/    > /' "$T/calls"; FAIL=$((FAIL+1)); }
 good() { PASS=$((PASS+1)); }
 exits() { if [ "$code" = "$1" ]; then good; else bad "exit code $code, want $1"; fi; }
@@ -176,7 +187,7 @@ begin() { # name, then file=value pairs of the world it runs in
   name=$1; shift
   if [ -f "$T/listening" ]; then : > "$T/stop"; while [ -f "$T/listening" ]; do sleep 0.05; done; fi
   rm -f "${T:?}"/*
-  : > "$T/calls"; echo 16000000000 > "$T/mem"
+  : > "$T/calls"; echo 16000000000 > "$T/mem"; give_port=$port
   local pair
   for pair in "$@"; do echo "${pair#*=}" > "$T/${pair%%=*}"; done
   new_project
@@ -185,7 +196,7 @@ listen() { : > "$T/listen"; while [ ! -f "$T/listening" ]; do sleep 0.05; done; 
 launch() {
   local run=(bash ./sim)
   [ "$which_one" = sim ] || run=("$psh" -NoProfile -ExecutionPolicy Bypass -File ./sim.ps1)
-  out=$(cd "$project" && PATH="$bin:$PATH" SIM_PORT=$port NO_COLOR=1 "${run[@]}" "$@" 2>&1 </dev/null) && code=0 || code=$?
+  out=$(cd "$project" && PATH="$bin:$PATH" SIM_PORT=$give_port NO_COLOR=1 "${run[@]}" "$@" 2>&1 </dev/null) && code=0 || code=$?
   out=${out//$'\r\n'/$'\n'}
 }
 
@@ -206,6 +217,14 @@ scenarios() {
   launch up
   exits 0; says "not published yet"; calls "compose build [SIM_VERSION=local]"; calls "--no-build --remove-orphans [SIM_VERSION=local]"
 
+  begin "the registry says it another way" pull=missing
+  launch up --verbose
+  exits 0; calls "compose build [SIM_VERSION=local]"
+
+  begin "a docker program is not found" pull=nohelper
+  launch up
+  exits 1; says "docker-credential-desktop"; never "compose build"
+
   begin "asked to build" images=here
   launch up --build
   exits 0; never "compose pull"; calls "compose build [SIM_VERSION=local]"
@@ -214,6 +233,23 @@ scenarios() {
   echo two > "$project/conductor/main.go"
   launch up
   exits 0; never "compose pull"; calls "compose build [SIM_VERSION=local]"; says "changes to the images"
+
+  begin "a new file among the sources" images=here
+  echo new > "$project/conductor/extra.go"
+  launch up
+  exits 0; never "compose pull"; calls "compose build [SIM_VERSION=local]"
+
+  begin "a fork without the release's tag" images=here
+  echo two > "$project/conductor/main.go"
+  ( cd "$project" && git commit -qam two && git tag -d v9.8.7 >/dev/null )
+  launch up
+  exits 0; never "compose pull"; calls "compose build [SIM_VERSION=local]"
+
+  begin "a clone without tags"
+  git clone -q "$project" "$project-origin"
+  ( cd "$project" && git tag -d v9.8.7 >/dev/null && git remote add origin "$project-origin" )
+  launch up
+  exits 0; calls "compose pull [SIM_VERSION=v9.8.7]"; never "compose build"
 
   begin "disk full" pull=full
   launch up
@@ -234,6 +270,16 @@ scenarios() {
   begin "docker is not running" docker=down
   launch up
   exits 1; says "Docker is not answering"; never "compose"
+
+  begin "not allowed to use docker" docker=denied
+  launch up
+  exits 1; says "permission denied"; never "compose"
+
+  begin "the port is remembered" images=here
+  launch up
+  give_port=""
+  launch up
+  exits 0; says "Choose an exam at http://localhost:$port"
 
   begin "the port is taken" images=here running=no
   listen
@@ -259,6 +305,21 @@ scenarios() {
   begin "an attempt is in progress" images=here active=ckad-mock-01 session=running
   launch up kcna
   exits 1; says "an exam is running; end it first"; says "An attempt on ckad-mock-01 is in progress"
+
+  begin "started again during an attempt" active=ckad-mock-01 session=running
+  listen
+  launch up
+  exits 0; says "An attempt is in progress"; calls "compose start"; never "compose up"; never "compose pull"
+  says "ckad-mock-01 is ready"
+
+  begin "the exam is asked for too early" images=here refuse=2
+  launch up ckad
+  exits 0; calls "switch to ckad-mock-01"; says "ckad-mock-01 loaded"
+  if [ "$(cat "$T/active" 2>/dev/null)" = ckad-mock-01 ]; then good; else bad "said loaded, and it is not"; fi
+
+  begin "the job disappears" images=here lost=yes
+  launch up ckad
+  exits 1; says "interrupted"; silent "is ready"
 
   begin "loading the exam fails" images=here "switch=the cluster was not created"
   launch up kcna
@@ -298,7 +359,7 @@ scenarios() {
   exits 1; says "attempt is in progress"; never "compose"
 
   begin "update" "old-images=cjoga/kubestronaut-sim-hub:v9.8.6"
-  echo "cjoga/kubestronaut-sim-hub:v9.8.8" >> "$T/old-images"
+  printf 'cjoga/kubestronaut-sim-%s\n' hub:v9.8.8 facilitator:dev k8s-env:my-fix desktop:v9.8.5-arm64 >> "$T/old-images"
   git clone -q "$project" "$project-newer"
   ( cd "$project-newer" && git config user.name t && git config user.email t@example.invalid \
       && printf 'version: 9.8.8\nappVersion: "v9.8.8"\n' > deploy/helm/kubestronaut-sim/Chart.yaml \
@@ -308,6 +369,8 @@ scenarios() {
   launch update
   exits 0; says "Updated from v9.8.7 to v9.8.8"; calls "compose pull [SIM_VERSION=v9.8.8]"
   calls "image rm cjoga/kubestronaut-sim-hub:v9.8.6"; never "image rm cjoga/kubestronaut-sim-hub:v9.8.8"
+  calls "image rm cjoga/kubestronaut-sim-desktop:v9.8.5-arm64"
+  never "image rm cjoga/kubestronaut-sim-facilitator:dev"; never "image rm cjoga/kubestronaut-sim-k8s-env:my-fix"
 
   begin "update without git"
   mv "$project/.git" "$project/not-git"

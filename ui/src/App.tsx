@@ -23,11 +23,13 @@ import { Exam, ExamGateControls } from "./screens/Exam";
 import { McqExam } from "./screens/McqExam";
 import { Progress } from "./screens/Progress";
 import { Score } from "./screens/Score";
-import { DesktopRequired, gateOverridden, useDesktopGate } from "./components/DesktopRequired";
+import { DesktopRequired, useDesktopGate, useGateOverridden } from "./components/DesktopRequired";
 import { NavBar, type Crumb, type NavItem } from "./components/NavBar";
 import { NavMenuItem, NavMenuSection } from "./components/NavMenu";
 import { BackgroundJobChip } from "./components/BackgroundJobChip";
+import { NewAttemptDialog, newAttemptLosesReview } from "./components/NewAttemptDialog";
 import { ControlProgress } from "./components/ControlProgress";
+import { LoadingScreen } from "./components/LoadingScreen";
 import { ToastLayer } from "./components/Toast";
 import { TopProgress } from "./components/TopProgress";
 import { ScreenTransition } from "./components/ScreenTransition";
@@ -44,6 +46,8 @@ import type { Me } from "./api";
 import { navigate, useRoute } from "./lib/useHashRoute";
 import { usePoll } from "./lib/usePoll";
 import { useSeatLanding } from "./lib/useSeatLanding";
+import { setClockRunning } from "./lib/staleChunk";
+import { Dialog } from "./components/Dialog";
 import { strings } from "./strings";
 
 const CONTROL_POLL_BUSY_MS = 2_000;
@@ -78,9 +82,7 @@ export default function App() {
     return (
       <>
         <TopProgress />
-        <div className="loading-screen" role="status">
-          {state.error ? strings.app.cannotReach(state.error) : strings.app.loading}
-        </div>
+        <LoadingScreen error={state.error} />
       </>
     );
   }
@@ -175,8 +177,10 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
 
   const gateVerdict = useDesktopGate();
 
+  const gateOverride = useGateOverridden();
+
   const gateBlocked =
-    gateVerdict === "blocked" || (gateVerdict === "narrow" && !gateOverridden());
+    gateVerdict === "blocked" || (gateVerdict === "narrow" && !gateOverride);
 
   const [exam, setExam] = useState<ExamInfo | null>(null);
 
@@ -212,7 +216,7 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
     if (isEnvironmentStarting(err) || wasBusy.current) return;
     pollToastId.current = toastStore.push({
       kind: "warning",
-      message: strings.app.cannotReach(String(err)),
+      message: strings.app.cannotReach,
       dedupeKey: "session-poll",
     });
   }, []);
@@ -323,6 +327,40 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
     () => runControlAction(startControlReset),
     [runControlAction],
   );
+  // The reset that follows a cancelled hands-on attempt. Refused, it is shown
+  // here with a retry: the screen that asked for it is gone by then.
+  const [rebuildRefused, setRebuildRefused] = useState<string | null>(null);
+  const rebuild = useCallback(async () => {
+    setRebuildRefused(null);
+    try {
+      const result = await startControlReset();
+      if (result.ok) return await applyControlResult(result);
+      // Refused because another tab's reset is already running: that is the
+      // rebuild that was wanted.
+      const running = await getControlStatus().catch(() => null);
+      if (running?.busy && running.job?.op === "reset") {
+        await applyControlResult({ ok: true, job: running.job });
+      } else {
+        setRebuildRefused(result.error);
+      }
+    } catch (err) {
+      setRebuildRefused(err instanceof Error ? err.message : String(err));
+    }
+  }, [applyControlResult]);
+
+  useEffect(() => {
+    setClockRunning(session?.state === "running");
+    return () => setClockRunning(false);
+  }, [session?.state]);
+
+  const [askNewAttempt, setAskNewAttempt] = useState(false);
+  // From the menu: clears a stale #/results/<qid> so the reset lands on the
+  // exam list rather than a solutions URL.
+  const leaveResults = () => {
+    setAskNewAttempt(false);
+    navigate("/exams");
+    handleNewAttempt();
+  };
 
   const handleRetry = useCallback(
     (op: string, bank: string) =>
@@ -440,9 +478,7 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
     screen = <BootProgress boot={boot} onRetry={handleNewAttempt} />;
   } else if (!session) {
     screen = (
-      <div className="loading-screen" role="status">
-        {pollError ? strings.app.cannotReach(pollError) : strings.app.loading}
-      </div>
+      <LoadingScreen error={pollError} />
     );
   } else {
     switch (session.state) {
@@ -451,7 +487,9 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
           <Ready
             preparing={session.preparing}
             examLabel={examLabel}
+            handsOn={!isMcq}
             onSessionChange={applySession}
+            onRebuild={() => void rebuild()}
           />
         ) : session.preparing ? (
           <Preparing preparing={session.preparing} detail={seedDetail} />
@@ -531,10 +569,8 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
                   icon="grid"
                   label={strings.control.newAttempt}
                   onSelect={() => {
-                    // Clears a stale #/results/<qid> so the reset lands on the
-                    // exam list rather than a solutions URL.
-                    navigate("/exams");
-                    handleNewAttempt();
+                    if (newAttemptLosesReview(session.mode)) setAskNewAttempt(true);
+                    else leaveResults();
                   }}
                 />
               </NavMenuSection>
@@ -579,6 +615,29 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
         </ScreenTransition>
       </main>
       <ToastLayer />
+      {askNewAttempt && session?.state === "ended" && (
+        <NewAttemptDialog
+          mode={session.mode}
+          onConfirm={leaveResults}
+          onClose={() => setAskNewAttempt(false)}
+        />
+      )}
+      {rebuildRefused !== null && (
+        <Dialog title={strings.rebuild.refusedTitle} onClose={() => setRebuildRefused(null)}>
+          <p>{strings.rebuild.refusedBody}</p>
+          <p className="error-text" role="alert">
+            {rebuildRefused}
+          </p>
+          <div className="confirm-actions">
+            <button type="button" className="btn" onClick={() => setRebuildRefused(null)}>
+              {strings.rebuild.later}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => void rebuild()}>
+              {strings.rebuild.retry}
+            </button>
+          </div>
+        </Dialog>
+      )}
       {session?.state === "running" && pageTitle === null && (
         <ExamTabTitle session={session} fetchedAt={fetchedAt} label={examLabel} />
       )}

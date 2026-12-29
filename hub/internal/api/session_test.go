@@ -448,3 +448,39 @@ func TestProxySaysWhetherAWaitIsAWaitOrAFault(t *testing.T) {
 		t.Error("state went away; the boot screen reads it")
 	}
 }
+
+// The hub rewrites Host to the Pod's address, so only the hub can compare a
+// handshake's Origin with the address the browser used.
+func TestDesktopWebSocketOriginIsCheckedAtTheHub(t *testing.T) {
+	var reached []string
+	s, _ := hosted(t, 1, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Upgrade") != "" {
+			reached = append(reached, r.Header.Get("Origin"))
+		}
+	}))
+	c := login(t, s, "583231", "octocat")
+	ready(t, s, c, "{}")
+
+	upgrade := func(origin string) int {
+		r := httptest.NewRequest(http.MethodGet, "/desktop/websockify", nil)
+		r.Header.Set("Connection", "Upgrade")
+		r.Header.Set("Upgrade", "websocket")
+		r.Header.Set("Origin", origin)
+		r.AddCookie(c)
+		return do(s, r).Code
+	}
+
+	if code := upgrade("https://attacker.example"); code != http.StatusForbidden {
+		t.Errorf("cross-origin handshake = %d, want 403", code)
+	}
+	if len(reached) != 0 {
+		t.Fatal("a cross-origin handshake reached the Pod")
+	}
+	// httptest.NewRequest's Host.
+	if code := upgrade("http://example.com"); code != http.StatusOK {
+		t.Errorf("same-origin handshake = %d", code)
+	}
+	if len(reached) != 1 || reached[0] != "" {
+		t.Errorf("Pod saw Origin %q, want it removed once checked", reached)
+	}
+}

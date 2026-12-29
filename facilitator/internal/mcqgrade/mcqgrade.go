@@ -2,6 +2,8 @@ package mcqgrade
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -15,8 +17,8 @@ func Grade(ex *exam.Exam, bank string, answers map[string][]int, questionIDs []s
 	return GradeIn(ex, bank, answers, questionIDs, "", "")
 }
 
-// GradeIn is Grade with the options in the results written in lang (read
-// from the bank at bankDir), the
+// GradeIn is Grade with the prompt and options in the results written in
+// lang (read from the bank at bankDir), the
 // language the attempt was sat in, so the review reads the way the
 // question did. The key and the scoring are language-independent: an
 // answer is an index, and every translation keeps exam.yaml's order.
@@ -54,9 +56,9 @@ func GradeIn(ex *exam.Exam, bank string, answers map[string][]int, questionIDs [
 			Checks:   []evaluate.CheckResult{cr},
 			Selected: selected,
 			Correct:  q.Correct,
-			Options:  optionsIn(ex, bankDir, q, lang),
 			Multi:    q.Multi,
 		}
+		qr.Prompt, qr.Options, qr.Language = textIn(ex, bankDir, q, lang)
 
 		res.Questions = append(res.Questions, qr)
 	}
@@ -92,13 +94,22 @@ func letters(indices []int) string {
 	return strings.Join(out, ", ")
 }
 
-func optionsIn(ex *exam.Exam, bankDir string, q exam.Question, lang string) []string {
-	if !ex.Translated(lang) {
-		return q.Options
+// textIn is the question as it was sat: prompt, options and their language.
+// A translation is taken whole or not at all, so one review never mixes two.
+// The prompt and language are empty when there is no bank to read.
+func textIn(ex *exam.Exam, bankDir string, q exam.Question, lang string) (string, []string, string) {
+	if ex.Translated(lang) {
+		tr, err := exam.ReadTranslation(bankDir, q.ID, lang)
+		if err == nil && len(tr.Options) == len(q.Options) {
+			return tr.Question, tr.Options, lang
+		}
 	}
-	tr, err := exam.ReadTranslation(bankDir, q.ID, lang)
-	if err != nil || len(tr.Options) != len(q.Options) {
-		return q.Options
+	if bankDir == "" {
+		return "", q.Options, ""
 	}
-	return tr.Options
+	md, err := os.ReadFile(filepath.Join(bankDir, q.ID, "question.md"))
+	if err != nil {
+		return "", q.Options, ""
+	}
+	return string(md), q.Options, ex.BaseLanguage()
 }

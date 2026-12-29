@@ -26,6 +26,8 @@ const LOW_TIME_THRESHOLD_SECONDS = 5 * 60;
 
 export const END_EXAM_BUTTON_ID = "end-exam-button";
 
+const TIME_WARNING_TTL_MS = 8_000;
+
 const WARNING_LADDER: { fraction: number; kind: "info" | "warning" }[] = [
   { fraction: 0.25, kind: "info" },
   { fraction: 0.125, kind: "warning" },
@@ -59,6 +61,7 @@ export function TimerBar({
           kind: rung.kind,
           message: strings.toast.timeWarning(Math.round(at / 60)),
           dedupeKey: "time-warning",
+          ttlMs: TIME_WARNING_TTL_MS,
         });
       }
     }

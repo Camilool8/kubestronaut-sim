@@ -51,3 +51,29 @@ describe("toastStore", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe("toastStore timed warnings", () => {
+  beforeEach(() => {
+    toastStore.clear();
+    vi.useFakeTimers();
+  });
+
+  test("a warning with a ttl dismisses itself", () => {
+    toastStore.push({ kind: "warning", message: "5 minutes", ttlMs: 8_000 });
+    vi.advanceTimersByTime(7_999);
+    expect(toastStore.list()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(toastStore.list()).toHaveLength(0);
+  });
+
+  test("pausing keeps what was left of the ttl", () => {
+    const id = toastStore.push({ kind: "warning", message: "5 minutes", ttlMs: 8_000 });
+    vi.advanceTimersByTime(5_000);
+    toastStore.pause(id);
+    vi.advanceTimersByTime(60_000);
+    expect(toastStore.list()).toHaveLength(1);
+    toastStore.resume(id);
+    vi.advanceTimersByTime(3_000);
+    expect(toastStore.list()).toHaveLength(0);
+  });
+});

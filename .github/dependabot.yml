@@ -1,5 +1,15 @@
 version: 2
 updates:
+  # -------------------------------------------------- the documentation site (npm)
+  - package-ecosystem: npm
+    directory: /docs-site
+    schedule:
+      interval: monthly
+    groups:
+      docs-site:
+        patterns:
+          - "*"
+
   # ----------------------------------------------------------------- ui (npm)
   - package-ecosystem: npm
     directory: /ui
@@ -78,7 +88,13 @@ updates:
         group-by: dependency-name
 
   # ------------------------------------------------------------ CI workflows
+  # In one pull request: a change to release.yml makes the next release build
+  # every image again.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns:
+          - "*"

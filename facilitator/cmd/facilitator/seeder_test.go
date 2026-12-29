@@ -40,7 +40,7 @@ func TestConductorSeederStart(t *testing.T) {
 func TestConductorSeederStartSurfacesTheConductorsReason(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusConflict)
-		w.Write([]byte(`{"error":"another control operation is in flight"}`))
+		w.Write([]byte(`{"error":"The environment is busy with another change. Try again when it finishes."}`))
 	}))
 	defer srv.Close()
 
@@ -49,7 +49,7 @@ func TestConductorSeederStartSurfacesTheConductorsReason(t *testing.T) {
 	if err == nil {
 		t.Fatal("Start accepted a 409")
 	}
-	if !strings.Contains(err.Error(), "another control operation") {
+	if !strings.Contains(err.Error(), "busy with another change") {
 		t.Errorf("error = %v, want the conductor's own words", err)
 	}
 }

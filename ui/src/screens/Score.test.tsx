@@ -3,7 +3,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { GRADING_POLL_MAX_ATTEMPTS, GRADING_POLL_MS, Score } from "./Score";
 import { marksStore } from "../components/marksStore";
-import { formatElapsed } from "../lib/format";
 import { strings } from "../strings";
 
 const results = {
@@ -269,14 +268,11 @@ describe("Score results poll", () => {
     ).toBeInTheDocument();
     // A first timeout has never asked for a grade twice, so it must not borrow
     // the retry copy and claim it failed to "grade again".
-    expect(
-      screen.getByText(
-        strings.score.gradingTimedOut(
-          formatElapsed(GRADING_POLL_MS * GRADING_POLL_MAX_ATTEMPTS),
-          false,
-        ),
-      ),
-    ).toBeInTheDocument();
+    expect(document.querySelector(".error-text")).toHaveTextContent(
+      strings.score.gradingTimedOut(false).replace(/`/g, ""),
+    );
+    expect(screen.getByText("docker compose ps").tagName).toBe("CODE");
+    expect(document.body.textContent).not.toContain("`");
     expect(screen.queryByText(/grade again/i)).toBeNull();
     expect(screen.getByRole("button", { name: strings.score.retry })).toBeInTheDocument();
     expect(screen.queryByText(/evaluating your exam/i)).toBeNull();
@@ -382,14 +378,14 @@ describe("Score banner", () => {
     expect(eyebrow).toHaveTextContent("Mastery run");
 
     expect(eyebrow).toHaveTextContent("1 Aug 2026");
-    expect(eyebrow).toHaveTextContent("draw seed 7f3a91");
+    expect(eyebrow).toHaveTextContent("question set code 7f3a91");
   });
 
   test("renders without a seed, a mode or a clock", async () => {
     render(<Score onNewAttempt={() => {}} endReason="submitted" />);
 
     const eyebrow = await screen.findByText(/ckad-mock-01/);
-    expect(eyebrow).not.toHaveTextContent("draw seed");
+    expect(eyebrow).not.toHaveTextContent("question set code");
     expect(eyebrow).not.toHaveTextContent("run");
 
     const stat = screen.getByText(strings.score.statPoints).closest(".results-stat");
@@ -403,8 +399,8 @@ describe("Score banner", () => {
     await screen.findByRole("heading", { level: 1, name: /passed/i });
 
     expect(screen.getByText("43:12")).toBeInTheDocument();
-    expect(screen.getByText("of 1:00:00 used")).toBeInTheDocument();
-    expect(screen.getByText(/16:48 left on a 1:00:00 clock/)).toBeInTheDocument();
+    expect(screen.getByText("of 1 hour used")).toBeInTheDocument();
+    expect(screen.getByText(/16:48 left out of 1 hour/)).toBeInTheDocument();
   });
 
   test("explains the weighted score when it differs from the raw one", async () => {
@@ -427,11 +423,11 @@ describe("Score banner", () => {
     });
     render(<Score onNewAttempt={() => {}} endReason="submitted" />);
 
-    const heading = await screen.findByRole("heading", { level: 1, name: /filtered draw/i });
-    expect(heading).toHaveTextContent("74% on a filtered draw");
+    const heading = await screen.findByRole("heading", { level: 1, name: /selected domains/i });
+    expect(heading).toHaveTextContent("74% on selected domains");
     expect(heading).not.toHaveTextContent(/passed/i);
     expect(
-      screen.getByText(/drew only from Services and Networking, Observability/),
+      screen.getByText(/only used questions from Services and Networking, Observability/),
     ).toBeInTheDocument();
     expect(screen.getByText(/no pass or fail here/)).toBeInTheDocument();
   });
@@ -467,6 +463,7 @@ describe("Score sidebar", () => {
     render(<Score onNewAttempt={() => (reset += 1)} endReason="submitted" />);
 
     await user.click(await screen.findByRole("button", { name: strings.score.nextDrill }));
+    await user.click(screen.getByRole("button", { name: strings.control.newAttemptConfirm }));
     expect(window.location.hash).toContain("/mode?domain=");
     expect(window.location.hash).toContain("Application+Environment");
     expect(reset).toBe(1);
@@ -594,5 +591,91 @@ describe("the exam tips opener", () => {
     await screen.findByRole("button", { name: strings.control.newAttempt });
     expect(screen.queryByRole("button", { name: strings.tips.open })).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("Score new attempt", () => {
+  const open = async (mode: "exam" | "training", onNewAttempt: () => void) => {
+    stubResults({ ...modernResults, mode });
+    const user = userEvent.setup();
+    render(<Score onNewAttempt={onNewAttempt} endReason="submitted" mode={mode} />);
+    await user.click(await screen.findByRole("button", { name: strings.control.newAttempt }));
+    return user;
+  };
+
+  test("asks before the review is lost, and Cancel keeps it", async () => {
+    const start = vi.fn();
+    const user = await open("exam", start);
+
+    const dialog = screen.getByRole("dialog", { name: strings.control.newAttemptTitle });
+    expect(dialog).toHaveTextContent(/score stays in Progress/);
+    expect(start).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: strings.lobby.cancel }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(start).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: strings.control.newAttempt })).toBeEnabled();
+  });
+
+  test("starts once confirmed", async () => {
+    const start = vi.fn();
+    const user = await open("exam", start);
+    await user.click(screen.getByRole("button", { name: strings.control.newAttemptConfirm }));
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  test("does not promise a training score a place in Progress", async () => {
+    await open("training", () => {});
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(/not saved in Progress/);
+    expect(dialog).not.toHaveTextContent(/score stays/);
+  });
+
+  test("the drill shortcut asks too, and does not leave the results first", async () => {
+    stubResults(modernResults);
+    const user = userEvent.setup();
+    const start = vi.fn();
+    render(<Score onNewAttempt={start} endReason="submitted" />);
+
+    await user.click(await screen.findByRole("button", { name: strings.score.nextDrill }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(window.location.hash).toBe("");
+    await user.click(screen.getByRole("button", { name: strings.control.newAttemptConfirm }));
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).not.toBe("");
+  });
+});
+
+describe("Score wording", () => {
+  test("a multiple-choice result is counted in questions", async () => {
+    stubResults({
+      ...results,
+      questions: results.questions.map((q) => ({ ...q, options: ["a", "b"] })),
+    });
+    render(<Score onNewAttempt={() => {}} endReason="submitted" />);
+
+    expect(await screen.findByText(/0 of 1 questions fully correct/)).toBeInTheDocument();
+    expect(screen.getByText(/1 of 1 questions ·/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\d+ of \d+ tasks/);
+  });
+
+  test("a failed grading says the work is saved and tucks the raw error away", async () => {
+    stubResults({ status: "error" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).endsWith("/api/results")
+          ? new Response(JSON.stringify({ error: "grader: ssh timeout" }), { status: 500 })
+          : new Response(JSON.stringify({}), { status: 200 }),
+      ),
+    );
+    render(<Score onNewAttempt={() => {}} endReason="submitted" />);
+
+    expect(await screen.findByText("Your work is saved. Try grading again.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    const details = screen.getByText(/ssh timeout/).closest("details");
+    expect(details).not.toBeNull();
+    expect(details!.open).toBe(false);
   });
 });

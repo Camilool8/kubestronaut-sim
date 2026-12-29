@@ -4,7 +4,7 @@ What happens from picking a certification to reading your score, what each
 mode allows, and what is still there after you stop the simulator.
 
 Start the simulator with `./sim up` (`.\sim.ps1 up` on Windows) and open
-<http://localhost:8080>. [install.md](install.md) has the steps before that.
+<http://localhost:8080>. [Install](install.md) has the steps before that.
 Everything below happens in the browser.
 
 ## The screens, in order
@@ -91,7 +91,7 @@ state, and open the documentation pages the question's author named, when there
 are any.
 
 The exact length of each clock comes from the exam's bank.
-[api.md](api.md#attempt-modes) has the rules the server applies.
+[The API page](api.md#attempt-modes) has the rules the server applies.
 
 ## Reviewing
 
@@ -120,14 +120,14 @@ Stopping the simulator does not stop the clock. The time it was down counts
 against a timed attempt, and an attempt whose time ran out meanwhile ends when
 you start the simulator again.
 
-[cli.md](cli.md#choosing-between-down-reset-and-purge) says which command to use
+[The command reference](cli.md#choosing-between-down-reset-and-purge) says which command to use
 when.
 
 ## Clipboard
 
 | Direction | How |
 |---|---|
-| Question to desktop | Highlight text and press ⌘C |
+| Question to desktop | Highlight text and press Ctrl+C or ⌘C |
 | Any app to desktop | Copy, then return to the tab |
 | Paste in the terminal | Ctrl+V, ⌘V, Ctrl+Shift+V, or right-click and Paste |
 | Desktop to your computer | Chrome only. In Firefox, use the Clipboard panel |

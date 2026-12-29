@@ -40,7 +40,7 @@ jobs:
       built: ${{ steps.plan.outputs.built }}
       reuse: ${{ steps.plan.outputs.reuse }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0   # the last release tag, and what changed since
 
@@ -91,7 +91,7 @@ jobs:
       IMAGE: ${{ matrix.image }}
       ARCH: ${{ matrix.arch }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build
         env:
@@ -210,6 +210,6 @@ jobs:
       #   gh attestation verify oci://docker.io/cjoga/kubestronaut-sim-hub:<version> -R <this repository>
       - name: Sign where they came from
         if: needs.plan.outputs.built != '[]'
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: built.txt

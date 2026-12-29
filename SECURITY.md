@@ -46,6 +46,41 @@ authentication:
   sending neither header is allowed — that is `curl`, `./sim` and
   `tests/smoke.sh`, none of which a browser can impersonate.
 
+  The desktop's WebSocket is held to the same rule, since a browser lets any
+  page open one and it takes keystrokes.
+
+  A reverse proxy in front must keep the `Host` header. Over plain http the
+  browser sends only `Origin`, so every write through a proxy that rewrites
+  `Host` is refused. Listing the exact name you open in `SIM_ALLOWED_HOSTS`
+  (below) only lets the desktop connect; a `*.` entry does not.
+
+  The hub applies the same check to its whole mux in every auth mode, and
+  the conductor to its own routes, which also answers only to an IP
+  address, `localhost` or a name without a dot. The conductor is not
+  published, but on Linux the host can usually reach container addresses.
+
+- **A host name check on every route.** A hostile site can re-point its
+  own name at `127.0.0.1` (DNS rebinding). The browser then treats it as
+  the same origin as the simulator, so the origin check passes and the
+  page can read as well as write. The facilitator therefore answers only
+  to an IP address, `localhost`, a name ending in `.localhost` or
+  `.local`, or a name without a dot. Any other `Host` gets `421`. To use
+  another name, such as a Tailscale or router-assigned one,
+  `host.docker.internal`, or one your own reverse proxy forwards, list it
+  in `SIM_ALLOWED_HOSTS`:
+
+  ```bash
+  SIM_ALLOWED_HOSTS='sim.example.com,*.tail1234.ts.net' ./sim up
+  ```
+
+  Names are comma separated, case and port are ignored, and a leading
+  `*.` matches subdomains. An entry with a scheme, a path or a space is
+  ignored, with a line in the facilitator's log.
+
+  `.local` names are answered by multicast on the local network, so on a
+  network you do not trust another device can claim one. Use the IP
+  address there.
+
 The second exists because the first does not address the attacker who
 matters here. A page in another tab can send a `POST` to `:8080` from
 the candidate's own browser: the request originates on the machine
@@ -85,6 +120,11 @@ The default lives in exactly one place — `${SIM_BIND:-127.0.0.1}` on
 every published port in [docker-compose.yaml](docker-compose.yaml).
 Neither launcher sets it, so a direct `docker compose up` gets the same
 default as `./sim up`.
+
+On your LAN, open the UI by IP address or `.local` name. Any other name
+with a dot in it must be listed in `SIM_ALLOWED_HOSTS` (see the host
+name check above). That check covers `8080` only, not the cluster's
+ingress or NodePorts.
 
 **Your host firewall does not cover a published port.** Traffic to one
 is forwarded to the container rather than delivered to the host, so it
@@ -264,7 +304,8 @@ display, and it does start a process, so what bounds it matters:
 
 - **One route.** `POST /open` with a JSON `url`, plus a health check. A
   GET cannot open anything, so a page the candidate visits cannot drive
-  their desktop through an image or a link.
+  their desktop through an image or a link. A request with an `Origin`,
+  which every browser adds to a `POST`, is refused.
 - **https only**, and the URL reaches Firefox as an argv element through
   `runuser`, never interpolated into a shell string. There is no quoting
   to get wrong.
@@ -274,10 +315,40 @@ display, and it does start a process, so what bounds it matters:
 - **The browser is still bound by the proxy.** Whatever opens is fetched
   through `docs-proxy` and its allowlist like any other page.
 
+noVNC on `:6080` is held to the same rule from the other side: it accepts
+a connection only with the origin the facilitator sends. On Linux a browser
+on the host can reach a container's own address, so without this any web
+page could look for the desktop and type into it.
+
 In compose the desktop shares `examnet` with the instances, so a
 candidate can reach `:6081` from their own shell. The worst that buys
 them is opening an allowlisted page on their own desktop, which they can
 already do by typing it into the browser.
+
+## What the published images are made of
+
+- Every file an image build downloads (kubectl, kubeadm, kubelet, kind, Helm,
+  etcd, yq and the cluster manifests) is compared with a checksum in
+  `images/*/checksums.txt`. A file that does not match stops the build.
+- Every action in the workflows is pinned to a commit, not to a tag that can
+  be moved.
+- The release workflow signs a statement of where each image was built. Check
+  one with the GitHub CLI:
+
+  ```bash
+  gh attestation verify oci://docker.io/cjoga/kubestronaut-sim-facilitator:latest \
+    --repo Camilool8/kubestronaut-sim
+  ```
+
+- `.github/workflows/audit.yml` looks for published vulnerabilities in the Go
+  modules and the npm packages every week.
+
+Not covered: the Debian and Alpine packages come from the distributions'
+signed repositories at whatever version they hold on the day of the build, and
+the base images are followed by tag, except the Kubernetes node images, which
+are pinned by digest. The container images stored inside `k8s-env` for the
+exercises and the cluster are also pulled by tag, except those listed with a
+digest.
 
 ## Hosted deployments
 

@@ -5,6 +5,9 @@ export interface ToastInput {
   message: string;
 
   dedupeKey?: string;
+
+  /** Leaves by itself after this long. Without it a warning stays until dismissed. */
+  ttlMs?: number;
 }
 
 export interface Toast extends ToastInput {
@@ -17,7 +20,7 @@ class ToastStore {
   private toasts: Toast[] = [];
   private listeners = new Set<() => void>();
   private seq = 0;
-  private timers = new Map<number, number>();
+  private timers = new Map<number, { handle?: number; left: number; since: number }>();
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -33,12 +36,28 @@ class ToastStore {
     }
     const toast: Toast = { ...input, id: ++this.seq };
     this.toasts = [...this.toasts, toast];
-    if (toast.kind === "info") {
-      const timer = window.setTimeout(() => this.remove(toast.id), INFO_TTL_MS);
-      this.timers.set(toast.id, timer);
+    const ttl = toast.ttlMs ?? (toast.kind === "info" ? INFO_TTL_MS : undefined);
+    if (ttl !== undefined) {
+      this.timers.set(toast.id, { left: ttl, since: 0 });
+      this.resume(toast.id);
     }
     this.notify();
     return toast.id;
+  }
+
+  pause(id: number): void {
+    const timer = this.timers.get(id);
+    if (timer?.handle === undefined) return;
+    window.clearTimeout(timer.handle);
+    timer.handle = undefined;
+    timer.left -= Date.now() - timer.since;
+  }
+
+  resume(id: number): void {
+    const timer = this.timers.get(id);
+    if (!timer || timer.handle !== undefined) return;
+    timer.since = Date.now();
+    timer.handle = window.setTimeout(() => this.remove(id), timer.left);
   }
 
   dismiss(id: number): void {
@@ -52,7 +71,7 @@ class ToastStore {
   }
 
   clear(): void {
-    for (const timer of this.timers.values()) window.clearTimeout(timer);
+    for (const timer of this.timers.values()) window.clearTimeout(timer.handle);
     this.timers.clear();
     this.toasts = [];
     this.notify();
@@ -61,7 +80,7 @@ class ToastStore {
   private remove(id: number): void {
     const timer = this.timers.get(id);
     if (timer !== undefined) {
-      window.clearTimeout(timer);
+      window.clearTimeout(timer.handle);
       this.timers.delete(id);
     }
     const next = this.toasts.filter((t) => t.id !== id);

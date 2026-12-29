@@ -6,7 +6,8 @@ import { REPO, REPO_ROOT, slugFor, sources, urlFor } from "./paths.mjs";
 export function rewriteHref(href, source) {
   // A link with a scheme, to this page, or already a site address stays as it is.
   if (/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(href)) return href;
-  const [path, anchor] = href.split("#");
+  const [address, anchor] = href.split("#");
+  const path = decodeURIComponent(address.split("?")[0]);
   const target = posix.normalize(posix.join(dirname(source), path)).replace(/\/$/, "");
   const hash = anchor ? `#${anchor}` : "";
   if (sources().includes(target)) return urlFor(slugFor(target)) + hash;

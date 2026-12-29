@@ -264,6 +264,12 @@
   inset: calc((100% - var(--tap-min)) / 2) 0;
 }
 
+.navbar.navbar-exam {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 56px;
+}
+
 .navbar-exam .navbar-lead {
   flex: 0 1 auto;
   min-width: 11rem;
@@ -271,6 +277,8 @@
 
 .navbar-exam .navbar-tail {
   flex: 1 0 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
   justify-content: flex-end;
 }
 
@@ -640,6 +648,7 @@ button.nav-menu-item:hover {
 .loading-screen {
   height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
@@ -735,6 +744,7 @@ button.nav-menu-item:hover {
 
 .coverage {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
@@ -1021,6 +1031,7 @@ button.nav-menu-item:hover {
 }
 
 .catalog-error-title {
+  font-size: inherit;
   font-weight: 600;
   margin: 0;
 }
@@ -1396,6 +1407,7 @@ button.nav-menu-item:hover {
   height: 100%;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .exam-env {
@@ -1497,7 +1509,7 @@ button.nav-menu-item:hover {
 .exam-body {
   flex: 1;
   display: flex;
-  min-height: 0;
+  min-height: 28rem;
 }
 
 .question-panel {
@@ -2449,6 +2461,20 @@ button.nav-menu-item:hover {
 
 .confirm-dialog p {
   color: var(--text-muted);
+}
+
+/* The walkthrough is tall: its body scrolls and the button stays put. */
+.confirm-dialog.intro-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.intro-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .confirm-actions {
@@ -4049,6 +4075,17 @@ button.nav-menu-item:hover {
   gap: var(--space-2);
 }
 
+/* Under the header, so a toast never covers the bottom bar. */
+@media (max-width: 640px) {
+  .toast-layer {
+    top: calc(56px + var(--space-2));
+    bottom: auto;
+    left: var(--space-3);
+    right: var(--space-3);
+    max-width: none;
+  }
+}
+
 .toast {
   display: flex;
   align-items: flex-start;
@@ -4089,6 +4126,12 @@ button.nav-menu-item:hover {
   line-height: 1;
   cursor: pointer;
   padding: 0 0.2em;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
 }
 
 .toast-dismiss:hover {
@@ -4913,6 +4956,7 @@ h2[tabindex="-1"]:focus {
   height: 100%;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .mcq-rail {
@@ -4931,7 +4975,8 @@ h2[tabindex="-1"]:focus {
 
 .mcq-body {
   flex: 1;
-  min-height: 0;
+  /* In rem, so large text scrolls the screen instead of squeezing the question. */
+  min-height: 28rem;
   overflow: hidden;
   display: flex;
   justify-content: center;
@@ -5138,6 +5183,14 @@ h2[tabindex="-1"]:focus {
 
 .mcq-check-answer {
   margin-top: var(--space-4);
+}
+
+.mcq-review-prompt {
+  overflow-wrap: break-word;
+}
+
+.mcq-review-prompt .md > :first-child {
+  margin-top: 0;
 }
 
 .mcq-review-summary {
@@ -6508,5 +6561,92 @@ h2[tabindex="-1"]:focus {
   .history-table .history-time,
   .history-table thead th:nth-child(4) {
     display: none;
+  }
+}
+
+.pending-bar-value {
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: 0 50%;
+}
+
+.preparing-notify {
+  margin: var(--space-3) 0 0;
+}
+
+.error-details {
+  margin: var(--space-2) 0;
+  text-align: start;
+}
+
+.error-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.error-details pre {
+  margin: var(--space-2) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+}
+
+.btn.btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
+.btn.btn-quiet:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.ready-actions .btn-quiet {
+  margin-inline-end: auto;
+}
+
+@media (max-width: 600px) {
+  .ready-actions .btn-quiet {
+    margin-inline-end: 0;
+  }
+}
+
+/* A still, full-width bar reads as finished. */
+@media (prefers-reduced-motion: reduce) {
+  .top-progress-bar,
+  .pending-bar-fill {
+    width: 40%;
+    margin-inline: auto;
+  }
+}
+
+/* Short for the text size: nothing is pinned and the whole screen scrolls. */
+@media (max-height: 30em) {
+  .mcq-body,
+  .mcq-pane {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .mcq-question {
+    min-height: auto;
+  }
+}
+
+.catalog-error .catalog-error-title {
+  font-size: var(--text-l);
+}
+
+.boot-panel [role="progressbar"] {
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .toast {
+    align-items: center;
   }
 }

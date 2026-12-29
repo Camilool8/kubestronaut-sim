@@ -266,6 +266,16 @@ if [ "$disagree" != 0 ]; then
   exit 1
 fi
 
+# The home page says which version the clusters run.
+page=site/index.html
+said=$(grep -oE 'Kubernetes [0-9]+\.[0-9]+' "$page" | sort -u)
+[ -n "$said" ] || problem "$page: does not say which Kubernetes version the clusters run"
+while IFS= read -r line; do
+  [ -z "$line" ] || [ "$line" = "Kubernetes $wanted" ] || problem "$page: says $line, want Kubernetes $wanted"
+done <<EOF
+$said
+EOF
+
 # A pin that could not be read at all was reported as it was found; it is still
 # a failure, and the agreement above proves nothing without it.
 if [ "$fail" != 0 ]; then

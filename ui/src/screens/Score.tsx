@@ -7,8 +7,11 @@ import {
   type ResultsResponse,
   type SessionMode,
 } from "../api";
+import { CodeText } from "../components/CodeText";
 import { DomainBreakdown } from "../components/DomainBreakdown";
+import { ErrorDetails } from "../components/ErrorDetails";
 import { LevelBreakdown } from "../components/LevelBreakdown";
+import { NewAttemptDialog, newAttemptLosesReview } from "../components/NewAttemptDialog";
 import { ExamTips } from "../components/ExamTips";
 import { PendingBar } from "../components/Pending";
 import { ResultsBanner } from "../components/ResultsBanner";
@@ -33,6 +36,11 @@ export const GRADING_POLL_MS = 3000;
 // day with nothing to click.
 export const GRADING_POLL_MAX_ATTEMPTS = 100;
 
+// A failure keeps the raw error apart from the sentence that explains it.
+type ScoreState =
+  | Exclude<ResultsResponse, { status: "error" }>
+  | { status: "error"; message: string; detail?: string };
+
 interface ScoreProps {
   onNewAttempt: () => void;
   endReason: string;
@@ -42,7 +50,7 @@ interface ScoreProps {
 
 export function Score({ onNewAttempt, endReason, mode }: ScoreProps) {
   const [starting, setStarting] = useState(false);
-  const [response, setResponse] = useState<ResultsResponse>({ status: "grading" });
+  const [response, setResponse] = useState<ScoreState>({ status: "grading" });
 
   const [pollError, setPollError] = useState<string | null>(null);
   const [polling, setPolling] = useState(true);
@@ -65,7 +73,11 @@ export function Score({ onNewAttempt, endReason, mode }: ScoreProps) {
       const r = await getResults();
       lastError.current = null;
       setPollError(null);
-      setResponse(r);
+      setResponse(
+        r.status === "error"
+          ? { status: "error", message: strings.score.gradingFailedBody, detail: r.message }
+          : r,
+      );
       if (r.status === "ready" || r.status === "error") {
         setPolling(false);
         return;
@@ -79,15 +91,16 @@ export function Score({ onNewAttempt, endReason, mode }: ScoreProps) {
       setPolling(false);
       setResponse({
         status: "error",
-        message: strings.score.gradingTimedOut(
-          lastError.current ?? formatElapsed(GRADING_POLL_MS * GRADING_POLL_MAX_ATTEMPTS),
-          isHostedDeployment(),
-        ),
+        message: strings.score.gradingTimedOut(isHostedDeployment()),
+        detail: lastError.current ?? undefined,
       });
     }
   };
 
   usePoll(load, GRADING_POLL_MS, { enabled: polling });
+
+  const retryFailed = (detail: string) =>
+    setResponse({ status: "error", message: strings.score.retryFailed(isHostedDeployment()), detail });
 
   const handleRetry = async () => {
     setResponse({ status: "grading" });
@@ -95,11 +108,11 @@ export function Score({ onNewAttempt, endReason, mode }: ScoreProps) {
     try {
       const result = await endSession();
       if (!result.ok) {
-        setResponse({ status: "error", message: strings.score.retryFailed(result.error, isHostedDeployment()) });
+        retryFailed(result.error);
         return;
       }
     } catch (err) {
-      setResponse({ status: "error", message: strings.score.retryFailed(String(err), isHostedDeployment()) });
+      retryFailed(String(err));
       return;
     }
 
@@ -109,10 +122,8 @@ export function Score({ onNewAttempt, endReason, mode }: ScoreProps) {
     setPolling(true);
   };
 
-  const handleNewAttempt = () => {
-    setStarting(true);
-    onNewAttempt();
-  };
+  // Held while the dialog is open: what to run if the candidate goes ahead.
+  const [pending, setPending] = useState<{ run: () => void } | null>(null);
 
   if (response.status === "grading" || response.status === "not-ended") {
     return <Grading startedAt={startedAt} pollError={pollError} />;
@@ -122,7 +133,10 @@ export function Score({ onNewAttempt, endReason, mode }: ScoreProps) {
     return (
       <div className="score-screen score-error">
         <h1>{strings.score.gradingFailedTitle}</h1>
-        <p className="error-text">{response.message}</p>
+        <p className="error-text">
+          <CodeText text={response.message} />
+        </p>
+        <ErrorDetails detail={response.detail} />
         <button className="btn btn-primary" onClick={handleRetry}>
           {strings.score.retry}
         </button>
@@ -131,6 +145,18 @@ export function Score({ onNewAttempt, endReason, mode }: ScoreProps) {
   }
 
   const { results } = response;
+  const attemptMode = results.mode ?? mode;
+
+  const handleNewAttempt = (before?: () => void) => {
+    const run = () => {
+      setPending(null);
+      setStarting(true);
+      before?.();
+      onNewAttempt();
+    };
+    if (newAttemptLosesReview(attemptMode)) setPending({ run });
+    else run();
+  };
 
   const explainId =
     route.segments[0] === "results" && route.segments.length > 1 ? route.segments[1] : null;
@@ -170,7 +196,11 @@ export function Score({ onNewAttempt, endReason, mode }: ScoreProps) {
 
       <div className="score-actions">
 
-        <button className="btn btn-primary" onClick={handleNewAttempt} disabled={starting}>
+        <button
+          className="btn btn-primary"
+          onClick={() => handleNewAttempt()}
+          disabled={starting}
+        >
           {starting ? strings.control.starting : strings.control.newAttempt}
         </button>
 
@@ -183,6 +213,13 @@ export function Score({ onNewAttempt, endReason, mode }: ScoreProps) {
       </div>
 
       {tipsOpen && <ExamTips onClose={() => setTipsOpen(false)} />}
+      {pending && (
+        <NewAttemptDialog
+          mode={attemptMode}
+          onConfirm={pending.run}
+          onClose={() => setPending(null)}
+        />
+      )}
     </div>
   );
 }
@@ -194,7 +231,7 @@ function NextSession({
 }: {
   results: Results;
   starting: boolean;
-  onDrill: () => void;
+  onDrill: (before: () => void) => void;
 }) {
   const rows = rollupDomains(results.questions, results.domains);
   if (rows.length === 0) return null;
@@ -204,10 +241,7 @@ function NextSession({
 
   const filtered = (results.domainFilter?.length ?? 0) > 0;
 
-  const drill = () => {
-    navigate(drillHref(results.bank, names));
-    onDrill();
-  };
+  const drill = () => onDrill(() => navigate(drillHref(results.bank, names)));
 
   return (
     <div className="results-next">

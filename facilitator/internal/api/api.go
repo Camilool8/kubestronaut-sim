@@ -18,6 +18,7 @@ import (
 	"kubestronaut-sim/facilitator/internal/exam"
 	"kubestronaut-sim/facilitator/internal/history"
 	"kubestronaut-sim/facilitator/internal/session"
+	"kubestronaut-sim/facilitator/internal/web"
 )
 
 type Grader func()
@@ -41,13 +42,17 @@ type server struct {
 
 	docsOpener DocsOpener
 
+	allowedHosts AllowedHosts
+
 	seeder    Seeder
 	prepMu    sync.Mutex
 	prep      *prep
 	prepError string
 	prepGen   uint64
 	seeded    *seededSet
-	probeOnce sync.Once
+	// A reset or switch was accepted and is not yet known to have succeeded.
+	rebuilding bool
+	probeOnce  sync.Once
 
 	prepFile string
 	prepBank string
@@ -102,9 +107,16 @@ func New(ex *exam.Exam, bankDir string, mgr *session.Manager, grade Grader, desk
 	mux.Handle("/desktop", desktop)
 	mux.Handle("/desktop/", desktop)
 
-	mux.HandleFunc("/", s.handleSPA)
+	shell := web.Handler(s.ui)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			writeJSONError(w, http.StatusNotFound, "not found")
+			return
+		}
+		shell.ServeHTTP(w, r)
+	})
 
-	return crossOriginGate(mux)
+	return crossOriginGate(mux, s.allowedHosts)
 }
 
 // crossOriginGate refuses state-changing requests that a page on another
@@ -127,12 +139,34 @@ func New(ex *exam.Exam, bankDir string, mgr *session.Manager, grade Grader, desk
 // requests get 403.
 //
 // No trusted origins and no bypass patterns are configured. Hosted mode puts
-// the hub in front, and the hub rewrites Host to the session Pod's address, so
-// the Origin-against-Host fallback could not match there — but the browser's
-// Sec-Fetch-Site: same-origin is forwarded verbatim through the hub's reverse
-// proxy and settles the request before that fallback is reached.
-func crossOriginGate(h http.Handler) http.Handler {
-	return http.NewCrossOriginProtection().Handler(h)
+// the hub in front, which makes this same check against the name the browser
+// used and then drops Origin and Sec-Fetch-Site.
+//
+// A WebSocket handshake is the exception to "GET is safe": the browser lets any
+// page open one, and the desktop's takes keystrokes. It is checked as a write.
+// Sec-Fetch-Site cannot be counted on there, as not every browser sends it on a
+// handshake and none does over plain http to a LAN address, so Origin is then
+// compared with Host. A proxy in front therefore has to keep Host; over plain
+// http its writes are refused otherwise. For the desktop alone, the exact name
+// in SIM_ALLOWED_HOSTS is enough, unless the browser says the page is from
+// another site.
+func crossOriginGate(h http.Handler, listed AllowedHosts) http.Handler {
+	protection := http.NewCrossOriginProtection()
+	gated := protection.Handler(h)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Upgrade") != "" {
+			write := r.Clone(r.Context())
+			write.Method = http.MethodPost
+			site := r.Header.Get("Sec-Fetch-Site")
+			elsewhere := site == "cross-site" || site == "same-site"
+			if err := protection.Check(write); err != nil &&
+				(elsewhere || !listed.listsOrigin(r.Header.Get("Origin"), r.Host)) {
+				http.Error(w, err.Error(), http.StatusForbidden)
+				return
+			}
+		}
+		gated.ServeHTTP(w, r)
+	})
 }
 
 func handleHealthz(w http.ResponseWriter, r *http.Request) {
@@ -774,7 +808,7 @@ func (s *server) startPrepared(w http.ResponseWriter, r *http.Request, mode stri
 	}
 
 	if err := s.checkClusterFree(draw.QuestionIDs); err != nil {
-		writeJSONError(w, http.StatusConflict, err.Error())
+		writeJSONErrorCode(w, http.StatusConflict, codeEnvironmentNeedsReset, err.Error())
 		return
 	}
 
@@ -941,32 +975,6 @@ func (s *server) handleResults(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	w.Write(results)
-}
-
-func (s *server) handleSPA(w http.ResponseWriter, r *http.Request) {
-	if strings.HasPrefix(r.URL.Path, "/api/") {
-		writeJSONError(w, http.StatusNotFound, "not found")
-		return
-	}
-
-	upath := strings.TrimPrefix(r.URL.Path, "/")
-	if upath == "" {
-		upath = "index.html"
-	}
-	if f, err := s.ui.Open(upath); err == nil {
-		f.Close()
-		http.FileServer(http.FS(s.ui)).ServeHTTP(w, r)
-		return
-	}
-
-	index, err := fs.ReadFile(s.ui, "index.html")
-	if err != nil {
-		http.Error(w, "index.html not found", http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	w.Write(index)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

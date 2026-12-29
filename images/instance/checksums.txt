@@ -1,0 +1,6 @@
+65691ff77eb6fa44c908b77a1082c9f092c3b9733b5cefabec0d1104890e21a8  https://dl.k8s.io/release/v1.37.1/bin/linux/amd64/kubectl
+ff749f4b78d9c4f1ec87307df9b50119ed819e2094aa9810cb9acffc3286c8c7  https://dl.k8s.io/release/v1.37.1/bin/linux/arm64/kubectl
+1e4ab49e429626cf6c6958d914248b78c9730803c2751b87627e171dc800e7bb  https://get.helm.sh/helm-v3.22.0-linux-amd64.tar.gz
+f14e804dfee240f55525b667488fe9adca349e63e00c9af634c0beb1421ac310  https://get.helm.sh/helm-v3.22.0-linux-arm64.tar.gz
+654d2943ca1d3be2024089eb4f270f4070f491a0610481d128509b2834870049  https://github.com/mikefarah/yq/releases/download/v4.45.1/yq_linux_amd64
+ceea73d4c86f2e5c91926ee0639157121f5360da42beeb8357783d79c2cc6a1d  https://github.com/mikefarah/yq/releases/download/v4.45.1/yq_linux_arm64
