@@ -1,4 +1,4 @@
-<!-- options-digest: 3669f8299c0a -->
+<!-- options-digest: d0434f464100 -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - Перезапуск CNI навсегда исправляет проблему
-- Сравнить node_nf_conntrack_entries с node_nf_conntrack_entries_limit
+- Следить за node_nf_conntrack_entries; увеличить max
 - Наблюдать apiserver_request_total и масштабировать apiserver
 - Проверить coredns_cache_hits_total и очистить cache CoreDNS
 
 ## Solution
 
-**Сравнить node_nf_conntrack_entries с node_nf_conntrack_entries_limit** — правильный ответ: Каждое соединение с NAT занимает запись conntrack. Переполненная таблица вызывает тихие drops и периодические сбои. Контролируйте отношение entries/limit через node_exporter и настройте `nf_conntrack_max`.
+**Следить за node_nf_conntrack_entries; увеличить max** — правильный ответ: Каждое соединение с NAT занимает запись conntrack. Переполненная таблица вызывает тихие drops и периодические сбои. Контролируйте отношение entries/limit через node_exporter и настройте `nf_conntrack_max`.

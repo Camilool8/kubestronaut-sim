@@ -1,4 +1,4 @@
-<!-- options-digest: b1e983ffe96a -->
+<!-- options-digest: 6e178d67a92c -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - etcd واحد مشترك
-- PodCIDRs وClusterIDs فريدة وغير متداخلة مع اتصال مباشر بين عقد clusters
+- PodCIDRs غير متداخلة، وعقد متصلة
 - وجود clusters في availability zone واحدة
 - الإصدار نفسه تماماً من kernel على كل العقد
 
 ## Solution
 
-**PodCIDRs وClusterIDs فريدة وغير متداخلة مع اتصال مباشر بين عقد clusters** هي الإجابة الصحيحة: يحتاج Cluster Mesh إلى pod CIDRs غير متداخلة، وقيم `cluster.id` و`cluster.name` فريدة، ووصول متبادل بين العقد. عندها تتوفر service discovery والموازنة والسياسات بين clusters.
+**PodCIDRs غير متداخلة، وعقد متصلة** هي الإجابة الصحيحة: يحتاج Cluster Mesh إلى pod CIDRs غير متداخلة، وقيم `cluster.id` و`cluster.name` فريدة، ووصول متبادل بين العقد. عندها تتوفر service discovery والموازنة والسياسات بين clusters.

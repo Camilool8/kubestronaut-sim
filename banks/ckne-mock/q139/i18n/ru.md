@@ -1,4 +1,4 @@
-<!-- options-digest: f03adc8265a0 -->
+<!-- options-digest: 545e7f70342c -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- Он создаёт прямой туннель через apiserver к ОДНОМУ pod, минуя путь Service
+- Он туннелирует к ОДНОМУ pod через apiserver
 - Production всегда использует другой кластер и image
 - port-forward использует UDP
 - port-forward просто медленнее
 
 ## Solution
 
-**Он создаёт прямой туннель через apiserver к ОДНОМУ pod, минуя путь Service** — правильный ответ: Туннель port-forward обходит datapath Service. Он может работать при сломанном DNS, блокирующей policy и неработающем kube-proxy. Реальный путь нужно проверять изнутри другого pod.
+**Он туннелирует к ОДНОМУ pod через apiserver** — правильный ответ: Туннель port-forward идёт через API server к одному pod и обходит datapath Service. Он может работать при сломанном DNS, блокирующей policy и неработающем kube-proxy. Реальный путь нужно проверять изнутри другого pod.

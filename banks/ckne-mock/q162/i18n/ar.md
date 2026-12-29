@@ -1,4 +1,4 @@
-<!-- options-digest: 42d32d1e302e -->
+<!-- options-digest: 8b650e7992bc -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - نفدت ذاكرة CoreDNS
 - تم اختراق CoreDNS
 - DNS tunneling attack
-- سلوك ndots:5 طبيعي يوسع الأسماء الخارجية عبر search domains قبل الجواب الصحيح
+- توسيع ndots:5 طبيعي
 
 ## Solution
 
-**سلوك ndots:5 طبيعي يوسع الأسماء الخارجية عبر search domains قبل الجواب الصحيح** هي الإجابة الصحيحة: افحص suffix في الاستعلامات الفاشلة. إذا كانت أسماء خارجية ملحقة بـ search domains فالسبب ndots وليس هجوماً. تحتاج metrics الخاصة بـ NXDOMAIN إلى هذا السياق لتجنب false alerts.
+**توسيع ndots:5 طبيعي** هي الإجابة الصحيحة: افحص suffix في الاستعلامات الفاشلة. إذا كانت أسماء خارجية ملحقة بـ search domains فالسبب ndots وليس هجوماً. تحتاج metrics الخاصة بـ NXDOMAIN إلى هذا السياق لتجنب false alerts.

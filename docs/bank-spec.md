@@ -488,6 +488,9 @@ Differences from the hands-on shape:
 5. `domainWeights` sums to 100, with bidirectional domain coverage.
 6. No single option position is correct on more than half the
    single-answer questions. A degenerate key reads like a pattern.
+   Nor is the answer the longest option in more than a third of them:
+   write distractors with as much detail as the answer, or cut the
+   answer to what the question asks.
 7. Every declared translation exists for every question, parses into
    its three sections, carries exactly exam.yaml's option count and the
    digest of that option list, and clears the explanation floor; no

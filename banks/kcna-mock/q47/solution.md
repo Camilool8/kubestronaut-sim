@@ -1,4 +1,4 @@
-**Compiling the code, running unit tests, and building the container image** is correct: continuous integration is about frequently merging code and automatically verifying it—compiling, running automated tests, and producing a build artifact such as a container image. CI ends with a tested artifact ready to be delivered; getting that artifact into environments is CD's job.
+**Compiling code, running unit tests, and building the image** is correct: continuous integration is about frequently merging code and automatically verifying it—compiling, running automated tests, and producing a build artifact such as a container image. CI ends with a tested artifact ready to be delivered; getting that artifact into environments is CD's job.
 
 Why the others are wrong:
 

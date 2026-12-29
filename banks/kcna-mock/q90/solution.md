@@ -1,4 +1,4 @@
-**To ensure that a copy of a specific Pod runs on every node (or every node matching a selector) in the cluster, automatically adding a copy to new nodes as they join** is correct: DaemonSets exist for exactly the workloads a Deployment's replica-count model does not fit — node-level agents such as log collectors, monitoring exporters, or CNI plugins that need to run once per node, no more and no less, regardless of how the cluster scales.
+**To run a copy of a Pod on every node, or on every matching node** is correct: DaemonSets exist for exactly the workloads a Deployment's replica-count model does not fit — node-level agents such as log collectors, monitoring exporters, or CNI plugins that need to run once per node, no more and no less, regardless of how the cluster scales.
 
 Why the others are wrong:
 

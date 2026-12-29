@@ -1,4 +1,4 @@
-<!-- options-digest: 28bf4a31677e -->
+<!-- options-digest: 1b3b7ae03e32 -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Necesita una baseline de ancho de banda y latencia pod-a-pod entre dos nodos esp
 
 - kubectl top nodes durante las horas pico
 - Añadir réplicas del servicio y observar los gráficos
-- iperf3 entre pods de los dos nodos, comparado con el caso del mismo nodo
+- iperf3 entre pods de esos dos nodos
 - Leer la documentación de capacidad del datacenter
 
 ## Solution
 
-**iperf3 entre pods de los dos nodos, comparado con el caso del mismo nodo** es la respuesta correcta: Sin baseline, todo debate es una opinión. El par iperf3 mide el límite real del datapath, incluido el overhead de encapsulación/cifrado; comparar mismo nodo frente a nodos distintos aísla dónde se encuentra la degradación.
+**iperf3 entre pods de esos dos nodos** es la respuesta correcta: Sin baseline, todo debate es una opinión. El par iperf3 mide el límite real del datapath, incluido el overhead de encapsulación/cifrado; comparar mismo nodo frente a nodos distintos aísla dónde se encuentra la degradación.

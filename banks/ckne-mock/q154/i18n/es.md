@@ -1,4 +1,4 @@
-<!-- options-digest: 5350e8b68fd8 -->
+<!-- options-digest: 29309de73598 -->
 
 ## Question
 
@@ -9,8 +9,8 @@ Una NetworkPolicy tiene policyTypes: [Ingress], pero el autor también escribió
 - Se aplica normalmente
 - Bloquea todo el egress
 - Provoca un error de validación
-- Se IGNORA: policyTypes gobierna
+- Se acepta, pero se ignora
 
 ## Solution
 
-**Se IGNORA: policyTypes gobierna** es la respuesta correcta: La aplicación sigue `policyTypes`, no la presencia de secciones. Las reglas egress "decorativas" pueden superar las revisiones; es una trampa frecuente en auditorías y exámenes.
+**Se acepta, pero se ignora** es la respuesta correcta: La aplicación sigue `policyTypes`, no la presencia de secciones. Las reglas egress "decorativas" pueden superar las revisiones; es una trampa frecuente en auditorías y exámenes.

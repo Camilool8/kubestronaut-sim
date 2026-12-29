@@ -1,4 +1,4 @@
-<!-- options-digest: e2f5d6ec17e4 -->
+<!-- options-digest: c2468c33a207 -->
 
 ## Question
 
@@ -9,7 +9,7 @@
 - podSelector: {} с policyTypes: [Ingress] и без ingress rules
 - Исключение namespace из CNI
 - podSelector: deny-all с policyTypes: [Ingress]
-- Policy с ingress: [{}], охватывающая все pods
+- podSelector: {} с policyTypes: [Ingress] и rule ingress: [{}]
 
 ## Solution
 

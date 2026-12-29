@@ -1,4 +1,4 @@
-<!-- options-digest: f62a1117c00f -->
+<!-- options-digest: 28117082599c -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - ipBlock con el CIDR del namespace
 - Escribir el nombre literal en un campo from.namespace
-- namespaceSelector con la label kubernetes.io/metadata.name
+- namespaceSelector sobre kubernetes.io/metadata.name
 - No es posible seleccionar por nombre
 
 ## Solution
 
-**namespaceSelector con la label kubernetes.io/metadata.name** es la respuesta correcta: Cada namespace recibe automáticamente la label inmutable `kubernetes.io/metadata.name`. Utilizarla en namespaceSelector permite referenciar namespaces por nombre sin depender de labels manuales.
+**namespaceSelector sobre kubernetes.io/metadata.name** es la respuesta correcta: Cada namespace recibe automáticamente la label inmutable `kubernetes.io/metadata.name`. Utilizarla en namespaceSelector permite referenciar namespaces por nombre sin depender de labels manuales.

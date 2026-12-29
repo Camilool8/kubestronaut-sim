@@ -1,4 +1,4 @@
-<!-- options-digest: c1f3718a8c9e -->
+<!-- options-digest: 7c7c9b657a80 -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - Только заменить CNI
 - Kubernetes не поддерживает dual-stack
 - Только добавить AAAA-записи в CoreDNS
-- Задать cluster-cidr и service-cluster-ip-range двумя блоками
+- Два блока CIDR для pods и Services
 
 ## Solution
 
-**Задать cluster-cidr и service-cluster-ip-range двумя блоками** — правильный ответ: Dual-stack требует двух CIDRs в control plane, совместимого CNI и полей `ipFamilyPolicy` (SingleStack, PreferDualStack, RequireDualStack) и `ipFamilies` для каждого Service. Pods получают IP каждой family в `status.podIPs`.
+**Два блока CIDR для pods и Services** — правильный ответ: Dual-stack требует двух CIDRs в control plane (`--cluster-cidr` и `--service-cluster-ip-range`, по два блока в каждом), совместимого CNI и полей `ipFamilyPolicy` (SingleStack, PreferDualStack, RequireDualStack) и `ipFamilies` для каждого Service. Pods получают IP каждой family в `status.podIPs`.

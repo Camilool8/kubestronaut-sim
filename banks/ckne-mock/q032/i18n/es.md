@@ -1,4 +1,4 @@
-<!-- options-digest: cb8739a5ced2 -->
+<!-- options-digest: 0e02fbfa3084 -->
 
 ## Question
 
@@ -6,11 +6,11 @@ Las solicitudes de streaming (SSE) de un LLM detrás de un Gateway se interrumpe
 
 ## Options
 
-- Aumentar los timeouts de request/idle en Gateway/HTTPRoute
+- Aumentar los timeouts de Gateway/HTTPRoute
 - Deshabilitar TLS para reducir la latencia del handshake
 - Reducir el keepalive del kernel
 - Cambiar el Service a UDP, que no tiene timeouts
 
 ## Solution
 
-**Aumentar los timeouts de request/idle en Gateway/HTTPRoute** es la respuesta correcta: Los proxies aplican timeouts predeterminados de 30 a 60 segundos. El streaming de tokens requiere aumentar `timeouts.request`/`backendRequest` en HTTPRoute (GEP-1742) o su equivalente, y mantener deshabilitado el buffering para SSE.
+**Aumentar los timeouts de Gateway/HTTPRoute** es la respuesta correcta: Los proxies aplican timeouts predeterminados de 30 a 60 segundos. El streaming de tokens requiere aumentar `timeouts.request`/`backendRequest` en HTTPRoute (GEP-1742) o su equivalente, y mantener deshabilitado el buffering para SSE.

@@ -1,4 +1,4 @@
-<!-- options-digest: a823c5e922ad -->
+<!-- options-digest: 0280091954dd -->
 
 ## Question
 
@@ -7,7 +7,7 @@ Quels sont les principaux composants de Submariner pour connecter des clusters ?
 ## Options
 
 - Broker, Gateway nodes et Lighthouse
-- Hub, Spoke et Wheel
+- Hub cluster, Spoke nodes et Wheel DNS
 - Master, Worker et Etcd
 - Ingress, Egress et Midgress
 

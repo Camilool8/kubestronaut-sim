@@ -2,6 +2,6 @@
 
 Why the others are wrong:
 
-- **pod-name.cluster.local** — no bare `pod-name` record exists; pod names are not published in DNS.
+- **The pod's name: my-web-pod.default.pod.cluster.local** — the `pod` subdomain holds only the dashed-IP form; no record there is built from a pod's name.
 - **pods.default.svc** — not a record format; `pods.default.svc` would be a Service named `pods`.
 - **No record is ever created for pods** — the dashed-IP record does exist, even if it is useless for discovery.

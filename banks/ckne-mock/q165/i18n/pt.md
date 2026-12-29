@@ -1,4 +1,4 @@
-<!-- options-digest: bc3124b04e79 -->
+<!-- options-digest: 2a5d5b1aff78 -->
 
 ## Question
 
@@ -7,7 +7,7 @@ Qual comando valida de uma só vez conectividade pod-a-pod, pod-a-service, DNS, 
 ## Options
 
 - ping -c 1 8.8.8.8
-- kubectl get all
+- kubectl get all --all-namespaces
 - cilium delete --all
 - cilium connectivity test
 

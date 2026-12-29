@@ -1,4 +1,4 @@
-**A direct tunnel to ONE pod via the apiserver, off the Service path** is correct: The port-forward tunnel skips the Service datapath. It can work with broken DNS, blocking policies and a dead kube-proxy. To validate the real path, test from INSIDE a pod.
+**It tunnels to ONE pod via the apiserver** is correct: The port-forward tunnel goes through the API server to a single pod and skips the Service datapath. It can work with broken DNS, blocking policies and a dead kube-proxy. To validate the real path, test from INSIDE a pod.
 
 Why the others are wrong:
 

@@ -1,4 +1,4 @@
-<!-- options-digest: 4cadd0acdd48 -->
+<!-- options-digest: f63f10642e3d -->
 
 ## Question
 
@@ -8,7 +8,7 @@ Welche kube-proxy-Metrik zeigt, dass Service-Regeln auf den Nodes lange zum Prog
 
 - node_boot_time_seconds
 - container_fs_usage_bytes
-- kubeproxy_dns_latency_seconds_total
+- kubeproxy_dns_resolution_latency_seconds_total
 - kubeproxy_sync_proxy_rules_duration_seconds
 
 ## Solution

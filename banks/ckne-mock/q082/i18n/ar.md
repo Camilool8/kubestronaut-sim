@@ -1,4 +1,4 @@
-<!-- options-digest: 9a731325b9e9 -->
+<!-- options-digest: 2e0626d7c8e8 -->
 
 ## Question
 
@@ -7,10 +7,10 @@ endpoints الخاصة بـ Service صحيحة والاتصال المباشر p
 ## Options
 
 - CoreDNS متوقف في كل replicas
-- kube-proxy على تلك العقدة متوقف أو لم يبرمج القواعد
+- kube-proxy هناك لا يبرمج قواعد
 - namespace قيد الحذف
 - container image خاطئة
 
 ## Solution
 
-**kube-proxy على تلك العقدة متوقف أو لم يبرمج القواعد** هي الإجابة الصحيحة: يُنفذ ClusterIP محلياً على كل عقدة عبر iptables أو IPVS أو eBPF. إذا كانت عقدة واحدة لا تصل إلى VIPs فالمشكلة في البرمجة المحلية: kube-proxy أو مزامنة القواعد أو firewall محلي.
+**kube-proxy هناك لا يبرمج قواعد** هي الإجابة الصحيحة: يُنفذ ClusterIP محلياً على كل عقدة عبر iptables أو IPVS أو eBPF. إذا كانت عقدة واحدة لا تصل إلى VIPs فالمشكلة في البرمجة المحلية: kube-proxy أو مزامنة القواعد أو firewall محلي.

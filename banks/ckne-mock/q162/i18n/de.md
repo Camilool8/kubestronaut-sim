@@ -1,4 +1,4 @@
-<!-- options-digest: 42d32d1e302e -->
+<!-- options-digest: 8b650e7992bc -->
 
 ## Question
 
@@ -9,8 +9,8 @@ Das Dashboard zeigt eine NXDOMAIN-Explosion in CoreDNS; das Team vermutet einen 
 - CoreDNS hat keinen Speicher mehr
 - CoreDNS wurde kompromittiert
 - Ein DNS-Tunneling-Angriff
-- Normales Verhalten von ndots:5
+- Normale ndots:5-Expansion
 
 ## Solution
 
-**Normales Verhalten von ndots:5** ist die richtige Antwort: Vor dem "Angriff!"-Ruf das SUFFIX der fehlgeschlagenen Queries ansehen: externe Namen + Search-Domains = ndots-Expansion mit legitimen NXDOMAINs vor der richtigen Antwort. Optimierbar per FQDN (Punkt am Ende) oder niedrigerem ndots.
+**Normale ndots:5-Expansion** ist die richtige Antwort: Vor dem "Angriff!"-Ruf das SUFFIX der fehlgeschlagenen Queries ansehen: externe Namen + Search-Domains = ndots-Expansion mit legitimen NXDOMAINs vor der richtigen Antwort. Optimierbar per FQDN (Punkt am Ende) oder niedrigerem ndots.

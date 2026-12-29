@@ -1,4 +1,4 @@
-<!-- options-digest: 84407b5c6c17 -->
+<!-- options-digest: 45d9c7f9b4d2 -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - NodePort لكل Service في كل cluster
-- east-west gateway مخصص يعرض الخدمات عبر clusters مع mTLS
+- east-west gateway مخصص
 - kubectl port-forward دائم
 - VPN على أجهزة المطورين
 
 ## Solution
 
-**east-west gateway مخصص يعرض الخدمات عبر clusters مع mTLS** هي الإجابة الصحيحة: عندما لا تتصل pods مباشرة بين clusters، يمرر Istio الحركة عبر east-west gateways مخصصة، مع الحفاظ على mTLS واكتشاف endpoints الموحد عبر الشبكات.
+**east-west gateway مخصص** هي الإجابة الصحيحة: عندما لا تتصل pods مباشرة بين clusters، يمرر Istio الحركة عبر east-west gateways مخصصة، مع الحفاظ على mTLS واكتشاف endpoints الموحد عبر الشبكات، ويعرض services للـ clusters الأخرى.

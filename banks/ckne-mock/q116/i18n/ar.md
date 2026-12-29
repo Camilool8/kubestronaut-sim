@@ -1,4 +1,4 @@
-<!-- options-digest: 7136aaa15173 -->
+<!-- options-digest: 4661d5656d06 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- RequestAuthentication مع AuthorizationPolicy تفرض requestPrincipals
+- RequestAuthentication + AuthZ
 - NetworkPolicy أصلية بحقل jwt
 - Basic Auth داخل ConfigMap
 - التحقق في frontend فقط
 
 ## Solution
 
-**RequestAuthentication مع AuthorizationPolicy تفرض requestPrincipals** هي الإجابة الصحيحة: تحدد `RequestAuthentication` issuer ومفاتيح JWKS للتحقق من token، لكنها وحدها ترفض tokens غير الصالحة فقط. تفرض `AuthorizationPolicy` مع `requestPrincipals: ["*"]` وجود token صالح.
+**RequestAuthentication + AuthZ** هي الإجابة الصحيحة: تحدد `RequestAuthentication` issuer ومفاتيح JWKS للتحقق من token، لكنها وحدها ترفض tokens غير الصالحة فقط. تفرض `AuthorizationPolicy` مع `requestPrincipals: ["*"]` وجود token صالح.

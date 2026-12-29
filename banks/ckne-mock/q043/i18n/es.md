@@ -1,4 +1,4 @@
-<!-- options-digest: 163c56c76e26 -->
+<!-- options-digest: 1f3a590d219c -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - RBAC Role + RoleBinding
 - PodSecurityPolicy
 - NetworkPolicy nativa con un campo httpRules por método
-- AuthorizationPolicy con from.source.principals y to.operation
+- AuthorizationPolicy con principals y operaciones
 
 ## Solution
 
-**AuthorizationPolicy con from.source.principals y to.operation** es la respuesta correcta: `AuthorizationPolicy` evalúa la identidad mTLS (principal SPIFFE), métodos, paths y headers: autorización L7 por workload. NetworkPolicy nativa solo opera en L3/L4; RBAC controla la API, no el tráfico entre servicios.
+**AuthorizationPolicy con principals y operaciones** es la respuesta correcta: `AuthorizationPolicy` evalúa la identidad mTLS (principal SPIFFE), métodos, paths y headers: autorización L7 por workload, escrita con `from.source.principals` y `to.operation`. NetworkPolicy nativa solo opera en L3/L4; RBAC controla la API, no el tráfico entre servicios.

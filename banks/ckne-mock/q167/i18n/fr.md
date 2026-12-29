@@ -1,4 +1,4 @@
-<!-- options-digest: 07307218a0e7 -->
+<!-- options-digest: 67baf2266c8c -->
 
 ## Question
 
@@ -9,8 +9,8 @@ Votre Grafana réseau par pod a des millions de séries et Prometheus consomme d
 - Le thème sombre de Grafana
 - Des graphiques avec trop de couleurs
 - Trop de dashboards ouverts en même temps
-- La cardinalité explosive : labels par pod/veth/IP éphémères
+- Explosion de la cardinalité des labels
 
 ## Solution
 
-**La cardinalité explosive : labels par pod/veth/IP éphémères** est la bonne réponse : Les séries par entité éphémère (hash de pod, veth, IP) s'accumulent sans fin avec le churn. Règle d'or de l'observabilité réseau : labelliser par le STABLE (namespace/workload), dropper les labels volatils via relabeling, limiter les métriques par interface.
+**Explosion de la cardinalité des labels** est la bonne réponse : Les séries par entité éphémère (hash de pod, veth, IP) s'accumulent sans fin avec le churn. Règle d'or de l'observabilité réseau : labelliser par le STABLE (namespace/workload), dropper les labels volatils via relabeling, limiter les métriques par interface.

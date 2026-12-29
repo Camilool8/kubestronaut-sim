@@ -1,4 +1,4 @@
-<!-- options-digest: 3669f8299c0a -->
+<!-- options-digest: d0434f464100 -->
 
 ## Question
 
@@ -7,10 +7,10 @@ Verbindungen scheitern unter Last sporadisch und dmesg zeigt "nf_conntrack: tabl
 ## Options
 
 - Ein CNI-Neustart behebt es dauerhaft
-- node_nf_conntrack_entries mit node_nf_conntrack_entries_limit vergleichen
+- node_nf_conntrack_entries prüfen; Maximum erhöhen
 - apiserver_request_total beobachten; Apiserver skalieren
 - coredns_cache_hits_total prüfen; CoreDNS-Cache leeren
 
 ## Solution
 
-**node_nf_conntrack_entries mit node_nf_conntrack_entries_limit vergleichen** ist die richtige Antwort: Jede NAT-Verbindung belegt einen Conntrack-Eintrag. Volle Tabelle = stille Drops und sporadische Fehler. Das Verhältnis entries/limit im node_exporter überwachen und `net.netfilter.nf_conntrack_max` anheben.
+**node_nf_conntrack_entries prüfen; Maximum erhöhen** ist die richtige Antwort: Jede NAT-Verbindung belegt einen Conntrack-Eintrag. Volle Tabelle = stille Drops und sporadische Fehler. Das Verhältnis entries/limit im node_exporter überwachen und `net.netfilter.nf_conntrack_max` anheben.

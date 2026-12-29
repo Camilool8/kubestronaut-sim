@@ -1,4 +1,4 @@
-<!-- options-digest: a9b6859995e5 -->
+<!-- options-digest: 77c69b826b8e -->
 
 ## Question
 
@@ -9,7 +9,7 @@ Welcher HTTPRoute-Filter fügt allen an das Backend weitergeleiteten Requests ei
 - requestHeaderModifier
 - corsPolicy
 - urlRewrite
-- requestMirror
+- responseHeaderModifier
 
 ## Solution
 

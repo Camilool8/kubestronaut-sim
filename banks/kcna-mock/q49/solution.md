@@ -1,4 +1,4 @@
-**Releases, which are installed instances of a chart with a specific configuration** is correct: in Helm, a release is the result of installing a chart into a cluster with a particular set of values. The same chart can be installed many times, and each installation is an independent release with its own name, revision history, and configuration, which is exactly what `payments-dev` and `payments-prod` are here.
+**Releases, which are installed instances of a chart** is correct: in Helm, a release is the result of installing a chart into a cluster with a particular set of values. The same chart can be installed many times, and each installation is an independent release with its own name, revision history, and configuration, which is exactly what `payments-dev` and `payments-prod` are here.
 
 Why the others are wrong:
 

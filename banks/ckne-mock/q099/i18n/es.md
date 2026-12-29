@@ -1,4 +1,4 @@
-<!-- options-digest: 84407b5c6c17 -->
+<!-- options-digest: 45d9c7f9b4d2 -->
 
 ## Question
 
@@ -7,10 +7,10 @@ En una topología multi-cluster de Istio con redes distintas y sin conectividad 
 ## Options
 
 - Un NodePort por servicio abierto en todos los clusters
-- Un east-west gateway dedicado expone servicios entre clusters mediante mTLS
+- Un east-west gateway dedicado
 - kubectl port-forward permanente
 - VPN en los portátiles de los desarrolladores
 
 ## Solution
 
-**Un east-west gateway dedicado expone servicios entre clusters mediante mTLS** es la respuesta correcta: Cuando los pods de clusters diferentes no pueden alcanzarse directamente, Istio enruta el tráfico entre clusters mediante east-west gateways (un LoadBalancer dedicado), manteniendo mTLS y el descubrimiento unificado de endpoints entre redes.
+**Un east-west gateway dedicado** es la respuesta correcta: Cuando los pods de clusters diferentes no pueden alcanzarse directamente, Istio enruta el tráfico entre clusters mediante east-west gateways (un LoadBalancer dedicado), manteniendo mTLS y el descubrimiento unificado de endpoints entre redes.

@@ -1,4 +1,4 @@
-**Packet loss on the path (MTU/fragmentation, full queues, bad link) forcing TCP retransmissions** is correct: TCP retransmissions = packet loss. Frequent culprit: wrong MTU with an overlay (VXLAN consumes ~50 bytes). Validate with `ping -M do -s 1472`, `tcpdump` and the CNI's MTU.
+**That packets are being lost on the path** is correct: TCP retransmissions = packet loss on the path (MTU or fragmentation, full queues, a bad link). Frequent culprit: wrong MTU with an overlay (VXLAN consumes ~50 bytes). Validate with `ping -M do -s 1472`, `tcpdump` and the CNI's MTU.
 
 Why the others are wrong:
 
