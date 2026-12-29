@@ -42,6 +42,8 @@ type server struct {
 
 	docsOpener DocsOpener
 
+	allowedHosts AllowedHosts
+
 	seeder    Seeder
 	prepMu    sync.Mutex
 	prep      *prep
@@ -112,7 +114,7 @@ func New(ex *exam.Exam, bankDir string, mgr *session.Manager, grade Grader, desk
 		shell.ServeHTTP(w, r)
 	})
 
-	return crossOriginGate(mux)
+	return crossOriginGate(mux, s.allowedHosts)
 }
 
 // crossOriginGate refuses state-changing requests that a page on another
@@ -135,21 +137,23 @@ func New(ex *exam.Exam, bankDir string, mgr *session.Manager, grade Grader, desk
 // requests get 403.
 //
 // No trusted origins and no bypass patterns are configured. Hosted mode puts
-// the hub in front, and the hub rewrites Host to the session Pod's address, so
-// the Origin-against-Host fallback could not match there — but the browser's
-// Sec-Fetch-Site: same-origin is forwarded verbatim through the hub's reverse
-// proxy and settles the request before that fallback is reached.
+// the hub in front, which makes this same check against the name the browser
+// used and then drops Origin and Sec-Fetch-Site.
 //
 // A WebSocket handshake is the exception to "GET is safe": the browser lets any
 // page open one, and the desktop's takes keystrokes. It is checked as a write.
-func crossOriginGate(h http.Handler) http.Handler {
+// Sec-Fetch-Site cannot be counted on there, as not every browser sends it on a
+// handshake and none does over plain http to a LAN address, so Origin is then
+// compared with Host. A proxy in front therefore has to keep Host, or the name
+// it is reached by has to be in SIM_ALLOWED_HOSTS.
+func crossOriginGate(h http.Handler, listed AllowedHosts) http.Handler {
 	protection := http.NewCrossOriginProtection()
 	gated := protection.Handler(h)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Upgrade") != "" {
 			write := r.Clone(r.Context())
 			write.Method = http.MethodPost
-			if err := protection.Check(write); err != nil {
+			if err := protection.Check(write); err != nil && !listed.listsOrigin(r.Header.Get("Origin")) {
 				http.Error(w, err.Error(), http.StatusForbidden)
 				return
 			}
@@ -797,7 +801,7 @@ func (s *server) startPrepared(w http.ResponseWriter, r *http.Request, mode stri
 	}
 
 	if err := s.checkClusterFree(draw.QuestionIDs); err != nil {
-		writeJSONError(w, http.StatusConflict, err.Error())
+		writeJSONErrorCode(w, http.StatusConflict, codeEnvironmentNeedsReset, err.Error())
 		return
 	}
 

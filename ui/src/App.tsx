@@ -46,6 +46,8 @@ import type { Me } from "./api";
 import { navigate, useRoute } from "./lib/useHashRoute";
 import { usePoll } from "./lib/usePoll";
 import { useSeatLanding } from "./lib/useSeatLanding";
+import { setClockRunning } from "./lib/staleChunk";
+import { Dialog } from "./components/Dialog";
 import { strings } from "./strings";
 
 const CONTROL_POLL_BUSY_MS = 2_000;
@@ -325,6 +327,24 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
     () => runControlAction(startControlReset),
     [runControlAction],
   );
+  // The reset that follows a cancelled hands-on attempt. Refused, it is shown
+  // here with a retry: the screen that asked for it is gone by then.
+  const [rebuildRefused, setRebuildRefused] = useState<string | null>(null);
+  const rebuild = useCallback(async () => {
+    setRebuildRefused(null);
+    try {
+      const result = await startControlReset();
+      if (result.ok) await applyControlResult(result);
+      else setRebuildRefused(result.error);
+    } catch (err) {
+      setRebuildRefused(err instanceof Error ? err.message : String(err));
+    }
+  }, [applyControlResult]);
+
+  useEffect(() => {
+    setClockRunning(session?.state === "running");
+  }, [session?.state]);
+
   const [askNewAttempt, setAskNewAttempt] = useState(false);
   // From the menu: clears a stale #/results/<qid> so the reset lands on the
   // exam list rather than a solutions URL.
@@ -461,13 +481,10 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
             examLabel={examLabel}
             handsOn={!isMcq}
             onSessionChange={applySession}
+            onRebuild={() => void rebuild()}
           />
         ) : session.preparing ? (
-          <Preparing
-            preparing={session.preparing}
-            detail={seedDetail}
-            onSessionChange={applySession}
-          />
+          <Preparing preparing={session.preparing} detail={seedDetail} />
         ) : onProgress ? (
           <Progress catalogVersion={catalogVersion} hosted={hosted !== undefined} />
         ) : modeBankId ? (
@@ -596,6 +613,22 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
           onConfirm={leaveResults}
           onClose={() => setAskNewAttempt(false)}
         />
+      )}
+      {rebuildRefused !== null && (
+        <Dialog title={strings.rebuild.refusedTitle} onClose={() => setRebuildRefused(null)}>
+          <p>{strings.rebuild.refusedBody}</p>
+          <p className="error-text" role="alert">
+            {rebuildRefused}
+          </p>
+          <div className="confirm-actions">
+            <button type="button" className="btn" onClick={() => setRebuildRefused(null)}>
+              {strings.rebuild.later}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => void rebuild()}>
+              {strings.rebuild.retry}
+            </button>
+          </div>
+        </Dialog>
       )}
       {session?.state === "running" && pageTitle === null && (
         <ExamTabTitle session={session} fetchedAt={fetchedAt} label={examLabel} />

@@ -109,6 +109,8 @@ const catalogExams = [
   catalogExam("cks-mock", "CKS", { available: false, comingSoon: true }),
 ];
 let startStatus = 200;
+let startCode: string | undefined;
+let resets = 0;
 let startCalls: string[] = [];
 
 let startBodies: { mode: string; domains?: string[]; awaitStart?: boolean; language?: string }[] = [];
@@ -156,12 +158,18 @@ function mockApi() {
         switchCalls.push(JSON.parse(String(init.body)).bank);
         return new Response(JSON.stringify({ job: { id: "job-1" } }), { status: 202 });
       }
+      if (url.endsWith("/api/control/reset") && init?.method === "POST") {
+        resets += 1;
+        return new Response(JSON.stringify({ error: "busy" }), { status: 409 });
+      }
       if (url.endsWith("/api/session/start") && init?.method === "POST") {
         const body = JSON.parse(String(init.body)) as { mode: string; domains?: string[]; language?: string };
         startBodies.push(body);
         startCalls.push(body.mode);
         if (startStatus === 409) {
-          return new Response(JSON.stringify({ error: "already running" }), { status: 409 });
+          return new Response(JSON.stringify({ error: "already running", code: startCode }), {
+            status: 409,
+          });
         }
         if (startStatus === 202) {
           return new Response(
@@ -334,6 +342,43 @@ describe("starting", () => {
     await waitFor(() => expect(onPreparing).toHaveBeenCalled());
     expect(screen.getByRole("button", { name: /Starting/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Start Training/ })).toBeDisabled();
+  });
+});
+
+describe("a cluster that still holds another set of questions", () => {
+  afterEach(() => {
+    startCode = undefined;
+  });
+
+  const rebuild = () => screen.queryByRole("button", { name: strings.mode.rebuild });
+
+  test("offers to rebuild the environment, and asks for a reset", async () => {
+    const user = userEvent.setup();
+    resets = 0;
+    startStatus = 409;
+    startCode = "environment_needs_reset";
+    renderMode();
+    await screen.findByRole("heading", { name: "Exam" });
+    expect(rebuild()).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Start Exam" }));
+    await user.click(await screen.findByRole("button", { name: strings.mode.rebuild }));
+
+    await waitFor(() => expect(resets).toBe(1));
+    // A refused reset is reported by App; the button is still there to try again.
+    expect(rebuild()).toBeEnabled();
+  });
+
+  test("is not offered for any other refusal", async () => {
+    const user = userEvent.setup();
+    startStatus = 409;
+    renderMode();
+    await screen.findByRole("heading", { name: "Exam" });
+
+    await user.click(screen.getByRole("button", { name: "Start Exam" }));
+    await screen.findByText("already running");
+
+    expect(rebuild()).toBeNull();
   });
 });
 

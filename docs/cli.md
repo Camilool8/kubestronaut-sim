@@ -154,10 +154,13 @@ is no authentication anywhere in this stack, and your host firewall does
 not cover a published port.
 
 The UI answers to IP addresses, `localhost`, `.localhost` and `.local`
-names, and names without a dot. Reaching it by any other name returns
+names, and names without a dot. Reaching it by any other name,
+`host.docker.internal` included, returns
 `421` until you list the name in `SIM_ALLOWED_HOSTS`, comma separated,
 with a leading `*.` for subdomains
-([why](../SECURITY.md)):
+([why](../SECURITY.md)). Write host names only, with no scheme or path.
+A reverse proxy in front should keep the `Host` header; if it cannot, list
+the name you open:
 
 ```bash
 SIM_BIND=0.0.0.0 SIM_ALLOWED_HOSTS=sim.home.arpa ./sim up

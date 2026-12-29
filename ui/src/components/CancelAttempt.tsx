@@ -8,10 +8,12 @@ import { ErrorDetails } from "./ErrorDetails";
 interface CancelAttemptProps {
   /** What happens to the work already under way, which differs per screen. */
   body: string;
+  /** Asks for a new environment, where the cancelled one cannot be reused. */
+  onRebuild?: () => void;
   onSessionChange: (session: SessionSnapshot) => void;
 }
 
-export function CancelAttempt({ body, onSessionChange }: CancelAttemptProps) {
+export function CancelAttempt({ body, onRebuild, onSessionChange }: CancelAttemptProps) {
   const [open, setOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,11 +28,21 @@ export function CancelAttempt({ body, onSessionChange }: CancelAttemptProps) {
     setError(null);
     try {
       await cancelSession();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setCancelling(false);
+      return;
+    }
+    // Straight after, and owned by the caller: this screen may be gone before
+    // the answer arrives.
+    onRebuild?.();
+    try {
       const session = await getSession();
       if (session.bank) navigate(`/exams/${session.bank}/mode`);
       onSessionChange(session);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+    } catch {
+      // Cancelled all the same; the session poll catches up.
+      close();
       setCancelling(false);
     }
   };

@@ -33,8 +33,8 @@ type asset struct {
 	ctype, hash string
 }
 
-// Handler serves the built UI out of fsys, answering any unknown path with
-// index.html. Everything is read and compressed once, here: the files are
+// Handler serves the built UI out of fsys, answering any unknown path outside
+// assets/ with index.html. Everything is read and compressed once, here: the files are
 // embedded and cannot change while the process runs.
 func Handler(fsys fs.FS) http.Handler {
 	assets := map[string]asset{}
@@ -66,6 +66,11 @@ func Handler(fsys fs.FS) http.Handler {
 		name := strings.TrimPrefix(r.URL.Path, "/")
 		a, ok := assets[name]
 		if !ok {
+			// A chunk an upgrade removed must fail, not arrive as HTML.
+			if strings.HasPrefix(name, "assets/") {
+				http.NotFound(w, r)
+				return
+			}
 			name = "index.html"
 			if a, ok = assets[name]; !ok {
 				http.Error(w, "index.html not found", http.StatusInternalServerError)
@@ -95,8 +100,11 @@ func Handler(fsys fs.FS) http.Handler {
 			if r.Header.Get("Range") == "" && acceptsGzip(r.Header.Get("Accept-Encoding")) {
 				body, etag = a.gz, etag+"-gz"
 				h.Set("Content-Encoding", "gzip")
-				// ServeContent leaves the length out of an encoded answer.
-				h.Set("Content-Length", strconv.Itoa(len(body)))
+				// ServeContent leaves the length out of an encoded answer. It
+				// may also answer a precondition with no body at all.
+				if r.Header.Get("If-Match") == "" && r.Header.Get("If-Unmodified-Since") == "" {
+					h.Set("Content-Length", strconv.Itoa(len(body)))
+				}
 			}
 		}
 		h.Set("ETag", `"`+etag+`"`)

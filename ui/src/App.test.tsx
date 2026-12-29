@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
+import { strings } from "./strings";
 import type { ControlJob, ControlStatus, SessionSnapshot } from "./api";
 import { toastStore } from "./components/toastStore";
 import { NARROW_QUERY } from "./lib/useMediaQuery";
@@ -985,5 +986,117 @@ describe("App start gate and tab titles", () => {
     render(<App />);
 
     await waitFor(() => expect(document.title).toBe("Results · CKA"));
+  });
+});
+
+describe("App cancelling a ready hands-on attempt", () => {
+  const readySession = {
+    ...idleSession,
+    bank: "ckad-mock-01",
+    preparing: {
+      jobId: "job-ready",
+      mode: "exam" as const,
+      questionCount: 16,
+      startedAt: "2026-08-02T10:14:03Z",
+      durationSeconds: 7200,
+      awaitStart: true,
+      ready: true,
+    },
+  };
+
+  afterEach(() => {
+    window.location.hash = "";
+  });
+
+  function stub(reset: Array<() => Response>) {
+    const calls: string[] = [];
+    let cancelled = false;
+    let rebuilding: object | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+        if (method !== "GET") calls.push(`${method} ${url}`);
+        if (method === "DELETE") {
+          cancelled = true;
+          return new Response(null, { status: 204 });
+        }
+        if (url.endsWith("/api/control/reset")) {
+          const answer = reset.shift()!();
+          if (answer.status === 202) rebuilding = (await answer.clone().json()).job;
+          return answer;
+        }
+        if (url.endsWith("/api/control/status")) {
+          return json(rebuilding ? { busy: true, job: rebuilding } : { busy: false });
+        }
+        if (url.endsWith("/api/boot")) return json(readyBoot);
+        if (url.endsWith("/api/session")) return json(cancelled ? idleSession : readySession);
+        if (url.endsWith("/api/exam")) return json(exam);
+        if (url.endsWith("/api/catalog")) return json(catalog);
+        return json({});
+      }),
+    );
+    return calls;
+  }
+
+  const accepted = () =>
+    new Response(
+      JSON.stringify({
+        job: { id: "job-reset", op: "reset", bank: "", state: "running", startedAt: "", phases: [] },
+      }),
+      { status: 202 },
+    );
+  const refused = () =>
+    new Response(JSON.stringify({ error: "another control operation is in flight" }), { status: 409 });
+
+  async function cancel() {
+    const user = userEvent.setup();
+    localStorage.setItem("sim.tourDone", "1");
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: strings.cancelAttempt.button }));
+    await user.click(screen.getByRole("button", { name: strings.cancelAttempt.confirm }));
+    return user;
+  }
+
+  test("ends the preparation, then rebuilds and shows the progress", async () => {
+    const calls = stub([accepted]);
+    await cancel();
+
+    expect(
+      await screen.findByRole("dialog", { name: strings.control.resetTitle }),
+    ).toBeInTheDocument();
+    expect(calls).toEqual(["DELETE /api/session", "POST /api/control/reset"]);
+  });
+
+  test("a refused rebuild says why and can be tried again", async () => {
+    const calls = stub([refused, accepted]);
+    const user = await cancel();
+
+    const dialog = await screen.findByRole("dialog", { name: strings.rebuild.refusedTitle });
+    expect(dialog).toHaveTextContent("another control operation is in flight");
+
+    await user.click(within(dialog).getByRole("button", { name: strings.rebuild.retry }));
+
+    expect(
+      await screen.findByRole("dialog", { name: strings.control.resetTitle }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: strings.rebuild.refusedTitle })).toBeNull();
+    expect(calls.filter((c) => c.endsWith("/api/control/reset"))).toHaveLength(2);
+  });
+
+  test("a rebuild that cannot be asked for says so too", async () => {
+    stub([
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+    ]);
+    const user = await cancel();
+
+    const dialog = await screen.findByRole("dialog", { name: strings.rebuild.refusedTitle });
+    expect(dialog).toHaveTextContent("Failed to fetch");
+    await user.click(within(dialog).getByRole("button", { name: strings.rebuild.later }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

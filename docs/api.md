@@ -37,6 +37,12 @@ accepts an IP address, `localhost`, a name ending in `.localhost` or
 Anything else is `421`, as JSON under `/api/` and as plain text
 elsewhere (`facilitator/internal/api/host.go`).
 
+The conductor makes its own check: writes from another origin are `403`,
+and a `Host` that is not an IP address, `localhost` or a name without a dot
+is `421` (`conductor/internal/api/origin.go`). The facilitator's
+`/api/control/` proxy therefore drops the browser's `Host`, `Origin` and
+`Sec-Fetch-Site`.
+
 Errors are `{"error":"..."}` as `application/json`
 (`facilitator/internal/api/api.go`,
 `conductor/internal/api/api.go`). Both `/healthz` endpoints answer
@@ -539,7 +545,7 @@ one field appears here and nowhere else.
 | 200 | Started. The clock is running. |
 | 202 | **Drawn, not started** — a pooled hands-on bank only. The cluster is being prepared for the questions just drawn and the clock has not begun. See [Preparing an attempt](#preparing-an-attempt). |
 | 400 | `mode` is not `exam`, `training` or `speed`; the body is non-empty and not JSON; `seed` is not six lowercase hex digits; `domains` names a domain the bank does not have; or `language` names one the bank does not ship. |
-| 409 | The environment is still starting; the caller declared a coarse pointer and this is not an mcq exam (`code: "desktop_required"` — see [The device gate](#the-device-gate)); a session is already running or ended; a preparation is already in flight; the conductor refused or could not be reached (the body carries its own words); or — pooled hands-on only — **the cluster is still holding a different draw's objects**. |
+| 409 | The environment is still starting; the caller declared a coarse pointer and this is not an mcq exam (`code: "desktop_required"` — see [The device gate](#the-device-gate)); a session is already running or ended; a preparation is already in flight; the conductor refused or could not be reached (the body carries its own words); or — pooled hands-on only — **the cluster is still holding a different draw's objects** (`code: "environment_needs_reset"`; `POST /api/control/reset`, then start again). |
 | 500 | The bank's pool cannot satisfy its own `domainWeights` at this draw size — an authoring bug `tests/bank-weights.sh` should have caught first. |
 | 503 | This build has no route to the conductor, so a pooled hands-on bank's cluster cannot be prepared. |
 
@@ -625,8 +631,11 @@ forever, and the next `POST /api/session/start` is refused 409 until the
 environment is reset.
 
 `DELETE /api/session` cancels and guarantees no attempt starts. It cannot
-stop the conductor's job, so the overlay runs to completion — harmless,
-because `setup.sh` is an idempotent apply.
+stop the conductor's job, so the overlay runs to completion, and the
+cluster keeps those objects: the next draw is refused with
+`environment_needs_reset` until a reset. The UI therefore offers no cancel
+during setup, and cancelling a ready hands-on attempt asks for the reset
+straight after.
 
 ### The start gate
 
@@ -1383,8 +1392,10 @@ request is proxied, including noVNC's WebSocket upgrade.
 
 A browser lets any page open a WebSocket, so an upgrade request is held to
 the same cross-origin rule as a write: an `Origin` naming another host is a
-403. In a hosted deployment the hub makes that comparison and drops the
-header, because it rewrites `Host` on the way to the Pod.
+403, unless its host is listed in `SIM_ALLOWED_HOSTS`, for a proxy that
+rewrites `Host`. In a hosted deployment the hub checks every write and
+upgrade itself, trusting `HUB_BASE_URL`, and drops `Origin` and
+`Sec-Fetch-Site`, because it rewrites `Host` on the way to the Pod.
 
 ### /api/control/
 

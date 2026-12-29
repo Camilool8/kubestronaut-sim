@@ -189,21 +189,30 @@ func runServer() error {
 		envOr("READY_MARKER", "/shared/ready"),
 	)
 
-	handler := api.New(ex, cfg.bankDir, mgr, g.Grade, desktopHandler, controlProxy, web.FS(), boot, g.PracticeGrade,
-		api.WithHistory(hist),
-		api.WithBanks(newBanksFetcher(conductorURL, conductorTransport)),
-		api.WithSeeder(newConductorSeeder(conductorURL, conductorTransport)),
-		api.WithPrepFile(session.PrepPath(sessionFile)),
-		api.WithDocsOpener(api.NewHTTPDocsOpener(desktopControlAddr)),
-	)
-
-	srv := &http.Server{
-		Addr:              listen,
-		Handler:           api.HostGate(handler, os.Getenv("SIM_ALLOWED_HOSTS")),
-		ReadHeaderTimeout: readHeaderTimeout,
+	build := func(hostNames api.Option) http.Handler {
+		return api.New(ex, cfg.bankDir, mgr, g.Grade, desktopHandler, controlProxy, web.FS(), boot, g.PracticeGrade,
+			hostNames,
+			api.WithHistory(hist),
+			api.WithBanks(newBanksFetcher(conductorURL, conductorTransport)),
+			api.WithSeeder(newConductorSeeder(conductorURL, conductorTransport)),
+			api.WithPrepFile(session.PrepPath(sessionFile)),
+			api.WithDocsOpener(api.NewHTTPDocsOpener(desktopControlAddr)),
+		)
 	}
+
+	srv := newServer(listen, os.Getenv("SIM_ALLOWED_HOSTS"), build)
 	log.Printf("facilitator listening on %s", listen)
 	return srv.ListenAndServe()
+}
+
+// newServer puts the host name check in front of everything build serves.
+func newServer(listen, allowedHosts string, build func(api.Option) http.Handler) *http.Server {
+	hosts := api.ParseAllowedHosts(allowedHosts)
+	return &http.Server{
+		Addr:              listen,
+		Handler:           api.HostGate(build(api.WithAllowedHosts(hosts)), hosts),
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
 }
 
 // sessionOptions is what the session loader is told about the exam. With

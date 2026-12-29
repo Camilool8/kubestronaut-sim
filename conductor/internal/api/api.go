@@ -100,7 +100,7 @@ func New(ops Ops, store *job.Store) http.Handler {
 		writeJSON(w, http.StatusAccepted, map[string]any{"job": j})
 	})
 
-	return mux
+	return guard(mux)
 }
 
 func writeOpError(w http.ResponseWriter, err error) {

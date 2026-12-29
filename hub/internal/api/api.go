@@ -90,10 +90,11 @@ func (s *Server) Handler() http.Handler {
 		mux.HandleFunc("/", s.handleProxy)
 	}
 
+	h := crossOriginGate(mux, s.BaseURL)
 	if s.Auth.Mode == auth.ModeNone {
-		return localHostGate(mux, s.BaseURL)
+		return localHostGate(h, s.BaseURL)
 	}
-	return mux
+	return h
 }
 
 type me struct {

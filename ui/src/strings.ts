@@ -116,6 +116,7 @@ export const strings = {
         `${span}, one attempt at the clock. No hints, and nothing is graded until you submit. The real exam is hands-on.`,
     },
     title: "How do you want to sit it?",
+    rebuild: "Rebuild the environment",
     lead: "Every mode uses the same tasks and the same grader. What changes is the clock and what you're allowed to lean on.",
 
     untimed: "No limit",
@@ -788,13 +789,21 @@ export const strings = {
   cancelAttempt: {
     button: "Cancel",
     title: "Cancel this attempt?",
-    bodyPreparing:
-      "Nothing has been timed. The setup already running finishes in the background, so a new start may be refused until it does.",
     bodyReady: "Nothing has been timed. You go back to choosing a mode.",
+    bodyRebuild:
+      "Nothing has been timed. Your tasks are already set up, so cancelling rebuilds the environment. That takes a few minutes, and you can start again when it finishes.",
     keep: "Keep it",
     confirm: "Cancel attempt",
     cancelling: "Cancelling…",
     failed: "We couldn't cancel. Try again.",
+  },
+
+  rebuild: {
+    refusedTitle: "The environment was not rebuilt",
+    refusedBody:
+      "Your attempt is cancelled. You cannot start a new one until the environment is rebuilt.",
+    later: "Not now",
+    retry: "Try again",
   },
 
   preparing: {

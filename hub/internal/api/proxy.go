@@ -18,6 +18,10 @@ func (s *Server) newProxy() *httputil.ReverseProxy {
 			r.Out.URL.Scheme = target.Scheme
 			r.Out.URL.Host = target.Host
 			r.Out.Host = target.Host
+			// crossOriginGate has judged these, and the Pod would compare
+			// them with its own address.
+			r.Out.Header.Del("Origin")
+			r.Out.Header.Del("Sec-Fetch-Site")
 
 		},
 
@@ -76,19 +80,6 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 			"state": live.State,
 		})
 		return
-	}
-
-	// A browser lets any page open a WebSocket, and Host is rewritten below, so
-	// this is the last place its Origin can be compared with it. Removed once
-	// checked, or the Pod would compare it with its own address and refuse.
-	if r.Header.Get("Upgrade") != "" {
-		write := r.Clone(r.Context())
-		write.Method = http.MethodPost
-		if err := http.NewCrossOriginProtection().Check(write); err != nil {
-			writeError(w, http.StatusForbidden, err.Error())
-			return
-		}
-		r.Header.Del("Origin")
 	}
 
 	s.Sessions.Touch(sess.UserID)

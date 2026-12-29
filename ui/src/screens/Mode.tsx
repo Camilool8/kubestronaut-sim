@@ -3,6 +3,7 @@ import {
   getCatalog,
   getExam,
   getSession,
+  startControlReset,
   startControlSwitch,
   startSession,
   type BanksResponse,
@@ -362,6 +363,10 @@ export function Mode({
 }: ModeProps) {
   const [starting, setStarting] = useState<SessionMode | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  // The cluster holds another attempt's questions until it is rebuilt. Kept as
+  // the catalogue version it was said at: a finished rebuild moves that on.
+  const [rebuildNeededAt, setRebuildNeededAt] = useState<number | null>(null);
+  const needsRebuild = rebuildNeededAt === catalogVersion;
   const [introOpen, setIntroOpen] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
 
@@ -418,6 +423,7 @@ export function Mode({
   const handleStart = async (mode: Exclude<SessionMode, "">, domains: string[], lang?: string) => {
     setStarting(mode);
     setStartError(null);
+    setRebuildNeededAt(null);
     try {
       const options: StartOptions = { mode };
       if (domains.length > 0) options.domains = domains;
@@ -444,6 +450,7 @@ export function Mode({
       // can mean the attempt is already running somewhere else, and the fresh
       // snapshot is what moves this tab onto it.
       setStartError(result.error);
+      if (result.code === "environment_needs_reset") setRebuildNeededAt(catalogVersion);
       setStarting(null);
       onSessionChange(await getSession());
     } catch (err) {
@@ -556,7 +563,21 @@ export function Mode({
 
               {seeds && <p className="mode-seed-notice">{strings.mode.seedNotice(drawn)}</p>}
 
-              {startError && <p className="error-text">{startError}</p>}
+              {startError && (needsRebuild || rebuildNeededAt === null) && (
+                <p className="error-text">{startError}</p>
+              )}
+              {needsRebuild && (
+                <div className="mode-load-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => void onControlStart(startControlReset)}
+                    disabled={busy}
+                  >
+                    {strings.mode.rebuild}
+                  </button>
+                </div>
+              )}
 
               <DrawPanel exam={loaded} selected={selected} onSelect={setPicked} />
 

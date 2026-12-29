@@ -21,6 +21,9 @@ var errPreparingCancelled = errors.New("the attempt was cancelled while its envi
 
 var errClusterHoldsAnotherDraw = errors.New("the exam environment is still set up for an earlier attempt's questions; reset the environment before starting a different attempt")
 
+// The UI offers a rebuild when it sees this.
+const codeEnvironmentNeedsReset = "environment_needs_reset"
+
 var errPreparationLost = errors.New("the exam service restarted while an attempt's environment was being prepared or waiting to start, and that attempt cannot be resumed; reset the environment before starting a new one")
 
 var errNothingPrepared = errors.New("no attempt is waiting to start; choose a mode to prepare one")
@@ -50,6 +53,12 @@ type Seeder interface {
 
 func WithSeeder(s Seeder) Option {
 	return func(srv *server) { srv.seeder = s }
+}
+
+// WithAllowedHosts names the hosts a WebSocket may come from although Host says
+// otherwise.
+func WithAllowedHosts(hosts AllowedHosts) Option {
+	return func(srv *server) { srv.allowedHosts = hosts }
 }
 
 func WithPrepFile(path string) Option {
@@ -188,13 +197,22 @@ func (s *server) watchPrepare(p prep) {
 	}
 }
 
+// startPreparedAttempt holds the lock across the start, so a cancel that
+// arrives during the last status poll cannot be followed by the attempt.
 func (s *server) startPreparedAttempt(p prep) {
-	if _, err := s.mgr.StartDraw(p.mode, p.dur, p.draw); err != nil {
+	s.prepMu.Lock()
+	defer s.prepMu.Unlock()
 
-		s.failPrepare(p.gen, err.Error())
+	if s.prep == nil || s.prep.gen != p.gen {
 		return
 	}
-	s.clearPrep(p.gen, "")
+	s.prep = nil
+	s.prepError = ""
+	if _, err := s.mgr.StartDraw(p.mode, p.dur, p.draw); err != nil {
+		log.Printf("facilitator: attempt not started: %v", err)
+		s.prepError = err.Error()
+	}
+	s.persistPrepLocked()
 }
 
 func (s *server) markReady(gen uint64, at time.Time) {
@@ -319,8 +337,15 @@ func (s *server) clearSeeded() {
 	s.seeded = nil
 }
 
+// controlProxy hands requests to the conductor. They have passed this server's
+// checks, and the conductor has its own on Host and origin that the browser's
+// names would not pass, so those are left behind.
 func (s *server) controlProxy() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = r.Clone(r.Context())
+		r.Host = ""
+		r.Header.Del("Origin")
+		r.Header.Del("Sec-Fetch-Site")
 		if !rebuildsCluster(r) {
 			s.control.ServeHTTP(w, r)
 			return

@@ -1,6 +1,5 @@
 import { useId, useState } from "react";
-import type { PreparingAttempt, SessionSnapshot } from "../api";
-import { CancelAttempt } from "../components/CancelAttempt";
+import type { PreparingAttempt } from "../api";
 import { PendingBar } from "../components/Pending";
 import { formatElapsed } from "../lib/format";
 import { useTick } from "../lib/useTick";
@@ -14,8 +13,6 @@ interface PreparingProps {
    * the control poll a moment after the screen does, and is absent until then.
    */
   detail?: string;
-
-  onSessionChange: (session: SessionSnapshot) => void;
 }
 
 /** "question 5 of 17" from the seed job; anything else is not a position. */
@@ -86,7 +83,7 @@ function NotifyMe() {
  * the background when there is no foreground to return to, was two views of
  * one wait.
  */
-export function Preparing({ preparing, detail, onSessionChange }: PreparingProps) {
+export function Preparing({ preparing, detail }: PreparingProps) {
   const titleId = useId();
   const now = useTick(true);
 
@@ -137,13 +134,6 @@ export function Preparing({ preparing, detail, onSessionChange }: PreparingProps
         </p>
 
         <NotifyMe />
-
-        <div className="ready-actions">
-          <CancelAttempt
-            body={strings.cancelAttempt.bodyPreparing}
-            onSessionChange={onSessionChange}
-          />
-        </div>
       </div>
     </div>
   );

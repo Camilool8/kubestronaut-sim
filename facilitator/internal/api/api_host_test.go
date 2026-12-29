@@ -1,12 +1,19 @@
 package api_test
 
 import (
+	"bytes"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
+	"testing/fstest"
+	"time"
 
 	"kubestronaut-sim/facilitator/internal/api"
+	"kubestronaut-sim/facilitator/internal/exam"
+	"kubestronaut-sim/facilitator/internal/session"
 )
 
 func askAs(h http.Handler, host, path string, headers ...string) *httptest.ResponseRecorder {
@@ -22,7 +29,7 @@ func askAs(h http.Handler, host, path string, headers ...string) *httptest.Respo
 
 func TestHostGate(t *testing.T) {
 	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})
-	h := api.HostGate(ok, " Sim.Example.com:443 , *.tail1234.ts.net,, box.lan. ")
+	h := api.HostGate(ok, api.ParseAllowedHosts(" Sim.Example.com:443 , *.tail1234.ts.net,, box.lan. "))
 
 	allowed := []string{
 		"localhost", "localhost:8080", "LocalHost.:8080", "sim.localhost:8080",
@@ -56,7 +63,7 @@ func TestHostGate(t *testing.T) {
 }
 
 func TestHostGateEmptyHostBeforeHTTP11(t *testing.T) {
-	h := api.HostGate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}), "")
+	h := api.HostGate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}), api.AllowedHosts{})
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Host, req.Proto, req.ProtoMajor, req.ProtoMinor = "", "HTTP/1.0", 1, 0
 	rec := httptest.NewRecorder()
@@ -70,7 +77,7 @@ func TestHostGateEmptyHostBeforeHTTP11(t *testing.T) {
 // every route has to refuse it on the name alone.
 func TestHostGateCoversEveryRoute(t *testing.T) {
 	ts := newTestServer(t)
-	h := api.HostGate(ts.handler, "")
+	h := api.HostGate(ts.handler, api.AllowedHosts{})
 
 	for _, path := range []string{"/", "/assets/app.js", "/healthz", "/api/exam", "/api/history", "/api/control/status", "/desktop/", "/desktop/websockify"} {
 		rec := askAs(h, "evil.example:8080", path,
@@ -102,5 +109,64 @@ func TestHostGateCoversEveryRoute(t *testing.T) {
 		if rec := askAs(h, host, "/healthz"); rec.Code != http.StatusOK {
 			t.Errorf("/healthz as %q = %d, want 200", host, rec.Code)
 		}
+	}
+}
+
+func TestAllowedHostsSaysWhatItIgnores(t *testing.T) {
+	var out bytes.Buffer
+	log.SetOutput(&out)
+	defer log.SetOutput(os.Stderr)
+
+	hosts := api.ParseAllowedHosts("https://sim.example.com, box.lan/, my box,ok.example")
+
+	for _, bad := range []string{`"https://sim.example.com"`, `"box.lan/"`, `"my box"`} {
+		if !strings.Contains(out.String(), bad) {
+			t.Errorf("no log line for %s: %q", bad, out.String())
+		}
+	}
+	if strings.Contains(out.String(), "ok.example") {
+		t.Errorf("a good entry was reported: %q", out.String())
+	}
+	h := api.HostGate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}), hosts)
+	if rec := askAs(h, "ok.example", "/"); rec.Code != http.StatusOK {
+		t.Errorf("the good entry = %d", rec.Code)
+	}
+}
+
+// A proxy that rewrites Host leaves a WebSocket with an Origin that matches
+// nothing, and a browser may send no Sec-Fetch-Site to say it is its own.
+func TestWebSocketFromAListedName(t *testing.T) {
+	ex, err := exam.Load(examJSON, bankDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mgr, err := session.New(t.TempDir()+"/session.json", ex.Name, ex.Duration, time.Now, func() {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := api.New(ex, bankDir, mgr, func() {}, fakeDesktop, fakeControl, fstest.MapFS{}, nil, nil,
+		api.WithAllowedHosts(api.ParseAllowedHosts("sim.example.org")))
+
+	for origin, want := range map[string]int{
+		"https://sim.example.org":      http.StatusTeapot,
+		"https://SIM.example.org:8443": http.StatusTeapot,
+		"https://attacker.example":     http.StatusForbidden,
+		"http://192.168.1.9":           http.StatusForbidden,
+		"null":                         http.StatusForbidden,
+	} {
+		rec := askAs(h, "facilitator:8080", "/desktop/websockify",
+			"Connection", "Upgrade", "Upgrade", "websocket", "Origin", origin)
+		if rec.Code != want {
+			t.Errorf("Origin %s = %d, want %d", origin, rec.Code, want)
+		}
+	}
+
+	// Only the handshake: a write is still held to the ordinary rule.
+	req := httptest.NewRequest(http.MethodPost, "/api/session/end", nil)
+	req.Header.Set("Origin", "https://sim.example.org")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Errorf("POST from a listed name with another Host = %d, want 403", rec.Code)
 	}
 }

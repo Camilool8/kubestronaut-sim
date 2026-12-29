@@ -12,6 +12,8 @@ interface ReadyProps {
   /** A hands-on exam needs a desktop before its clock may start. */
   handsOn?: boolean;
   onSessionChange: (session: SessionSnapshot) => void;
+  /** A cancelled hands-on attempt leaves its tasks on the cluster. */
+  onRebuild?: () => void;
 }
 
 const notified = new Set<string>();
@@ -33,7 +35,7 @@ function useReadyNotice(jobId: string, title: string, body: string) {
   }, [jobId, title, body]);
 }
 
-export function Ready({ preparing, examLabel, handsOn, onSessionChange }: ReadyProps) {
+export function Ready({ preparing, examLabel, handsOn, onSessionChange, onRebuild }: ReadyProps) {
   const verdict = useDesktopGate();
   const overridden = useGateOverridden();
   const gated = handsOn && (verdict === "blocked" || (verdict === "narrow" && !overridden));
@@ -55,10 +57,12 @@ export function Ready({ preparing, examLabel, handsOn, onSessionChange }: ReadyP
   );
 
   useEffect(() => {
-    if (introOpen || !focusHeading.current) return;
+    // Behind the desktop gate there is no heading yet; wait for it.
+    const heading = headingRef.current;
+    if (introOpen || !focusHeading.current || !heading) return;
     focusHeading.current = false;
-    headingRef.current?.focus({ preventScroll: true });
-  }, [introOpen]);
+    heading.focus({ preventScroll: true });
+  }, [introOpen, gated]);
 
   const closeIntro = useCallback(() => {
     markIntroSeen();
@@ -83,7 +87,11 @@ export function Ready({ preparing, examLabel, handsOn, onSessionChange }: ReadyP
   };
 
   const cancel = (
-    <CancelAttempt body={strings.cancelAttempt.bodyReady} onSessionChange={onSessionChange} />
+    <CancelAttempt
+      body={handsOn ? strings.cancelAttempt.bodyRebuild : strings.cancelAttempt.bodyReady}
+      onRebuild={handsOn ? onRebuild : undefined}
+      onSessionChange={onSessionChange}
+    />
   );
 
   if (gated) {

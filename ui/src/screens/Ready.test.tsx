@@ -273,6 +273,16 @@ describe("Ready on a device that cannot sit a hands-on exam", () => {
     expect(start()).not.toBeNull();
   });
 
+  test("continuing anyway moves focus to the heading it reveals", async () => {
+    matchMediaMock([NARROW_QUERY]);
+    const user = userEvent.setup();
+    render(<Ready handsOn preparing={ready()} examLabel="CKA" onSessionChange={() => {}} />);
+
+    await user.click(screen.getByRole("button", { name: strings.mobile.continueAnyway }));
+
+    expect(screen.getByRole("heading", { level: 1, name: "Your 16 tasks are ready" })).toHaveFocus();
+  });
+
   test("multiple choice is never gated", () => {
     matchMediaMock([NARROW_QUERY, TOUCH_ONLY_QUERY]);
     render(<Ready preparing={ready()} examLabel="KCNA" onSessionChange={() => {}} />);
@@ -282,12 +292,107 @@ describe("Ready on a device that cannot sit a hands-on exam", () => {
 });
 
 describe("Ready cancel", () => {
-  test("offers a cancel behind a confirm dialog", async () => {
+  afterEach(() => {
+    window.location.hash = "";
+  });
+
+  const idle: SessionSnapshot = { ...running, state: "idle" };
+
+  function stubCancel(status = 204) {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        calls.push(`${method} ${String(input)}`);
+        if (method === "DELETE") {
+          return status === 204
+            ? new Response(null, { status })
+            : new Response(JSON.stringify({ error: "disk full" }), { status });
+        }
+        return new Response(JSON.stringify(idle), { status: 200 });
+      }),
+    );
+    return calls;
+  }
+
+  async function open(props: Partial<Parameters<typeof Ready>[0]> = {}) {
     const user = userEvent.setup();
-    render(<Ready preparing={ready()} examLabel="CKA" onSessionChange={() => {}} />);
-
+    render(<Ready preparing={ready()} examLabel="CKA" onSessionChange={() => {}} {...props} />);
     await user.click(screen.getByRole("button", { name: strings.cancelAttempt.button }));
+    return { user, dialog: screen.getByRole("dialog", { name: strings.cancelAttempt.title }) };
+  }
 
-    expect(screen.getByRole("dialog", { name: strings.cancelAttempt.title })).toBeTruthy();
+  const confirm = (dialog: HTMLElement) =>
+    within(dialog).getByRole("button", { name: strings.cancelAttempt.confirm });
+
+  test("asks first, and keeping the attempt sends nothing", async () => {
+    const calls = stubCancel();
+    const { user, dialog } = await open();
+
+    await user.click(within(dialog).getByRole("button", { name: strings.cancelAttempt.keep }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
+  test("a hands-on exam says the environment is rebuilt, ends the attempt, then asks for it", async () => {
+    const calls = stubCancel();
+    const onRebuild = vi.fn(() => void calls.push("rebuild"));
+    const onSessionChange = vi.fn();
+    const { user, dialog } = await open({ handsOn: true, onRebuild, onSessionChange });
+    expect(dialog).toHaveTextContent(strings.cancelAttempt.bodyRebuild);
+
+    await user.click(confirm(dialog));
+
+    await waitFor(() => expect(onSessionChange).toHaveBeenCalledWith(idle));
+    expect(calls).toEqual(["DELETE /api/session", "rebuild", "GET /api/session"]);
+    expect(window.location.hash).toBe("#/exams/cka-mock-01/mode");
+  });
+
+  test("multiple choice just goes back", async () => {
+    stubCancel();
+    const onRebuild = vi.fn();
+    const onSessionChange = vi.fn();
+    const { user, dialog } = await open({ onRebuild, onSessionChange });
+    expect(dialog).toHaveTextContent(strings.cancelAttempt.bodyReady);
+
+    await user.click(confirm(dialog));
+
+    await waitFor(() => expect(onSessionChange).toHaveBeenCalledWith(idle));
+    expect(onRebuild).not.toHaveBeenCalled();
+  });
+
+  test("a session that cannot be re-read afterwards is not a failed cancel", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push(init?.method ?? "GET");
+        if (init?.method === "DELETE") return new Response(null, { status: 204 });
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    const { user, dialog } = await open();
+
+    await user.click(confirm(dialog));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls).toEqual(["DELETE", "GET"]);
+  });
+
+  test("a failure stays on screen, says why, and rebuilds nothing", async () => {
+    stubCancel(500);
+    const onRebuild = vi.fn();
+    const onSessionChange = vi.fn();
+    const { user, dialog } = await open({ handsOn: true, onRebuild, onSessionChange });
+
+    await user.click(confirm(dialog));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(strings.cancelAttempt.failed);
+    expect(dialog.querySelector("details")?.textContent).toContain("disk full");
+    expect(confirm(dialog)).toBeEnabled();
+    expect(onRebuild).not.toHaveBeenCalled();
+    expect(onSessionChange).not.toHaveBeenCalled();
   });
 });

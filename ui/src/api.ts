@@ -430,7 +430,7 @@ export type StartSessionResponse =
   | { ok: true; session: SessionSnapshot; poolChanged: boolean }
 
   | { ok: true; preparing: PreparingAttempt; poolChanged: boolean }
-  | { ok: false; error: string };
+  | { ok: false; error: string; code?: string };
 
 export async function startSession(
   options: StartOptions | Exclude<SessionMode, ""> = "exam",
@@ -444,7 +444,12 @@ export async function startSession(
     signal,
   });
   if (res.status === 409) {
-    return { ok: false, error: await readError(res) };
+    const code = await res
+      .clone()
+      .json()
+      .then((b: { code?: string }) => b.code)
+      .catch(() => undefined);
+    return { ok: false, error: await readError(res), code };
   }
   if (!res.ok) {
     throw await apiError(res);

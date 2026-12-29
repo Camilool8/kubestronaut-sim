@@ -47,7 +47,14 @@ authentication:
   `tests/smoke.sh`, none of which a browser can impersonate.
 
   The desktop's WebSocket is held to the same rule, since a browser lets any
-  page open one and it takes keystrokes.
+  page open one and it takes keystrokes. Some browsers send only `Origin`
+  there, so a reverse proxy in front must keep the `Host` header, or the
+  name you open must be listed in `SIM_ALLOWED_HOSTS` (below).
+
+  The hub applies the same check to its whole mux in every auth mode, and
+  the conductor to its own routes, which also answers only to an IP
+  address, `localhost` or a name without a dot. The conductor is not
+  published, but on Linux the host can usually reach container addresses.
 
 - **A host name check on every route.** A hostile site can re-point its
   own name at `127.0.0.1` (DNS rebinding). The browser then treats it as
@@ -55,15 +62,21 @@ authentication:
   page can read as well as write. The facilitator therefore answers only
   to an IP address, `localhost`, a name ending in `.localhost` or
   `.local`, or a name without a dot. Any other `Host` gets `421`. To use
-  another name, such as a Tailscale or router-assigned one, or one your
-  own reverse proxy forwards, list it in `SIM_ALLOWED_HOSTS`:
+  another name, such as a Tailscale or router-assigned one,
+  `host.docker.internal`, or one your own reverse proxy forwards, list it
+  in `SIM_ALLOWED_HOSTS`:
 
   ```bash
   SIM_ALLOWED_HOSTS='sim.example.com,*.tail1234.ts.net' ./sim up
   ```
 
   Names are comma separated, case and port are ignored, and a leading
-  `*.` matches subdomains.
+  `*.` matches subdomains. An entry with a scheme, a path or a space is
+  ignored, with a line in the facilitator's log.
+
+  `.local` names are answered by multicast on the local network, so on a
+  network you do not trust another device can claim one. Use the IP
+  address there.
 
 The second exists because the first does not address the attacker who
 matters here. A page in another tab can send a `POST` to `:8080` from

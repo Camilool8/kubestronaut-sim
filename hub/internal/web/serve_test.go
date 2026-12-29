@@ -91,7 +91,7 @@ func TestCaching(t *testing.T) {
 		t.Errorf("asset Cache-Control = %q", got)
 	}
 	// A missing asset gets the shell, which must never be cached as that asset.
-	for _, path := range []string{"/", "/index.html", "/favicon.svg", "/exams", "/assets", "/assets/gone-1.js"} {
+	for _, path := range []string{"/", "/index.html", "/favicon.svg", "/exams", "/assets"} {
 		rec := get(t, "GET", path, "Accept-Encoding", "gzip")
 		etag := rec.Header().Get("ETag")
 		if rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-cache" || etag == "" {
@@ -139,6 +139,30 @@ func TestSecurityHeaders(t *testing.T) {
 		}
 		if strings.Contains(csp, "unsafe-eval") || strings.Contains(csp, "script-src 'self' 'unsafe-inline'") {
 			t.Errorf("%s: CSP %q allows any script", path, csp)
+		}
+	}
+}
+
+// The shell in place of a chunk an upgrade removed would be parsed as script.
+func TestMissingAssetIsNotFound(t *testing.T) {
+	for _, path := range []string{"/assets/gone-1.js", "/assets/gone-1.css", "/assets/"} {
+		rec := get(t, "GET", path, "Accept-Encoding", "gzip")
+		if rec.Code != 404 || strings.Contains(rec.Body.String(), "<div id=root>") {
+			t.Errorf("%s = %d %q, want 404", path, rec.Code, rec.Body)
+		}
+		if got := rec.Header().Get("Cache-Control"); strings.Contains(got, "immutable") {
+			t.Errorf("%s: a miss is cached as %q", path, got)
+		}
+	}
+}
+
+// A failed precondition has no body, so a length set for the file would be a lie.
+func TestPreconditionsDoNotPromiseABody(t *testing.T) {
+	for _, header := range [][2]string{{"If-Match", `"nope"`}, {"If-Unmodified-Since", "Thu, 01 Jan 1970 00:00:00 GMT"}} {
+		rec := get(t, "GET", "/assets/app-abc123.js", "Accept-Encoding", "gzip", header[0], header[1])
+		length := rec.Header().Get("Content-Length")
+		if length != "" && length != strconv.Itoa(rec.Body.Len()) {
+			t.Errorf("%s: %d promises %s bytes and sends %d", header[0], rec.Code, length, rec.Body.Len())
 		}
 	}
 }
