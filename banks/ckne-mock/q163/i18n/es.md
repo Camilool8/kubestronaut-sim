@@ -9,8 +9,8 @@ Las aplicaciones informan de timeouts DNS intermitentes de EXACTAMENTE 5 segundo
 - Un cable de red defectuoso en uno de los nodos
 - CoreDNS es lento bajo cualquier carga
 - TTL cero en los registros devueltos por el upstream
-- Una carrera de conntrack entre consultas UDP
+- Carrera de conntrack entre consultas UDP paralelas
 
 ## Solution
 
-**Una carrera de conntrack entre consultas UDP** es la respuesta correcta: Los "5 segundos malditos": drops provocados por una carrera de inserción en conntrack con UDP. NodeLocal DNSCache elimina NAT de la ruta y utiliza TCP hacia el upstream; es la corrección estructural más recomendada.
+**Carrera de conntrack entre consultas UDP paralelas** es la respuesta correcta: Los "5 segundos malditos": drops provocados por una carrera de inserción en conntrack con UDP. NodeLocal DNSCache elimina NAT de la ruta y utiliza TCP hacia el upstream; es la corrección estructural más recomendada.

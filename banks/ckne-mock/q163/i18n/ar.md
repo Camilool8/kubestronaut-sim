@@ -9,8 +9,8 @@
 - كابل شبكة سيئ
 - CoreDNS بطيء دائماً تحت الحمل
 - TTL صفر من upstream
-- conntrack race بين طلبات UDP
+- conntrack race بين طلبات UDP متوازية
 
 ## Solution
 
-**conntrack race بين طلبات UDP** هي الإجابة الصحيحة: تنتج ظاهرة الخمس ثوان من drops بسبب race عند إدخال اتصالات UDP في conntrack. يزيل NodeLocal DNSCache مسار NAT محلياً ويتصل upstream عبر TCP، وهو الحل الهيكلي الموصى به.
+**conntrack race بين طلبات UDP متوازية** هي الإجابة الصحيحة: تنتج ظاهرة الخمس ثوان من drops بسبب race عند إدخال اتصالات UDP في conntrack. يزيل NodeLocal DNSCache مسار NAT محلياً ويتصل upstream عبر TCP، وهو الحل الهيكلي الموصى به.

@@ -8,9 +8,9 @@
 
 - CoreDNS تالف ويرد متأخراً
 - TTL للسجل صفر
-- توسيع عبر search domains
+- توسيع عبر search domains (ndots:5)
 - نقص bandwidth بين العقد وCoreDNS
 
 ## Solution
 
-**توسيع عبر search domains** هي الإجابة الصحيحة: مع `ndots:5` يُوسّع أي اسم بأقل من خمس نقاط عبر search domains قبل الاستعلام المطلق، ما يولد عدة NXDOMAIN. تجبر النقطة النهائية الاستعلام المطلق، ويمكن ضبط `dnsConfig.options ndots:1` لكل pod.
+**توسيع عبر search domains (ndots:5)** هي الإجابة الصحيحة: مع `ndots:5` يُوسّع أي اسم بأقل من خمس نقاط عبر search domains قبل الاستعلام المطلق، ما يولد عدة NXDOMAIN. تجبر النقطة النهائية الاستعلام المطلق، ويمكن ضبط `dnsConfig.options ndots:1` لكل pod.

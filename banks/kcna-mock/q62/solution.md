@@ -1,4 +1,4 @@
-**Add a toleration for `dedicated=gpu` to the Pod** is correct: every node has the taint `dedicated=gpu`, and a taint keeps away each Pod that does not tolerate it. The event says that all three nodes have a taint this Pod does not tolerate, and the description of the nodes names it. With a matching toleration in `spec.tolerations`, the nodes become possible choices again.
+**Add a toleration for `dedicated=gpu` to the Pod** is correct: every node has the taint `dedicated=gpu:NoSchedule`, and such a taint keeps away each new Pod that does not tolerate it. The event says that all three nodes have a taint this Pod does not tolerate, and the description of the nodes names it. With a matching toleration in `spec.tolerations`, the nodes become possible choices again.
 
 Why the others are wrong:
 

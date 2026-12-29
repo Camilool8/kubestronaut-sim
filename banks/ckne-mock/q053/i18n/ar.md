@@ -13,4 +13,4 @@
 
 ## Solution
 
-**فقد packets في المسار** هي الإجابة الصحيحة: زيادة TCP retransmissions تعني فقداً في packets في المسار (MTU أو fragmentation أو طوابير ممتلئة أو رابط سيئ). سبب شائع هو MTU غير صحيحة مع overlay مثل VXLAN. تحقق عبر `ping -M do -s 1472` و`tcpdump` وإعداد MTU في CNI.
+**فقد packets في المسار** هي الإجابة الصحيحة: زيادة TCP retransmissions تعني فقدان packets في المسار (MTU أو fragmentation أو طوابير ممتلئة أو رابط سيئ). سبب شائع هو MTU غير صحيحة مع overlay مثل VXLAN. تحقق عبر `ping -M do -s 1472` و`tcpdump` وإعداد MTU في CNI.
