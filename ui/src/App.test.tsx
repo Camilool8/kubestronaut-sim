@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
+import { reloadOnStaleChunk } from "./lib/staleChunk";
 import { strings } from "./strings";
 import type { ControlJob, ControlStatus, SessionSnapshot } from "./api";
 import { toastStore } from "./components/toastStore";
@@ -1008,7 +1009,7 @@ describe("App cancelling a ready hands-on attempt", () => {
     window.location.hash = "";
   });
 
-  function stub(reset: Array<() => Response>) {
+  function stub(reset: Array<() => Response>, elsewhere?: { op: string }) {
     const calls: string[] = [];
     let cancelled = false;
     let rebuilding: object | null = null;
@@ -1029,7 +1030,13 @@ describe("App cancelling a ready hands-on attempt", () => {
           return answer;
         }
         if (url.endsWith("/api/control/status")) {
-          return json(rebuilding ? { busy: true, job: rebuilding } : { busy: false });
+          if (rebuilding) return json({ busy: true, job: rebuilding });
+          // What another tab started, seen once this one has cancelled.
+          if (elsewhere && cancelled) {
+            const job = { id: "job-other", bank: "", state: "running", startedAt: "", phases: [] };
+            return json({ busy: true, job: { ...job, ...elsewhere } });
+          }
+          return json({ busy: false });
         }
         if (url.endsWith("/api/boot")) return json(readyBoot);
         if (url.endsWith("/api/session")) return json(cancelled ? idleSession : readySession);
@@ -1086,6 +1093,25 @@ describe("App cancelling a ready hands-on attempt", () => {
     expect(calls.filter((c) => c.endsWith("/api/control/reset"))).toHaveLength(2);
   });
 
+  test("a reset another tab already started is shown, not called a failure", async () => {
+    stub([refused], { op: "reset" });
+    await cancel();
+
+    expect(
+      await screen.findByRole("dialog", { name: strings.control.resetTitle }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: strings.rebuild.refusedTitle })).toBeNull();
+  });
+
+  test("some other job being in the way is still a refusal", async () => {
+    stub([refused], { op: "seed" });
+    await cancel();
+
+    expect(
+      await screen.findByRole("dialog", { name: strings.rebuild.refusedTitle }),
+    ).toBeInTheDocument();
+  });
+
   test("a rebuild that cannot be asked for says so too", async () => {
     stub([
       () => {
@@ -1098,5 +1124,49 @@ describe("App cancelling a ready hands-on attempt", () => {
     expect(dialog).toHaveTextContent("Failed to fetch");
     await user.click(within(dialog).getByRole("button", { name: strings.rebuild.later }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("App and a chunk an upgrade removed", () => {
+  test("holds the reload while the clock runs, and no longer once it is gone", async () => {
+    const running: SessionSnapshot = {
+      ...idleSession,
+      state: "running",
+      bank: "ckad-mock-01",
+      mode: "exam",
+      startedAt: new Date().toISOString(),
+      durationSeconds: 7200,
+      remainingSeconds: 7200,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+        if (url.endsWith("/api/control/status")) return json({ busy: false });
+        if (url.endsWith("/api/boot")) return json(readyBoot);
+        if (url.endsWith("/api/session")) return json(running);
+        if (url.endsWith("/api/exam")) return json(exam);
+        if (url.endsWith("/api/catalog")) return json(catalog);
+        return json({});
+      }),
+    );
+    localStorage.setItem("sim.tourDone", "1");
+    sessionStorage.clear();
+    const reload = vi.fn();
+    const stop = reloadOnStaleChunk(reload);
+    const missingChunk = () => window.dispatchEvent(new Event("vite:preloadError"));
+
+    const { unmount } = render(<App />);
+    await screen.findByRole("button", { name: "Submit exam" });
+    missingChunk();
+    expect(reload).not.toHaveBeenCalled();
+
+    unmount();
+    missingChunk();
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    stop();
+    sessionStorage.clear();
   });
 });

@@ -136,16 +136,7 @@ func TestAllowedHostsSaysWhatItIgnores(t *testing.T) {
 // A proxy that rewrites Host leaves a WebSocket with an Origin that matches
 // nothing, and a browser may send no Sec-Fetch-Site to say it is its own.
 func TestWebSocketFromAListedName(t *testing.T) {
-	ex, err := exam.Load(examJSON, bankDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mgr, err := session.New(t.TempDir()+"/session.json", ex.Name, ex.Duration, time.Now, func() {})
-	if err != nil {
-		t.Fatal(err)
-	}
-	h := api.New(ex, bankDir, mgr, func() {}, fakeDesktop, fakeControl, fstest.MapFS{}, nil, nil,
-		api.WithAllowedHosts(api.ParseAllowedHosts("sim.example.org")))
+	h := listedDesktop(t, "sim.example.org")
 
 	for origin, want := range map[string]int{
 		"https://sim.example.org":      http.StatusTeapot,
@@ -168,5 +159,47 @@ func TestWebSocketFromAListedName(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusForbidden {
 		t.Errorf("POST from a listed name with another Host = %d, want 403", rec.Code)
+	}
+}
+
+func listedDesktop(t *testing.T, list string) http.Handler {
+	t.Helper()
+	ex, err := exam.Load(examJSON, bankDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mgr, err := session.New(t.TempDir()+"/session.json", ex.Name, ex.Duration, time.Now, func() {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return api.New(ex, bankDir, mgr, func() {}, fakeDesktop, fakeControl, fstest.MapFS{}, nil, nil,
+		api.WithAllowedHosts(api.ParseAllowedHosts(list)))
+}
+
+// A wildcard is every machine of a tailnet, and another port is another
+// program: neither may drive the desktop. Nor may a page the browser itself
+// says is from elsewhere.
+func TestWebSocketAllowanceIsNarrow(t *testing.T) {
+	h := listedDesktop(t, "sim.example.org,*.tail1234.ts.net")
+	for _, tc := range []struct {
+		name, host, origin, site string
+		want                     int
+	}{
+		{"wildcard entry", "facilitator:8080", "https://other.tail1234.ts.net", "", http.StatusForbidden},
+		{"the wildcard itself", "facilitator:8080", "https://*.tail1234.ts.net", "", http.StatusForbidden},
+		{"another port", "sim.example.org:8080", "http://sim.example.org:3000", "", http.StatusForbidden},
+		{"default port against another", "sim.example.org:8080", "https://sim.example.org", "", http.StatusForbidden},
+		{"default port written out", "sim.example.org:443", "https://sim.example.org", "", http.StatusTeapot},
+		{"cross-site", "facilitator:8080", "https://sim.example.org", "cross-site", http.StatusForbidden},
+		{"same-site", "facilitator:8080", "https://sim.example.org", "same-site", http.StatusForbidden},
+		{"exact entry", "facilitator:8080", "https://sim.example.org", "", http.StatusTeapot},
+	} {
+		headers := []string{"Connection", "Upgrade", "Upgrade", "websocket", "Origin", tc.origin}
+		if tc.site != "" {
+			headers = append(headers, "Sec-Fetch-Site", tc.site)
+		}
+		if rec := askAs(h, tc.host, "/desktop/websockify", headers...); rec.Code != tc.want {
+			t.Errorf("%s = %d, want %d", tc.name, rec.Code, tc.want)
+		}
 	}
 }

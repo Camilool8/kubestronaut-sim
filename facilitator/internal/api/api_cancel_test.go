@@ -65,3 +65,33 @@ func TestCancelDuringTheLastStatusPollDoesNotStartTheAttempt(t *testing.T) {
 		t.Errorf("state after cancel = %q, want idle", state)
 	}
 }
+
+// An accepted rebuild has cleaned nothing yet, and a failed one never will.
+func TestLeftoverTasksBlockAStartUntilTheRebuildSucceeds(t *testing.T) {
+	for _, op := range []string{"reset", "switch"} {
+		seeder := newFakeSeeder()
+		conductor := &conductorStub{status: seedDoneStatus}
+		ts, _ := newHandsOnPoolServer(t, seeder, conductor, t.TempDir()+"/session.json")
+		prepareReady(t, ts, seeder)
+		ts.do(t, http.MethodDelete, "/api/session")
+		if rec := ts.do(t, http.MethodPost, "/api/control/"+op); rec.Code != http.StatusAccepted {
+			t.Fatalf("%s = %d", op, rec.Code)
+		}
+
+		for _, tc := range []struct {
+			status string
+			want   int
+		}{
+			{`{"busy":true,"job":{"id":"job-2","op":"` + op + `"},"lastJob":{"id":"job-1","op":"seed"}}`, http.StatusConflict},
+			{`{"busy":false,"lastJob":{"id":"job-2","op":"` + op + `","error":"create cluster failed"}}`, http.StatusConflict},
+			{`{"busy":false}`, http.StatusConflict},
+			{`{"busy":false,"lastJob":{"id":"job-3","op":"` + op + `"}}`, http.StatusAccepted},
+		} {
+			conductor.setStatus(tc.status)
+			rec := ts.doJSON(t, http.MethodPost, "/api/session/start", awaitBody)
+			if rec.Code != tc.want {
+				t.Errorf("%s: start with %s = %d, want %d", op, tc.status, rec.Code, tc.want)
+			}
+		}
+	}
+}

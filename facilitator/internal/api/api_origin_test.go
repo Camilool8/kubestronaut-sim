@@ -145,7 +145,7 @@ func TestSafeMethodsSurviveCrossOrigin(t *testing.T) {
 		"/healthz":             http.StatusOK,
 		"/api/exam":            http.StatusOK,
 		"/api/session":         http.StatusOK,
-		"/api/control/status":  http.StatusAccepted, // fakeControl's answer
+		"/api/control/banks":   http.StatusAccepted, // fakeControl's answer
 		"/api/history/summary": http.StatusServiceUnavailable,
 	}
 

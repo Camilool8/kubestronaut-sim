@@ -334,8 +334,15 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
     setRebuildRefused(null);
     try {
       const result = await startControlReset();
-      if (result.ok) await applyControlResult(result);
-      else setRebuildRefused(result.error);
+      if (result.ok) return await applyControlResult(result);
+      // Refused because another tab's reset is already running: that is the
+      // rebuild that was wanted.
+      const running = await getControlStatus().catch(() => null);
+      if (running?.busy && running.job?.op === "reset") {
+        await applyControlResult({ ok: true, job: running.job });
+      } else {
+        setRebuildRefused(result.error);
+      }
     } catch (err) {
       setRebuildRefused(err instanceof Error ? err.message : String(err));
     }
@@ -343,6 +350,7 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
 
   useEffect(() => {
     setClockRunning(session?.state === "running");
+    return () => setClockRunning(false);
   }, [session?.state]);
 
   const [askNewAttempt, setAskNewAttempt] = useState(false);

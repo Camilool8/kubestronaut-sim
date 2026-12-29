@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"net/http/httputil"
@@ -189,28 +190,44 @@ func runServer() error {
 		envOr("READY_MARKER", "/shared/ready"),
 	)
 
-	build := func(hostNames api.Option) http.Handler {
-		return api.New(ex, cfg.bankDir, mgr, g.Grade, desktopHandler, controlProxy, web.FS(), boot, g.PracticeGrade,
-			hostNames,
+	srv := newServer(listen, os.Getenv("SIM_ALLOWED_HOSTS"), apiDeps{
+		ex: ex, bankDir: cfg.bankDir, mgr: mgr, grade: g.Grade, desktop: desktopHandler,
+		control: controlProxy, ui: web.FS(), boot: boot, practice: g.PracticeGrade,
+		opts: []api.Option{
 			api.WithHistory(hist),
 			api.WithBanks(newBanksFetcher(conductorURL, conductorTransport)),
 			api.WithSeeder(newConductorSeeder(conductorURL, conductorTransport)),
 			api.WithPrepFile(session.PrepPath(sessionFile)),
 			api.WithDocsOpener(api.NewHTTPDocsOpener(desktopControlAddr)),
-		)
-	}
-
-	srv := newServer(listen, os.Getenv("SIM_ALLOWED_HOSTS"), build)
+		},
+	})
 	log.Printf("facilitator listening on %s", listen)
 	return srv.ListenAndServe()
 }
 
-// newServer puts the host name check in front of everything build serves.
-func newServer(listen, allowedHosts string, build func(api.Option) http.Handler) *http.Server {
+// apiDeps is what api.New needs, apart from the host names.
+type apiDeps struct {
+	ex       *exam.Exam
+	bankDir  string
+	mgr      *session.Manager
+	grade    api.Grader
+	desktop  http.Handler
+	control  http.Handler
+	ui       fs.FS
+	boot     *bootstate.Reader
+	practice api.PracticeGrader
+	opts     []api.Option
+}
+
+// newServer gives the listed host names to both checks that need them: the
+// gate in front of everything, and the desktop's WebSocket.
+func newServer(listen, allowedHosts string, d apiDeps) *http.Server {
 	hosts := api.ParseAllowedHosts(allowedHosts)
+	handler := api.New(d.ex, d.bankDir, d.mgr, d.grade, d.desktop, d.control, d.ui, d.boot, d.practice,
+		append(d.opts, api.WithAllowedHosts(hosts))...)
 	return &http.Server{
 		Addr:              listen,
-		Handler:           api.HostGate(build(api.WithAllowedHosts(hosts)), hosts),
+		Handler:           api.HostGate(handler, hosts),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 }

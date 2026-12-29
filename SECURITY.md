@@ -47,9 +47,12 @@ authentication:
   `tests/smoke.sh`, none of which a browser can impersonate.
 
   The desktop's WebSocket is held to the same rule, since a browser lets any
-  page open one and it takes keystrokes. Some browsers send only `Origin`
-  there, so a reverse proxy in front must keep the `Host` header, or the
-  name you open must be listed in `SIM_ALLOWED_HOSTS` (below).
+  page open one and it takes keystrokes.
+
+  A reverse proxy in front must keep the `Host` header. Over plain http the
+  browser sends only `Origin`, so every write through a proxy that rewrites
+  `Host` is refused. Listing the exact name you open in `SIM_ALLOWED_HOSTS`
+  (below) only lets the desktop connect; a `*.` entry does not.
 
   The hub applies the same check to its whole mux in every auth mode, and
   the conductor to its own routes, which also answers only to an IP

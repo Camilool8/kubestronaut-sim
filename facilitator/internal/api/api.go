@@ -50,7 +50,9 @@ type server struct {
 	prepError string
 	prepGen   uint64
 	seeded    *seededSet
-	probeOnce sync.Once
+	// A reset or switch was accepted and is not yet known to have succeeded.
+	rebuilding bool
+	probeOnce  sync.Once
 
 	prepFile string
 	prepBank string
@@ -144,8 +146,10 @@ func New(ex *exam.Exam, bankDir string, mgr *session.Manager, grade Grader, desk
 // page open one, and the desktop's takes keystrokes. It is checked as a write.
 // Sec-Fetch-Site cannot be counted on there, as not every browser sends it on a
 // handshake and none does over plain http to a LAN address, so Origin is then
-// compared with Host. A proxy in front therefore has to keep Host, or the name
-// it is reached by has to be in SIM_ALLOWED_HOSTS.
+// compared with Host. A proxy in front therefore has to keep Host; over plain
+// http its writes are refused otherwise. For the desktop alone, the exact name
+// in SIM_ALLOWED_HOSTS is enough, unless the browser says the page is from
+// another site.
 func crossOriginGate(h http.Handler, listed AllowedHosts) http.Handler {
 	protection := http.NewCrossOriginProtection()
 	gated := protection.Handler(h)
@@ -153,7 +157,10 @@ func crossOriginGate(h http.Handler, listed AllowedHosts) http.Handler {
 		if r.Header.Get("Upgrade") != "" {
 			write := r.Clone(r.Context())
 			write.Method = http.MethodPost
-			if err := protection.Check(write); err != nil && !listed.listsOrigin(r.Header.Get("Origin")) {
+			site := r.Header.Get("Sec-Fetch-Site")
+			elsewhere := site == "cross-site" || site == "same-site"
+			if err := protection.Check(write); err != nil &&
+				(elsewhere || !listed.listsOrigin(r.Header.Get("Origin"), r.Host)) {
 				http.Error(w, err.Error(), http.StatusForbidden)
 				return
 			}

@@ -633,7 +633,8 @@ environment is reset.
 `DELETE /api/session` cancels and guarantees no attempt starts. It cannot
 stop the conductor's job, so the overlay runs to completion, and the
 cluster keeps those objects: the next draw is refused with
-`environment_needs_reset` until a reset. The UI therefore offers no cancel
+`environment_needs_reset` until a reset has succeeded (an accepted one is
+not enough). The UI therefore offers no cancel
 during setup, and cancelling a ready hands-on attempt asks for the reset
 straight after.
 
@@ -656,7 +657,7 @@ than over it.
 | While ready | What happens |
 |---|---|
 | `DELETE /api/session` | Cancels. `preparing` goes, nothing starts, and a later begin is 409. |
-| `POST /api/control/reset` or `/switch` succeeds | The cluster no longer holds the draw, so the ready preparation is dropped as if cancelled. A refused reset leaves it in place. |
+| `POST /api/control/reset` or `/switch` is accepted | The cluster is being rebuilt, so the ready preparation is dropped as if cancelled. A refused reset leaves it in place. A new start is 409 until the job has succeeded. |
 | `POST /api/session/start` | 409, as for any preparation in flight. |
 | The facilitator restarts | The ready preparation comes back ready, with its original `readyAt`, once the conductor confirms it still holds the seed job. No clock starts until begin. If the conductor cannot confirm it, the restart is reported through `prepareError` and the next start is 409 until the environment is reset. See [Surviving a facilitator restart](#surviving-a-facilitator-restart). |
 | Nobody presses Start | Nothing. A ready preparation has no expiry: no clock runs and the cluster costs the same idle as it would after an attempt. A hosted seat is still bounded by the hub's own idle and session-length limits. |
@@ -1392,8 +1393,10 @@ request is proxied, including noVNC's WebSocket upgrade.
 
 A browser lets any page open a WebSocket, so an upgrade request is held to
 the same cross-origin rule as a write: an `Origin` naming another host is a
-403, unless its host is listed in `SIM_ALLOWED_HOSTS`, for a proxy that
-rewrites `Host`. In a hosted deployment the hub checks every write and
+403. A proxy in front must keep `Host`, or writes over plain http are
+refused; an exact name in `SIM_ALLOWED_HOSTS` (not a `*.` entry, and not
+another port of the `Host`) only lets the desktop connect, and never when
+`Sec-Fetch-Site` says `cross-site` or `same-site`. In a hosted deployment the hub checks every write and
 upgrade itself, trusting `HUB_BASE_URL`, and drops `Origin` and
 `Sec-Fetch-Site`, because it rewrites `Host` on the way to the Pod.
 

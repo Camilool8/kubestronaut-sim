@@ -27,6 +27,15 @@ export function CancelAttempt({ body, onRebuild, onSessionChange }: CancelAttemp
     setCancelling(true);
     setError(null);
     try {
+      // This screen may be stale: an attempt another tab has started or ended
+      // is shown, not deleted.
+      const current = await getSession();
+      if (current.state !== "idle") {
+        close();
+        setCancelling(false);
+        onSessionChange(current);
+        return;
+      }
       await cancelSession();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

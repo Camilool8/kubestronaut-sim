@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -46,14 +47,33 @@ func (a AllowedHosts) lists(name string) bool {
 	return false
 }
 
-// listsOrigin reports whether an Origin header names one of the listed hosts.
-func (a AllowedHosts) listsOrigin(origin string) bool {
+// listsOrigin reports whether an Origin header may open a WebSocket on a
+// request addressed to host. Exact entries only: a wildcard is good enough to
+// answer to, but not to let every machine under it type into the desktop. The
+// same name on another port is another program.
+func (a AllowedHosts) listsOrigin(origin, host string) bool {
 	u, err := url.Parse(origin)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return false
 	}
 	name, ok := hostName(u.Host)
-	return ok && a.lists(name)
+	if !ok || strings.HasPrefix(name, "*") || !slices.Contains(a.names, name) {
+		return false
+	}
+	if to, ok := hostName(host); !ok || to != name {
+		return true
+	}
+	usual := "80"
+	if u.Scheme == "https" {
+		usual = "443"
+	}
+	port := func(hostport string) string {
+		if _, p, err := net.SplitHostPort(hostport); err == nil && p != "" {
+			return p
+		}
+		return usual
+	}
+	return port(u.Host) == port(host)
 }
 
 // HostGate stops DNS rebinding: a hostile site that re-points its own name at

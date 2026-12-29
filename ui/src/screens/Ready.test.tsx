@@ -298,7 +298,7 @@ describe("Ready cancel", () => {
 
   const idle: SessionSnapshot = { ...running, state: "idle" };
 
-  function stubCancel(status = 204) {
+  function stubCancel(status = 204, current: SessionSnapshot = idle) {
     const calls: string[] = [];
     vi.stubGlobal(
       "fetch",
@@ -310,7 +310,7 @@ describe("Ready cancel", () => {
             ? new Response(null, { status })
             : new Response(JSON.stringify({ error: "disk full" }), { status });
         }
-        return new Response(JSON.stringify(idle), { status: 200 });
+        return new Response(JSON.stringify(current), { status: 200 });
       }),
     );
     return calls;
@@ -346,7 +346,12 @@ describe("Ready cancel", () => {
     await user.click(confirm(dialog));
 
     await waitFor(() => expect(onSessionChange).toHaveBeenCalledWith(idle));
-    expect(calls).toEqual(["DELETE /api/session", "rebuild", "GET /api/session"]);
+    expect(calls).toEqual([
+      "GET /api/session",
+      "DELETE /api/session",
+      "rebuild",
+      "GET /api/session",
+    ]);
     expect(window.location.hash).toBe("#/exams/cka-mock-01/mode");
   });
 
@@ -370,7 +375,8 @@ describe("Ready cancel", () => {
       vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
         calls.push(init?.method ?? "GET");
         if (init?.method === "DELETE") return new Response(null, { status: 204 });
-        throw new TypeError("Failed to fetch");
+        if (calls.includes("DELETE")) throw new TypeError("Failed to fetch");
+        return new Response(JSON.stringify(idle), { status: 200 });
       }),
     );
     const { user, dialog } = await open();
@@ -378,7 +384,42 @@ describe("Ready cancel", () => {
     await user.click(confirm(dialog));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(calls).toEqual(["DELETE", "GET"]);
+    expect(calls).toEqual(["GET", "DELETE", "GET"]);
+  });
+
+  test.each(["running", "ended"] as const)(
+    "an attempt another tab has since %s is shown, not deleted",
+    async (state) => {
+      const current: SessionSnapshot = { ...running, state };
+      const calls = stubCancel(204, current);
+      const onRebuild = vi.fn();
+      const onSessionChange = vi.fn();
+      const { user, dialog } = await open({ handsOn: true, onRebuild, onSessionChange });
+
+      await user.click(confirm(dialog));
+
+      await waitFor(() => expect(onSessionChange).toHaveBeenCalledWith(current));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(calls).toEqual(["GET /api/session"]);
+      expect(onRebuild).not.toHaveBeenCalled();
+    },
+  );
+
+  test("deletes nothing when it cannot see what it would delete", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push(init?.method ?? "GET");
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    const { user, dialog } = await open();
+
+    await user.click(confirm(dialog));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(strings.cancelAttempt.failed);
+    expect(calls).toEqual(["GET"]);
   });
 
   test("a failure stays on screen, says why, and rebuilds nothing", async () => {

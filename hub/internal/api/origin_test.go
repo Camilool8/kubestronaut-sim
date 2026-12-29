@@ -1,8 +1,11 @@
 package api
 
 import (
+	"bytes"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -87,5 +90,42 @@ func TestProxyDropsOriginAndFetchSite(t *testing.T) {
 	}
 	if last := seen[len(seen)-1]; last != "" {
 		t.Errorf("Pod saw %q", last)
+	}
+}
+
+// Origin arrives as the browser writes it: lower case, no default port or path.
+func TestTheBaseURLIsTrustedHoweverItIsWritten(t *testing.T) {
+	for base, origin := range map[string]string{
+		"https://Hub.Example/":       "https://hub.example",
+		"HTTPS://hub.example:443":    "https://hub.example",
+		"http://hub.example:80/sim/": "http://hub.example",
+		"https://hub.example:8443/x": "https://hub.example:8443",
+		"http://[FD00::1]:80":        "http://[fd00::1]",
+	} {
+		s, _ := newServer(t, auth.ModeGitHub)
+		s.BaseURL = base
+		if w := do(s, request("POST", "/hub/auth/logout", "Origin", origin)); w.Code != http.StatusNoContent {
+			t.Errorf("HUB_BASE_URL %s, Origin %s = %d, want 204", base, origin, w.Code)
+		}
+	}
+}
+
+func TestAnUnusableBaseURLIsLogged(t *testing.T) {
+	var out bytes.Buffer
+	log.SetOutput(&out)
+	defer log.SetOutput(os.Stderr)
+
+	for _, base := range []string{"hub.example", "ftp://hub.example", "https://"} {
+		out.Reset()
+		crossOriginGate(http.NotFoundHandler(), base)
+		if !strings.Contains(out.String(), "HUB_BASE_URL") || !strings.Contains(out.String(), base) {
+			t.Errorf("%q: log = %q", base, out.String())
+		}
+	}
+	out.Reset()
+	crossOriginGate(http.NotFoundHandler(), "")
+	crossOriginGate(http.NotFoundHandler(), "https://hub.example/")
+	if out.Len() != 0 {
+		t.Errorf("logged %q for a URL that needs no comment", out.String())
 	}
 }

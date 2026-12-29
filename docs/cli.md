@@ -159,8 +159,9 @@ names, and names without a dot. Reaching it by any other name,
 `421` until you list the name in `SIM_ALLOWED_HOSTS`, comma separated,
 with a leading `*.` for subdomains
 ([why](../SECURITY.md)). Write host names only, with no scheme or path.
-A reverse proxy in front should keep the `Host` header; if it cannot, list
-the name you open:
+A reverse proxy in front must keep the `Host` header: over plain http every
+write is refused otherwise. Listing the exact name you open only lets the
+desktop connect.
 
 ```bash
 SIM_BIND=0.0.0.0 SIM_ALLOWED_HOSTS=sim.home.arpa ./sim up

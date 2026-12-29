@@ -316,6 +316,7 @@ func (s *seededSet) matches(ids []string) bool {
 }
 
 func (s *server) checkClusterFree(ids []string) error {
+	s.settleRebuild()
 	s.prepMu.Lock()
 	defer s.prepMu.Unlock()
 
@@ -328,13 +329,37 @@ func (s *server) checkClusterFree(ids []string) error {
 func (s *server) markSeeded(ids []string) {
 	s.prepMu.Lock()
 	defer s.prepMu.Unlock()
-	s.seeded = newSeededSet(ids)
+	s.seeded, s.rebuilding = newSeededSet(ids), false
 }
 
-func (s *server) clearSeeded() {
+// expectRebuild follows an accepted reset or switch. Nothing is clean yet, so
+// no draw matches what the cluster holds until settleRebuild sees it finish.
+func (s *server) expectRebuild() {
 	s.prepMu.Lock()
 	defer s.prepMu.Unlock()
-	s.seeded = nil
+	if s.seeded != nil {
+		s.seeded, s.rebuilding = &seededSet{}, true
+	}
+}
+
+// settleRebuild forgets the old tasks once the rebuild has succeeded. It asks
+// only when a start needs to know; a failed or forgotten job leaves them.
+func (s *server) settleRebuild() {
+	s.prepMu.Lock()
+	rebuilding := s.rebuilding
+	s.prepMu.Unlock()
+	if !rebuilding {
+		return
+	}
+
+	snap, err := s.conductorStatus()
+	if err != nil || snap.Job != nil || snap.LastJob == nil || snap.LastJob.Error != "" ||
+		(snap.LastJob.Op != "reset" && snap.LastJob.Op != "switch") {
+		return
+	}
+	s.prepMu.Lock()
+	defer s.prepMu.Unlock()
+	s.seeded, s.rebuilding = nil, false
 }
 
 // controlProxy hands requests to the conductor. They have passed this server's
@@ -354,7 +379,7 @@ func (s *server) controlProxy() http.Handler {
 		s.control.ServeHTTP(rec, r)
 
 		if rec.status >= 200 && rec.status < 300 {
-			s.clearSeeded()
+			s.expectRebuild()
 			s.cancelPrep()
 		}
 	})
