@@ -505,7 +505,7 @@ for machine in instance-1 desktop; do
 done
 ./sim reset
 for machine in instance-1 desktop; do
-  docker compose exec "$machine" sh -c '! ls /home/candidate/kept.txt /tmp/kept.txt 2>/dev/null' \
+  docker compose exec "$machine" sh -c 'test ! -e /home/candidate/kept.txt -a ! -e /tmp/kept.txt' \
     || fail "reset should leave ${machine} without the last attempt's files"
 done
 ./sim grade | tee /tmp/grade3.txt
