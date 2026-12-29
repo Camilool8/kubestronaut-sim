@@ -466,6 +466,7 @@ jobs:
           ./sim down
           ./sim up
           test "$(curl -fsS http://localhost:8080/api/catalog | jq -r .active)" = ckad-mock-01
+          docker compose exec -T instance-1 su - candidate -c 'kubectl get nodes'
       - name: What the containers said
         if: failure()
         run: |

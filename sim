@@ -3,7 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 cmd=${1:-help}
 
-UI=http://localhost:${SIM_PORT:-8080}
+# The port of the last `up` counts until another one is given.
+if [ -z "${SIM_PORT:-}" ] && [ -f .sim/port ]; then SIM_PORT=$(tr -cd '0-9' < .sim/port); fi
+export SIM_PORT=${SIM_PORT:-8080}
+UI=http://localhost:$SIM_PORT
 LOG=.sim/last-run.log
 VERSION=$(sed -n 's/^appVersion:[[:space:]]*"\{0,1\}\([^"[:space:]]*\).*/\1/p' deploy/helm/kubestronaut-sim/Chart.yaml)
 
@@ -97,6 +100,8 @@ normalize_line_endings() {
 # that fails shows the end of that file. SIM_VERBOSE=1, or --verbose, prints
 # everything instead.
 tty=0; [ -t 1 ] && tty=1
+columns=80
+if [ "$tty" = 1 ]; then columns=$(tput cols 2>/dev/null) || columns=80; fi
 verbose=${SIM_VERBOSE:-0}
 good=""; bad=""; dim=""; off=""
 if [ "$tty" = 1 ] && [ -z "${NO_COLOR:-}" ]; then
@@ -113,7 +118,8 @@ duration() {
 # The line of the step in progress. Only a terminal can redraw one.
 working() { # text, seconds so far
   [ "$tty" = 1 ] || return 0
-  printf '\r\033[K  %s... %s%s%s' "$1" "$dim" "$(duration "$2")" "$off"
+  # A line that wraps cannot be redrawn. 16 is what the rest of it takes.
+  printf '\r\033[K  %s... %s%s%s' "$(printf '%s' "$1" | cut -c1-$((columns > 40 ? columns - 16 : 24)))" "$dim" "$(duration "$2")" "$off"
 }
 clear_line() { [ "$tty" = 0 ] || printf '\r\033[K'; }
 done_step() { # text, seconds
@@ -211,12 +217,18 @@ download_note() { echo "$(images_here) of $(image_refs | wc -l | tr -d ' ') imag
 
 # Published images belong to the release this checkout is on. Files changed since
 # then are only in images built here.
+has_tag() { git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null 2>&1; }
 sources_changed() {
-  local base=HEAD
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
-  if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null 2>&1; then base=$VERSION; fi
+  if ! has_tag; then
+    # A shallow clone has no tags. Ask for this one.
+    GIT_TERMINAL_PROMPT=0 limited 20 git fetch --quiet --no-tags origin "refs/tags/$VERSION:refs/tags/$VERSION" >/dev/null 2>&1 || true
+    has_tag || return 0
+  fi
   # shellcheck disable=SC2086  # one argument per path
-  ! git diff --quiet "$base" -- $IMAGE_SOURCES 2>/dev/null
+  { git diff --quiet "$VERSION" -- $IMAGE_SOURCES \
+      && [ -z "$(git ls-files --others --exclude-standard -- $IMAGE_SOURCES)" ]; } 2>/dev/null && return 1
+  return 0
 }
 
 build_images() {
@@ -235,7 +247,7 @@ get_images() {
   if [ "$(images_here)" = "$(image_refs | wc -l | tr -d ' ')" ]; then return; fi
   : > "$LOG"
   if step "Downloading $VERSION, a few GB the first time" "Images for $VERSION downloaded" download_note docker compose pull; then return; fi
-  if grep -qiE 'manifest unknown|not found' "$LOG"; then
+  if grep -qiE 'manifest unknown|manifest for .* not found|cjoga/[^ ]*: not found' "$LOG"; then
     failed_step "The images for $VERSION are not published yet"
     echo "  Building them here instead."
     build_images
@@ -250,12 +262,12 @@ port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 check_ports() {
   [ -z "$(docker compose ps -q --status running 2>/dev/null)" ] || return 0
   local p owner
-  for p in "${SIM_PORT:-8080}" 8081 8443 30080 30081 30082; do
+  for p in "$SIM_PORT" 8081 8443 30080 30081 30082; do
     port_busy "$p" || continue
     owner=$(lsof -nP -iTCP:"$p" -sTCP:LISTEN 2>/dev/null | awk 'NR==2{print $1}' || true)
     failed_step "Port $p is already in use${owner:+ by $owner}"
     echo
-    if [ "$p" = "${SIM_PORT:-8080}" ]; then
+    if [ "$p" = "$SIM_PORT" ]; then
       echo "Stop that program, or move the exam page to another port:  SIM_PORT=8090 ./sim up"
     else
       echo "The simulator needs it for the exercises. Stop that program, then run ./sim up again."
@@ -317,10 +329,19 @@ active_exam() { curl -fsS --max-time 5 "${UI}/api/catalog" 2>/dev/null | json_fi
 
 # Asks the simulator to load an exam, the way the Exams page does.
 load_exam() { # exam
-  local started=$SECONDS last="" answer status line err
-  answer=$(curl -sS --max-time 30 -X POST -H 'Content-Type: application/json' \
-    -d "{\"bank\":\"$1\"}" "${UI}/api/control/switch" 2>&1) || true
-  err=$(printf '%s' "$answer" | json_field error)
+  local started=$SECONDS last="" answer="" status line err job=""
+  # The page can be up before the service that builds clusters is: until that one
+  # has taken the request there is nothing to wait for.
+  while :; do
+    answer=$(curl -sS --max-time 30 -X POST -H 'Content-Type: application/json' \
+      -d "{\"bank\":\"$1\"}" "${UI}/api/control/switch" 2>/dev/null) || true
+    err=$(printf '%s' "$answer" | json_field error)
+    job=$(printf '%s' "$answer" | python3 -c 'import json,sys; print(json.load(sys.stdin)["job"]["id"])' 2>/dev/null) || job=""
+    if [ -n "$err" ] || [ -n "$job" ]; then break; fi
+    if [ $((SECONDS - started)) -ge 60 ]; then err="the simulator did not take the request"; break; fi
+    working "Loading $1" $((SECONDS - started))
+    sleep 1
+  done
   if [ -n "$err" ]; then
     failed_step "$1 was not loaded: $err"
     if [ "$(curl -fsS --max-time 5 "${UI}/api/session" 2>/dev/null | json_field state)" = running ]; then
@@ -337,10 +358,12 @@ load_exam() { # exam
 import json, sys
 s = json.load(sys.stdin)
 if not s.get("busy"):
-    print("done " + ((s.get("lastJob") or {}).get("error") or ""))
+    last = s.get("lastJob") or {}
+    lost = "loading was interrupted. Run ./sim up again."
+    print("done " + (last.get("error") or "" if last.get("id") == sys.argv[1] else lost))
 else:
     p = next((p for p in (s.get("job") or {}).get("phases", []) if p.get("state") == "running"), {})
-    print("busy " + ", ".join(x for x in (p.get("label"), p.get("detail")) if x))' 2>/dev/null) || line="busy "
+    print("busy " + ", ".join(x for x in (p.get("label"), p.get("detail")) if x))' "$job" 2>/dev/null) || line="busy "
       case "$line" in
         "done ") break ;;
         "done "*) environment_failed "${line#done }" ;;
@@ -348,7 +371,7 @@ else:
       line=${line#busy }
       if [ "$tty" = 0 ] && [ -n "$line" ] && [ "${line%%,*}" != "$last" ]; then echo "  $line"; last=${line%%,*}; fi
     fi
-    working "$(printf '%s' "${line:-Loading $1}" | cut -c1-70)" $((SECONDS - started))
+    working "${line:-Loading $1}" $((SECONDS - started))
     sleep 1
   done
   done_step "$1 loaded" $((SECONDS - started))
@@ -374,15 +397,28 @@ bring_up() { # exam or ""
   mem=$(limited 20 docker info --format '{{.MemTotal}}' 2>>"$LOG" | tail -n1) || true
   case "$mem" in ''|0|*[!0-9]*)
     failed_step "Docker is not answering"; echo
+    if grep -qi 'permission denied' "$LOG"; then
+      grep -i 'permission denied' "$LOG" | tail -n 1 | cut -c1-240 | sed 's/^/    /'; echo
+      echo "This user may not use docker. The steps after installing it on Linux change that:"
+      echo "https://docs.docker.com/engine/install/linux-postinstall/"; exit 1
+    fi
     echo "Start Docker, wait until it says it is running, then run ./sim up again."; exit 1 ;;
   esac
   done_step "Docker is running" 0
   normalize_line_endings
-  check_ports
-  get_images
-  if ! step "Starting the containers" "Containers started" "" docker compose up -d --no-build --remove-orphans; then
+  if [ "$(curl -fsS --max-time 5 "${UI}/api/session" 2>/dev/null | json_field state)" = running ]; then
+    # Another image, or another setting, would replace the machines being worked on.
+    echo "  An attempt is in progress, so nothing is replaced."
+    set -- "$1" start
+  else
+    check_ports
+    get_images
+    set -- "$1" up -d --no-build --remove-orphans
+  fi
+  if ! step "Starting the containers" "Containers started" "" docker compose "${@:2}"; then
     failed_step "The containers did not start"; explain_failure; exit 1
   fi
+  echo "$SIM_PORT" > .sim/port
   wait_for_boot
   active=$(active_exam)
   if [ -n "$1" ] && [ "$active" != "$1" ]; then load_exam "$1"; active=$1; fi
@@ -400,7 +436,9 @@ bring_up() { # exam or ""
 remove_old_images() {
   local ref n=0
   for ref in $(docker image ls --filter 'reference=cjoga/kubestronaut-sim-*' --format '{{.Repository}}:{{.Tag}}' 2>/dev/null); do
-    case "$ref" in *":$1"|*:local|*:latest|*'<none>') continue ;; esac
+    # Only what a release publishes: a tag somebody made is theirs.
+    [[ $ref =~ :v[0-9]+\.[0-9]+\.[0-9]+(-amd64|-arm64)?$ ]] || continue
+    case "$ref" in *":$1"|*":$1-"*) continue ;; esac
     if docker image rm "$ref" >/dev/null 2>&1; then n=$((n + 1)); fi
   done
   [ "$n" = 0 ] || echo "Removed $n images of earlier versions."

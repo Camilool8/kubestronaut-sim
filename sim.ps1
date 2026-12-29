@@ -36,7 +36,10 @@ Set-Location $PSScriptRoot
 
 $COMMANDS = @('up', 'open', 'down', 'update', 'purge', 'doctor', 'reset', 'logs', 'ssh', 'status', 'grade', 'help')
 
-$PORT = if ($env:SIM_PORT) { $env:SIM_PORT } else { '8080' }
+# The port of the last `up` counts until another one is given.
+$PORT = $env:SIM_PORT
+if (-not $PORT -and (Test-Path -LiteralPath '.sim/port')) { $PORT = (Get-Content -LiteralPath '.sim/port' -Raw) -replace '[^0-9]' }
+if (-not $PORT) { $PORT = '8080' }
 $UI = "http://localhost:$PORT"
 $LOG = Join-Path (Join-Path $PSScriptRoot '.sim') 'last-run.log'
 $USAGE = 'usage: .\sim.ps1 {up [exam] [--build] [--verbose]|open|down|update|reset|purge [--all]|doctor|logs [service]|ssh [instance]|status|grade}'
@@ -209,13 +212,22 @@ function Format-Duration([double]$Seconds) {
   if ($s -lt 60) { return "${s}s" }
   return '{0}m {1}s' -f [int][math]::Floor($s / 60), ($s % 60)
 }
-function Clear-Line { if ($Tty) { Write-Host -NoNewline ("`r" + (' ' * 100) + "`r") } }
+# One less than the window: a line that wraps cannot be redrawn.
+function Get-Width {
+  $width = 0
+  try { $width = [Console]::WindowWidth - 1 } catch { $width = 0 }
+  if ($width -lt 20) { return 79 }
+  return [math]::Min($width, 100)
+}
+function Clear-Line { if ($Tty) { Write-Host -NoNewline ("`r" + (' ' * (Get-Width)) + "`r") } }
 # The line of the step in progress. Only a terminal can redraw one.
 function Show-Working([string]$Text, [double]$Seconds) {
   if (-not $Tty) { return }
-  $line = "  $Text... $(Format-Duration $Seconds)"
-  if ($line.Length -gt 99) { $line = $line.Substring(0, 99) }
-  Write-Host -NoNewline ("`r" + $line.PadRight(100))
+  $width = Get-Width
+  $end = "... $(Format-Duration $Seconds)"
+  $line = "  $Text"
+  if ($line.Length + $end.Length -gt $width) { $line = $line.Substring(0, [math]::Max(0, $width - $end.Length)) }
+  Write-Host -NoNewline ("`r" + ($line + $end).PadRight($width))
 }
 function Write-Mark([string]$Mark, [string]$Color) {
   if ($Tty -and -not $env:NO_COLOR) { Write-Host -NoNewline "  $Mark" -ForegroundColor $Color }
@@ -262,6 +274,17 @@ function Stop-WithLog {
   exit 1
 }
 
+# What a running program has added to its output file since the last look.
+function Read-New([string]$Path, [hashtable]$At) {
+  $file = [System.IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
+  try {
+    $null = $file.Seek([int64]$At[$Path], 'Begin')
+    $text = (New-Object System.IO.StreamReader($file)).ReadToEnd()
+    $At[$Path] = $file.Length
+    return $text
+  } finally { $file.Dispose() }
+}
+
 # Runs docker as one step and returns whether it worked. Start-Process, and not
 # a job or a redirection: 5.1 turns a redirected stderr into an error, and
 # docker writes its progress there. No argument here holds a space, so joining
@@ -273,14 +296,13 @@ function Invoke-Step([string]$Doing, [string]$Finished, [string[]]$Docker, [scri
   $out = [System.IO.Path]::GetTempFileName()
   $err = [System.IO.Path]::GetTempFileName()
   try {
-    $start = @{ FilePath = 'docker'; ArgumentList = $Docker; NoNewWindow = $true; PassThru = $true }
-    if (-not $VerboseSteps) { $start.RedirectStandardOutput = $out; $start.RedirectStandardError = $err }
-    $p = Start-Process @start
+    $at = @{}
+    $p = Start-Process -FilePath 'docker' -ArgumentList $Docker -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
     # Without this, 5.1 forgets the exit code of a process that has ended.
     $null = $p.Handle
     try {
       while (-not $p.WaitForExit(1000)) {
-        if ($VerboseSteps) { continue }
+        if ($VerboseSteps) { foreach ($f in $out, $err) { Write-Host -NoNewline (Read-New $f $at) }; continue }
         $more = ''
         if ($Note -and $Tty) { $more = ', ' + (& $Note) }
         Show-Working "$Doing$more" $sw.Elapsed.TotalSeconds
@@ -289,10 +311,9 @@ function Invoke-Step([string]$Doing, [string]$Finished, [string[]]$Docker, [scri
     } finally {
       if (-not $p.HasExited) { try { $p.Kill() } catch { $null = $_ } }
     }
-    if (-not $VerboseSteps) {
-      Add-Log ([System.IO.File]::ReadAllText($out))
-      Add-Log ([System.IO.File]::ReadAllText($err))
-    }
+    if ($VerboseSteps) { foreach ($f in $out, $err) { Write-Host -NoNewline (Read-New $f $at) } }
+    Add-Log ([System.IO.File]::ReadAllText($out))
+    Add-Log ([System.IO.File]::ReadAllText($err))
     if ($p.ExitCode -ne 0) { return $false }
   } finally {
     Remove-Item -LiteralPath $out, $err -Force -ErrorAction SilentlyContinue
@@ -319,12 +340,24 @@ function Get-ImagesHere {
 function Test-SourcesChanged([string]$Version) {
   $null = Invoke-GitSafe rev-parse --is-inside-work-tree
   if ($LASTEXITCODE -ne 0) { return $false }
-  $base = 'HEAD'
-  $null = Invoke-GitSafe rev-parse -q --verify "refs/tags/$Version"
-  if ($LASTEXITCODE -eq 0) { $base = $Version }
+  $tag = "refs/tags/$Version"
+  $null = Invoke-GitSafe rev-parse -q --verify $tag
+  if ($LASTEXITCODE -ne 0) {
+    # A shallow clone has no tags. Ask for this one, without a question and
+    # without waiting for a connection that has stalled.
+    $before = @{}
+    foreach ($name in 'GIT_TERMINAL_PROMPT', 'GCM_INTERACTIVE') { $before[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
+    Set-Env 'GIT_TERMINAL_PROMPT' '0'
+    Set-Env 'GCM_INTERACTIVE' 'never'
+    $null = Invoke-GitSafe -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=20 fetch --quiet --no-tags origin "${tag}:$tag"
+    foreach ($name in @($before.Keys)) { Set-Env $name $before[$name] }
+    $null = Invoke-GitSafe rev-parse -q --verify $tag
+    if ($LASTEXITCODE -ne 0) { return $true }
+  }
   # Quoted: PowerShell keeps a bare -- for itself when it calls a function.
-  $null = Invoke-GitSafe diff --quiet $base '--' @IMAGE_SOURCES
-  return ($LASTEXITCODE -eq 1)
+  $null = Invoke-GitSafe diff --quiet $Version '--' @IMAGE_SOURCES
+  if ($LASTEXITCODE -ne 0) { return $true }
+  return [bool](Invoke-GitSafe ls-files --others --exclude-standard '--' @IMAGE_SOURCES)
 }
 
 function Invoke-ImageBuild {
@@ -348,7 +381,7 @@ function Get-Images([string]$Version, [bool]$Build) {
   Clear-Log
   $note = { "$(Get-ImagesHere) of $($IMAGES.Count + 1) images" }
   if (Invoke-Step "Downloading $Version, a few GB the first time" "Images for $Version downloaded" @('compose', 'pull') $note) { return }
-  if (-not $VerboseSteps -and [System.IO.File]::ReadAllText($LOG) -match 'manifest unknown|not found') {
+  if ([System.IO.File]::ReadAllText($LOG) -match 'manifest unknown|manifest for .* not found|cjoga/[^ ]*: not found') {
     Show-Failed "The images for $Version are not published yet"
     Write-Host '  Building them here instead.'
     Invoke-ImageBuild
@@ -393,6 +426,7 @@ function Get-DockerMemory {
       -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
     if (-not $p.WaitForExit(20000)) { try { $p.Kill() } catch { $null = $_ }; return 0 }
     $p.WaitForExit()
+    Add-Log ([System.IO.File]::ReadAllText($err))
     $text = [System.IO.File]::ReadAllText($out).Trim()
     if ($text -match '^\d+$') { return [int64]$text }
     return 0
@@ -461,7 +495,7 @@ function Wait-Boot {
   Show-Done 'Simulator ready' $sw.Elapsed.TotalSeconds
 }
 
-# The body of a refusal. PowerShell 7 puts it in ErrorDetails; 5.1 may leave it
+# What the simulator says in a refusal, or nothing. PowerShell 7 puts it in ErrorDetails; 5.1 may leave it
 # in the response.
 function Get-Refusal($ErrorRecord) {
   $body = ''
@@ -472,24 +506,34 @@ function Get-Refusal($ErrorRecord) {
       $body = $reader.ReadToEnd()
     } catch { $body = '' }
   }
-  try { $said = Get-Field ($body | ConvertFrom-Json) 'error' } catch { $said = '' }
-  if ($said) { return $said }
-  return $ErrorRecord.Exception.Message
+  try { return Get-Field ($body | ConvertFrom-Json) 'error' } catch { return '' }
 }
 
 # Asks the simulator to load an exam, the way the Exams page does.
 function Invoke-LoadExam([string]$Exam) {
   $sw = [Diagnostics.Stopwatch]::StartNew()
-  try {
-    $null = Invoke-RestMethod -Uri "$UI/api/control/switch" -Method Post -ContentType 'application/json' `
-      -Body (@{ bank = $Exam } | ConvertTo-Json -Compress) -TimeoutSec 30 -ErrorAction Stop
-  } catch {
-    Show-Failed "$Exam was not loaded: $(Get-Refusal $_)"
-    if ((Get-Attempt) -ceq 'running') {
-      Write-Host ''
-      Write-Host "An attempt on $(Get-ActiveExam) is in progress. End it at $UI first."
+  $jobId = ''
+  # The page can be up before the service that builds clusters is: until that one
+  # has taken the request there is nothing to wait for.
+  while (-not $jobId) {
+    $said = ''
+    try {
+      $answer = Invoke-RestMethod -Uri "$UI/api/control/switch" -Method Post -ContentType 'application/json' `
+        -Body (@{ bank = $Exam } | ConvertTo-Json -Compress) -TimeoutSec 30 -ErrorAction Stop
+      $jobId = Get-Field $answer.job 'id'
+    } catch { $said = Get-Refusal $_ }
+    if ($jobId) { break }
+    if (-not $said -and $sw.Elapsed.TotalSeconds -ge 60) { $said = 'the simulator did not take the request' }
+    if ($said) {
+      Show-Failed "$Exam was not loaded: $said"
+      if ((Get-Attempt) -ceq 'running') {
+        Write-Host ''
+        Write-Host "An attempt on $(Get-ActiveExam) is in progress. End it at $UI first."
+      }
+      exit 1
     }
-    exit 1
+    Show-Working "Loading $Exam" $sw.Elapsed.TotalSeconds
+    Start-Sleep -Seconds 1
   }
   $limit = Get-Budget $BootBudget 'SIM_BOOT_BUDGET' 3600
   $last = ''
@@ -501,7 +545,10 @@ function Invoke-LoadExam([string]$Exam) {
     if ($null -ne $status) {
       if (-not $status.busy) {
         $job = $status.PSObject.Properties['lastJob']
-        $err = if ($job) { Get-Field $job.Value 'error' } else { '' }
+        if (-not $job -or (Get-Field $job.Value 'id') -cne $jobId) {
+          Stop-Environment 'loading was interrupted. Run .\sim.ps1 up again.'
+        }
+        $err = Get-Field $job.Value 'error'
         if ($err) { Stop-Environment $err }
         break
       }
@@ -513,7 +560,7 @@ function Invoke-LoadExam([string]$Exam) {
         if (-not $Tty -and $label -ne $last) { Write-Host "  $line"; $last = $label }
       }
     }
-    Show-Working $(if ($line.Length -gt 70) { $line.Substring(0, 70) } else { $line }) $sw.Elapsed.TotalSeconds
+    Show-Working $line $sw.Elapsed.TotalSeconds
     Start-Sleep -Seconds 1
   }
   Show-Done "$Exam loaded" $sw.Elapsed.TotalSeconds
@@ -550,6 +597,14 @@ function Invoke-Up([string[]]$Words) {
   if ($mem -le 0) {
     Show-Failed 'Docker is not answering'
     Write-Host ''
+    $denied = @(Get-Content -LiteralPath $LOG | Where-Object { $_ -match 'permission denied|access is denied' })[-1]
+    if ($denied) {
+      Write-Host "    $($denied.Trim())"
+      Write-Host ''
+      Write-Host 'This user may not use docker. An administrator can add it to the docker-users group'
+      Write-Host '(on Linux: https://docs.docker.com/engine/install/linux-postinstall/).'
+      exit 1
+    }
     Write-Host 'Start Docker Desktop, wait until it says it is running, then run .\sim.ps1 up again.'
     exit 1
   }
@@ -558,12 +613,21 @@ function Invoke-Up([string[]]$Words) {
   if ($repaired -gt 0) {
     Write-Host "  Repaired CRLF line endings in $repaired script(s) - they cannot run inside the containers."
   }
-  Assert-Ports
-  Get-Images $version $build
-  if (-not (Invoke-Step 'Starting the containers' 'Containers started' @('compose', 'up', '-d', '--no-build', '--remove-orphans'))) {
+  Set-Env 'SIM_PORT' $PORT
+  if ((Get-Attempt) -ceq 'running') {
+    # Another image, or another setting, would replace the machines being worked on.
+    Write-Host '  An attempt is in progress, so nothing is replaced.'
+    $start = @('compose', 'start')
+  } else {
+    Assert-Ports
+    Get-Images $version $build
+    $start = @('compose', 'up', '-d', '--no-build', '--remove-orphans')
+  }
+  if (-not (Invoke-Step 'Starting the containers' 'Containers started' $start)) {
     Show-Failed 'The containers did not start'
     Stop-WithLog
   }
+  Set-Content -LiteralPath '.sim/port' -Value $PORT
   Wait-Boot
   $active = Get-ActiveExam
   if ($exam -and $active -cne $exam) { Invoke-LoadExam $exam; $active = $exam }
@@ -590,7 +654,8 @@ function Invoke-Open {
 function Remove-OldImages([string]$Keep) {
   $n = 0
   foreach ($ref in @(Invoke-DockerSafe image ls --filter 'reference=cjoga/kubestronaut-sim-*' --format '{{.Repository}}:{{.Tag}}')) {
-    if (-not $ref -or $ref -match ':(local|latest|<none>)$' -or $ref.EndsWith(":$Keep")) { continue }
+    # Only what a release publishes: a tag somebody made is theirs.
+    if ($ref -notmatch ':(v[0-9]+\.[0-9]+\.[0-9]+)(-amd64|-arm64)?$' -or $Matches[1] -ceq $Keep) { continue }
     $null = Invoke-DockerSafe image rm $ref
     if ($LASTEXITCODE -eq 0) { $n++ }
   }
