@@ -2,6 +2,10 @@ import type { LevelResult } from "../api";
 import { percentOf } from "./resultsModel";
 import { strings } from "../strings";
 
+// Below this many percentage points a difference between two levels says little:
+// one task more or less moves a level by about as much.
+const GAP = 20;
+
 interface LevelBreakdownProps {
   levels?: LevelResult[];
 }
@@ -13,7 +17,17 @@ export function LevelBreakdown({ levels }: LevelBreakdownProps) {
   if (rows.length < 2) return null;
 
   const scored = rows.map((l) => ({ ...l, percent: percentOf(l.earned, l.total) }));
-  const slumped = scored[0].percent - scored[scored.length - 1].percent >= 20;
+  const first = scored[0];
+  const last = scored[scored.length - 1];
+  const weakest = scored.reduce((low, l) => (l.percent < low.percent ? l : low));
+  const best = Math.max(...scored.map((l) => l.percent));
+
+  let verdict: string = strings.score.levelFlat;
+  if (last.percent === weakest.percent && first.percent - last.percent >= GAP) {
+    verdict = strings.score.levelSlump;
+  } else if (best - weakest.percent >= GAP) {
+    verdict = strings.score.levelUneven(weakest.level);
+  }
 
   return (
     <section className="domain-breakdown level-breakdown">
@@ -38,9 +52,7 @@ export function LevelBreakdown({ levels }: LevelBreakdownProps) {
           </li>
         ))}
       </ul>
-      <p className="domain-hint level-verdict">
-        {slumped ? strings.score.levelSlump : strings.score.levelFlat}
-      </p>
+      <p className="domain-hint level-verdict">{verdict}</p>
     </section>
   );
 }
