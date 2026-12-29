@@ -1661,7 +1661,7 @@ Answers 200 whether or not anyone is signed in — a 401 would conflate
   "authMode": "github",
   "user": {"id": "583231", "login": "octocat"},
   "session": {
-    "kind": "practical", "pod": "sim-session-practical-583231",
+    "kind": "practical", "pod": "sim-session-practical-583231-abd10874ca79a702",
     "state": "starting", "op": "reset", "startedAt": "...", "expiresAt": "...",
     "lastSeen": "..."
   },

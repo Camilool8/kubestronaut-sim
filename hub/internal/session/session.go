@@ -801,11 +801,11 @@ func (m *Manager) selector() string {
 // whose names only differ in what podNameSafe drops would share one Pod.
 func (m *Manager) podName(user string, kind Kind) string {
 	safe := podNameSafe(user)
-	if len(safe) > 31 {
-		safe = strings.TrimRight(safe[:31], "-")
+	if len(safe) > 23 {
+		safe = strings.TrimRight(safe[:23], "-")
 	}
 	sum := sha256.Sum256([]byte(user))
-	return fmt.Sprintf("%s-%s-%s-%x", m.cfg.PodPrefix, kind, safe, sum[:4])
+	return fmt.Sprintf("%s-%s-%s-%x", m.cfg.PodPrefix, kind, safe, sum[:8])
 }
 
 func isGone(err error) bool {
