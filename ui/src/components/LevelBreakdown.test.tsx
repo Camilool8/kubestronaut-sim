@@ -77,6 +77,26 @@ describe("level breakdown", () => {
   test("names the short tasks when they scored worst", () => {
     render(<LevelBreakdown levels={[level("quick", 2, 10, 2), level("deep", 9, 10, 2)]} />);
     expect(screen.getByText(/lowest on quick tasks/)).toBeInTheDocument();
+    expect(screen.queryByText(/follow the length/)).not.toBeInTheDocument();
+  });
+
+  test("does not call it a fall with length when the middle tasks scored best", () => {
+    render(
+      <LevelBreakdown
+        levels={[level("quick", 6, 10, 2), level("core", 10, 10, 2), level("deep", 4, 10, 2)]}
+      />,
+    );
+    expect(screen.getByText(/lowest on deep tasks/)).toBeInTheDocument();
+    expect(screen.queryByText(/falls away as the tasks get longer/)).not.toBeInTheDocument();
+  });
+
+  test("names every level that shares the lowest score", () => {
+    render(
+      <LevelBreakdown
+        levels={[level("quick", 5, 10, 2), level("core", 5, 10, 2), level("deep", 10, 10, 2)]}
+      />,
+    );
+    expect(screen.getByText(/lowest on quick and core tasks/)).toBeInTheDocument();
   });
 
   test("shows each level's percent and its task and point counts", () => {

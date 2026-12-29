@@ -17,16 +17,20 @@ export function LevelBreakdown({ levels }: LevelBreakdownProps) {
   if (rows.length < 2) return null;
 
   const scored = rows.map((l) => ({ ...l, percent: percentOf(l.earned, l.total) }));
-  const first = scored[0];
-  const last = scored[scored.length - 1];
-  const weakest = scored.reduce((low, l) => (l.percent < low.percent ? l : low));
-  const best = Math.max(...scored.map((l) => l.percent));
+  const percents = scored.map((l) => l.percent);
+  const lowest = Math.min(...percents);
+  const falling = percents.every((p, i) => i === 0 || p <= percents[i - 1]);
 
   let verdict: string = strings.score.levelFlat;
-  if (last.percent === weakest.percent && first.percent - last.percent >= GAP) {
-    verdict = strings.score.levelSlump;
-  } else if (best - weakest.percent >= GAP) {
-    verdict = strings.score.levelUneven(weakest.level);
+  if (Math.max(...percents) - lowest >= GAP) {
+    verdict = falling
+      ? strings.score.levelSlump
+      : strings.score.levelUneven(
+          scored
+            .filter((l) => l.percent === lowest)
+            .map((l) => l.level)
+            .join(" and "),
+        );
   }
 
   return (
