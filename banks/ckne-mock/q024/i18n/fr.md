@@ -1,4 +1,4 @@
-<!-- options-digest: 2f26693ecfa1 -->
+<!-- options-digest: ea4181c91a14 -->
 
 ## Question
 
@@ -7,7 +7,7 @@ Quel projet officiel étend la Gateway API pour optimiser le routage du trafic d
 ## Options
 
 - Gateway API Inference Extension
-- le LLMProxy Operator de la CNCF
+- le projet LLMProxy Operator de la CNCF
 - MetalLB AI mode
 - Kubeflow Pipelines Serving
 

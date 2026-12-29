@@ -1,4 +1,4 @@
-**A packaged collection of Kubernetes manifest templates, plus a set of default configuration values, versioned and installed as a single unit** is correct: a chart bundles everything needed to deploy an application — Deployments, Services, ConfigMaps, and so on — as parameterized templates. Helm renders those templates against a values file (the defaults, optionally overridden at install time) to produce the final manifests it applies, which is what lets the same chart install a small dev instance or a large production one just by changing values.
+**A versioned package of Kubernetes manifest templates and default values** is correct: a chart bundles everything needed to deploy an application — Deployments, Services, ConfigMaps, and so on — as parameterized templates. Helm renders those templates against a values file (the defaults, optionally overridden at install time) to produce the final manifests it applies, which is what lets the same chart install a small dev instance or a large production one just by changing values.
 
 Why the others are wrong:
 

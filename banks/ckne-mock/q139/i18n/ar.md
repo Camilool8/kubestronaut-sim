@@ -1,4 +1,4 @@
-<!-- options-digest: f03adc8265a0 -->
+<!-- options-digest: 545e7f70342c -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- لأنه tunnel مباشر عبر apiserver إلى pod واحدة ويتجاوز datapath الخاص بـ Service
+- لأنه tunnel إلى pod واحدة عبر apiserver
 - لأن production تستخدم cluster أخرى دائماً
 - لأنه يستخدم UDP
 - لأنه أبطأ فقط
 
 ## Solution
 
-**لأنه tunnel مباشر عبر apiserver إلى pod واحدة ويتجاوز datapath الخاص بـ Service** هي الإجابة الصحيحة: يتجاوز port-forward DNS وNetworkPolicy وkube-proxy ومسار Service. قد يعمل رغم تعطل أي منها. لاختبار المسار الحقيقي نفذ الطلب من داخل pod أخرى.
+**لأنه tunnel إلى pod واحدة عبر apiserver** هي الإجابة الصحيحة: يمر port-forward عبر API server إلى pod واحدة، ويتجاوز DNS وNetworkPolicy وkube-proxy ومسار Service. قد يعمل رغم تعطل أي منها. لاختبار المسار الحقيقي نفذ الطلب من داخل pod أخرى.

@@ -1,7 +1,7 @@
-**The Pod's memory request is larger than what any node currently has free to allocate** is correct: this message comes from the scheduler's predicate phase, which found zero nodes with enough allocatable memory left to satisfy the Pod's `resources.requests.memory`. It is a capacity problem at scheduling time, not a runtime crash — the Pod's containers have not started anywhere yet.
+**Add a toleration for `dedicated=gpu` to the Pod** is correct: every node has the taint `dedicated=gpu:NoSchedule`, and such a taint keeps away each new Pod that does not tolerate it. The event says that all three nodes have a taint this Pod does not tolerate, and the description of the nodes names it. With a matching toleration in `spec.tolerations`, the nodes become possible choices again.
 
 Why the others are wrong:
 
-- **The Pod's container is crashing on startup due to an out-of-memory condition** — an OOM kill happens after a container is running on a node, and reports as `OOMKilled` in the container status, not as a `FailedScheduling` event before the Pod has been placed anywhere.
-- **The container image failed to pull because the registry is unreachable** — an image pull problem surfaces as an `ImagePullBackOff` or `ErrImagePull` reason on the Pod itself, after scheduling has already succeeded, not as a scheduler predicate failure.
-- **A NetworkPolicy is blocking the kubelet from registering the Pod** — NetworkPolicy governs Pod-to-Pod traffic once Pods are running; it has no role in whether the scheduler can place a Pod on a node, and kubelet registration is a node-lifecycle concern unrelated to memory.
+- **Add the label `dedicated=gpu` to the Pod** — a label describes the Pod for selectors, such as the one of a Service. The scheduler does not compare Pod labels with the taints of a node.
+- **Lower the CPU and memory requests of the Pod** — requests that are too large give an event such as `Insufficient memory`. This event names a taint, so the size of the Pod is not what stops it.
+- **Set `nodeSelector` to `dedicated: gpu` in the Pod** — a node selector limits the Pod to nodes with that label. It does not tolerate a taint, so the same nodes still refuse the Pod.

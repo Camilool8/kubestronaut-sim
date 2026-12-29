@@ -1,4 +1,4 @@
-<!-- options-digest: c1f3718a8c9e -->
+<!-- options-digest: 7c7c9b657a80 -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - تبديل CNI فقط
 - لا يدعم Kubernetes dual-stack
 - إضافة سجلات AAAA إلى CoreDNS فقط
-- تحديد blockين في cluster-cidr وservice-cluster-ip-range
+- مجالا CIDR للـ pods وServices
 
 ## Solution
 
-**تحديد blockين في cluster-cidr وservice-cluster-ip-range** هي الإجابة الصحيحة: يتطلب dual-stack مجالين في control plane وCNI متوافقاً، ومع كل Service حقلي `ipFamilyPolicy` و`ipFamilies`. تحصل pods على عنوان من كل عائلة في `status.podIPs`.
+**مجالا CIDR للـ pods وServices** هي الإجابة الصحيحة: يتطلب dual-stack مجالين في control plane (`--cluster-cidr` و`--service-cluster-ip-range`، بلوكان لكل منهما) وCNI متوافقاً، ومع كل Service حقلي `ipFamilyPolicy` و`ipFamilies`. تحصل pods على عنوان من كل عائلة في `status.podIPs`.

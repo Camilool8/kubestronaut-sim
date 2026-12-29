@@ -1,4 +1,4 @@
-**A/AAAA records with the IPs of each ready pod matching the selector** is correct: Headless Services have no VIP: CoreDNS answers with the pod IPs. In StatefulSets, each pod also gets a stable record `pod.service.ns.svc.cluster.local` — essential for databases and identity-based discovery.
+**A/AAAA records of the ready pods** is correct: Headless Services have no VIP: CoreDNS answers with the IPs of the ready pods that match the selector. In StatefulSets, each pod also gets a stable record `pod.service.ns.svc.cluster.local` — essential for databases and identity-based discovery.
 
 Why the others are wrong:
 

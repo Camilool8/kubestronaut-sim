@@ -1,4 +1,4 @@
-<!-- options-digest: f62a1117c00f -->
+<!-- options-digest: 28117082599c -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - ipBlock مع CIDR الخاص بـ namespace
 - كتابة الاسم حرفياً في from.namespace
-- namespaceSelector باستخدام label ‏kubernetes.io/metadata.name
+- selector على kubernetes.io/metadata.name
 - لا يمكن الاختيار بالاسم
 
 ## Solution
 
-**namespaceSelector باستخدام label ‏kubernetes.io/metadata.name** هي الإجابة الصحيحة: تحصل كل namespace تلقائياً على label ثابت `kubernetes.io/metadata.name`. استخدمه في namespaceSelector للإشارة إلى namespace بالاسم دون labels يدوية.
+**selector على kubernetes.io/metadata.name** هي الإجابة الصحيحة: تحصل كل namespace تلقائياً على label ثابت `kubernetes.io/metadata.name`. استخدمه في namespaceSelector للإشارة إلى namespace بالاسم دون labels يدوية.

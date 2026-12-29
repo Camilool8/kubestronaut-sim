@@ -1,1 +1,11 @@
-Which deployment strategy routes a small percentage of live production traffic to a new version first, observes it, and only shifts the rest of the traffic over once it looks healthy — limiting the blast radius of a bad release?
+A Deployment runs 4 replicas and has this update strategy:
+
+```yaml
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+```
+
+What happens when its image changes?

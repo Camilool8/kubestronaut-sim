@@ -1,4 +1,4 @@
-<!-- options-digest: f62a1117c00f -->
+<!-- options-digest: 28117082599c -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Was ist der standardisierte Weg, Traffic aus einem bestimmten Namespace nach NAM
 
 - ipBlock mit dem CIDR des Namespace
 - Den Klartext-Namen in ein Feld from.namespace schreiben
-- namespaceSelector mit dem Label kubernetes.io/metadata.name
+- namespaceSelector auf kubernetes.io/metadata.name
 - Auswahl nach Name ist unmöglich
 
 ## Solution
 
-**namespaceSelector mit dem Label kubernetes.io/metadata.name** ist die richtige Antwort: Jeder Namespace bekommt automatisch das unveränderliche Label `kubernetes.io/metadata.name`. Damit lässt sich im namespaceSelector nach Namen referenzieren, ohne manuelle Labels.
+**namespaceSelector auf kubernetes.io/metadata.name** ist die richtige Antwort: Jeder Namespace bekommt automatisch das unveränderliche Label `kubernetes.io/metadata.name`. Damit lässt sich im namespaceSelector nach Namen referenzieren, ohne manuelle Labels.

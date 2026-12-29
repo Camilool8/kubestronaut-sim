@@ -1,4 +1,4 @@
-**Everything on the hostname(s)/listener** is correct: With no explicit matches, `PathPrefix /` is assumed. Combined with precedence rules (most specific wins), a misplaced catch-all explains many "why did this route serve it?" cases.
+**Everything, as PathPrefix /** is correct: With no explicit matches, `PathPrefix /` is assumed. Combined with precedence rules (most specific wins), a misplaced catch-all explains many "why did this route serve it?" cases.
 
 Why the others are wrong:
 

@@ -3,5 +3,5 @@
 Why the others are wrong:
 
 - **ping -c 1 8.8.8.8** — checks that one node can reach the internet; it exercises none of the cluster's Services, policies or DNS.
-- **kubectl get all** — lists API objects; it sends no traffic.
+- **kubectl get all --all-namespaces** — lists API objects; it sends no traffic.
 - **cilium delete --all** — not a real command, and deleting resources tests nothing.

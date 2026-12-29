@@ -1,4 +1,4 @@
-<!-- options-digest: 456e733d9ff1 -->
+<!-- options-digest: ee114c7d3422 -->
 
 ## Question
 
@@ -8,7 +8,7 @@ Welchen DNS-Record-Typ erzeugt Kubernetes zusätzlich zu A-Records für benannte
 
 - TXT-Records mit dem Service-YAML
 - SRV im Format _port._proto.service.ns.svc.cluster.local
-- MX-Records für jeden benannten Port des Service
+- MX im Format _port._proto.service.ns.mail.cluster.local
 - NS-Records pro Namespace
 
 ## Solution

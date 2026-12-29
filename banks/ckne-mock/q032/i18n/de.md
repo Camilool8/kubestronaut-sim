@@ -1,4 +1,4 @@
-<!-- options-digest: cb8739a5ced2 -->
+<!-- options-digest: 0e02fbfa3084 -->
 
 ## Question
 
@@ -6,11 +6,11 @@ Streaming-(SSE-)Requests eines LLM hinter einem Gateway brechen nach ~30 s ab. W
 
 ## Options
 
-- Die Request-/Idle-Timeouts am Gateway/HTTPRoute erhöhen
+- Die Gateway-/HTTPRoute-Timeouts erhöhen
 - TLS deaktivieren, um die Handshake-Latenz zu senken
 - Den Kernel-Keepalive senken
 - Den Service auf UDP umstellen, das keine Timeouts kennt
 
 ## Solution
 
-**Die Request-/Idle-Timeouts am Gateway/HTTPRoute erhöhen** ist die richtige Antwort: Proxies setzen Standard-Timeouts (30–60 s). Token-Streaming erfordert höhere `timeouts.request`/`backendRequest` an der HTTPRoute (GEP-1742) o. Ä., und Buffering für SSE deaktiviert zu lassen.
+**Die Gateway-/HTTPRoute-Timeouts erhöhen** ist die richtige Antwort: Proxies setzen Standard-Timeouts (30–60 s). Token-Streaming erfordert höhere `timeouts.request`/`backendRequest` an der HTTPRoute (GEP-1742) o. Ä., und Buffering für SSE deaktiviert zu lassen.

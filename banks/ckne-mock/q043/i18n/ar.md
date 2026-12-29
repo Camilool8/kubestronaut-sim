@@ -1,4 +1,4 @@
-<!-- options-digest: 163c56c76e26 -->
+<!-- options-digest: 1f3a590d219c -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - RBAC Role وRoleBinding
 - PodSecurityPolicy
 - NetworkPolicy أصلية بحقل httpRules
-- AuthorizationPolicy مع from.source.principals وto.operation
+- AuthorizationPolicy للهوية والعملية
 
 ## Solution
 
-**AuthorizationPolicy مع from.source.principals وto.operation** هي الإجابة الصحيحة: تقيّم `AuthorizationPolicy` هوية mTLS أو SPIFFE principal والطريقة والمسار وheaders، فتقدم تفويض L7 لكل workload. NetworkPolicy الأصلية تقتصر على L3/L4، وRBAC يتحكم في API لا في حركة الخدمات.
+**AuthorizationPolicy للهوية والعملية** هي الإجابة الصحيحة: تقيّم `AuthorizationPolicy` هوية mTLS أو SPIFFE principal والطريقة والمسار وheaders، فتقدم تفويض L7 لكل workload، ويُكتب ذلك عبر `from.source.principals` و`to.operation`. NetworkPolicy الأصلية تقتصر على L3/L4، وRBAC يتحكم في API لا في حركة الخدمات.

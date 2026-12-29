@@ -1,4 +1,4 @@
-<!-- options-digest: 189aebeef69e -->
+<!-- options-digest: ffbd4b26d3d8 -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - يفقد الاتصال الخارجي
 - يحصل على IP من pod CIDR كالمعتاد
 - يتواصل فقط مع pods في namespace نفسه
-- يشارك network namespace للعقدة ويستخدم IP العقدة
+- يستخدم شبكة العقدة وIP الخاص بها
 
 ## Solution
 
-**يشارك network namespace للعقدة ويستخدم IP العقدة** هي الإجابة الصحيحة: مع `hostNetwork: true` لا يحصل pod على netns مستقل، بل يستخدم IP وواجهات العقدة. قد تتعارض المنافذ مع عمليات المضيف، وغالباً لا تنطبق NetworkPolicies المبنية على podSelector كما هو متوقع.
+**يستخدم شبكة العقدة وIP الخاص بها** هي الإجابة الصحيحة: مع `hostNetwork: true` لا يحصل pod على netns مستقل، بل يستخدم IP وواجهات العقدة. قد تتعارض المنافذ مع عمليات المضيف، وغالباً لا تنطبق NetworkPolicies المبنية على podSelector كما هو متوقع.

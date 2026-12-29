@@ -1,4 +1,4 @@
-<!-- options-digest: f03adc8265a0 -->
+<!-- options-digest: 545e7f70342c -->
 
 ## Question
 
@@ -6,11 +6,11 @@ En débogage, `kubectl port-forward svc/my-api 8080:80` fonctionne, mais en prod
 
 ## Options
 
-- Tunnel direct vers UN pod via l'apiserver, hors du chemin du Service
+- Il tunnelle vers UN pod via l'apiserver
 - La production utilise toujours un autre cluster et une autre image
 - port-forward utilise UDP
 - port-forward est plus lent
 
 ## Solution
 
-**Tunnel direct vers UN pod via l'apiserver, hors du chemin du Service** est la bonne réponse : Le tunnel passe par apiserver/kubelet en contournant kube-proxy, ClusterIP, DNS et NetworkPolicies. Il peut marcher avec un DNS cassé, des policies bloquantes et un kube-proxy mort. Pour valider le vrai chemin, testez depuis L'INTÉRIEUR d'un pod.
+**Il tunnelle vers UN pod via l'apiserver** est la bonne réponse : Le tunnel passe par apiserver/kubelet vers un seul pod, en contournant kube-proxy, ClusterIP, DNS et NetworkPolicies. Il peut marcher avec un DNS cassé, des policies bloquantes et un kube-proxy mort. Pour valider le vrai chemin, testez depuis L'INTÉRIEUR d'un pod.

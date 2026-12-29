@@ -1,7 +1,7 @@
-**`kubectl apply` computes a diff against the object's last applied configuration and can update an existing object to match the file, while `kubectl create` only creates a new object and fails if one with that name already exists** is correct: `apply` is declarative and idempotent — running it repeatedly against the same (or an updated) file converges the live object toward what the file describes, which is why it is the command GitOps-style workflows build on. `create` is a one-shot imperative command with no update semantics at all.
+**`kubectl explain deployment.spec.strategy`** is correct: `kubectl explain` prints the documentation of a resource kind or of one of its fields, with the type and the description of each. The path follows the structure of the manifest. The text comes from the API server, so it matches the version of your cluster, and it includes custom resources whose definition has a schema.
 
 Why the others are wrong:
 
-- **`kubectl create` supports YAML manifests, while `kubectl apply` only accepts JSON** — both commands accept either YAML or JSON files interchangeably; file format is not what distinguishes them.
-- **`kubectl apply` only works on Deployments, while `kubectl create` works on any object kind** — both commands work identically across every object kind the API server understands; neither is restricted to a particular kind.
-- **`kubectl apply` requires a running admission webhook, while `kubectl create` does not** — admission webhooks (if any are configured) apply uniformly to every write request regardless of which kubectl subcommand produced it; this is not a distinguishing factor between the two.
+- **`kubectl describe deployment | grep Strategy`** — it shows the strategy that existing Deployments use now. It does not say which other values and fields are possible.
+- **`kubectl api-resources --api-group=apps`** — it lists the kinds of the `apps` group, with their short names and API versions. It does not go into their fields.
+- **`kubectl get deployment -o jsonpath='{..strategy}'`** — it prints the values that existing objects have now. Nothing explains what a field means or which others there are.

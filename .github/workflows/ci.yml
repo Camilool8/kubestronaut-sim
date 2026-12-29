@@ -37,6 +37,8 @@ jobs:
         run: bash tests/next-version.sh
       - name: Images a release builds or carries over
         run: bash tests/image-plan.sh
+      - name: Naming the images of a release
+        run: bash tests/image-tags.sh
       - name: Downloads and actions are pinned
         run: bash tests/check-supply-chain.sh
       - name: Curriculum watch

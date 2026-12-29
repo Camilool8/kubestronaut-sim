@@ -1,4 +1,4 @@
-<!-- options-digest: ba445d4aeaed -->
+<!-- options-digest: e4582c57a92c -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - free -m
 - lsof -i
 - systemctl status conntrack
-- conntrack -L | grep `<pod-IP>`
+- conntrack -L
 
 ## Solution
 
-**conntrack -L | grep `<pod-IP>`** es la respuesta correcta: `conntrack -L` muestra la tabla de connection tracking del kernel: se ve la tupla original (pod→ClusterIP) y la traducida (pod→endpoint) después del DNAT de kube-proxy, algo esencial para confirmar que el NAT del Service está ocurriendo.
+**conntrack -L** es la respuesta correcta: `conntrack -L` muestra la tabla de connection tracking del kernel (fíltrela con `grep <pod-IP>`): se ve la tupla original (pod→ClusterIP) y la traducida (pod→endpoint) después del DNAT de kube-proxy, algo esencial para confirmar que el NAT del Service está ocurriendo.

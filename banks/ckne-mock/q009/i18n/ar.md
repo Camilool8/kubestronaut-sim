@@ -1,4 +1,4 @@
-<!-- options-digest: 89dfd0a5d603 -->
+<!-- options-digest: 7016cf6a55d6 -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - يرسل CRD باسم NetworkRequest إلى apiserver
 - يكتب مباشرة في جداول التوجيه داخل netns
 - يستدعي REST API للـ CNI عبر HTTPS
-- يشغّل ملف plugin التنفيذي مع CNI_COMMAND=ADD ويمرر الإعداد عبر stdin
+- يشغّل ملف plugin مع CNI_COMMAND=ADD
 
 ## Solution
 
-**يشغّل ملف plugin التنفيذي مع CNI_COMMAND=ADD ويمرر الإعداد عبر stdin** هي الإجابة الصحيحة: CNI عقد لتشغيل ملفات تنفيذية: يشغّل runtime الـ plugin مع متغيرات مثل `CNI_COMMAND=ADD` و`CNI_NETNS` و`CNI_IFNAME` ويمرر JSON عبر stdin. يعيد plugin عناوين IP والمسارات، وتُستدعى DEL عند الحذف.
+**يشغّل ملف plugin مع CNI_COMMAND=ADD** هي الإجابة الصحيحة: CNI عقد لتشغيل ملفات تنفيذية: يشغّل runtime الـ plugin مع متغيرات مثل `CNI_COMMAND=ADD` و`CNI_NETNS` و`CNI_IFNAME` ويمرر JSON عبر stdin. يعيد plugin عناوين IP والمسارات، وتُستدعى DEL عند الحذف.

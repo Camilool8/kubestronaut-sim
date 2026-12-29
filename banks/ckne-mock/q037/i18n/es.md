@@ -1,4 +1,4 @@
-<!-- options-digest: 70c14052e5e6 -->
+<!-- options-digest: 9aa269be219a -->
 
 ## Question
 
@@ -13,9 +13,9 @@
 
 - (B) es sintácticamente inválida y el apiserver la rechaza
 - Son idénticas
-- (A) es OR entre las fuentes; (B) es AND (pods Y dentro de namespaces X)
+- (A) es OR entre las dos; (B) es AND
 - (A) solo se aplica a egress; (B) solo a ingress
 
 ## Solution
 
-**(A) es OR entre las fuentes; (B) es AND (pods Y dentro de namespaces X)** es la respuesta correcta: Los elementos separados de la lista `from` son alternativas (OR); los campos combinados en el mismo elemento son condiciones conjuntas (AND). Un guion adicional cambia por completo el alcance del acceso.
+**(A) es OR entre las dos; (B) es AND** es la respuesta correcta: Los elementos separados de la lista `from` son alternativas (OR); los campos combinados en el mismo elemento son condiciones conjuntas (AND), por lo que (B) selecciona solo los pods Y dentro de los namespaces X. Un guion adicional cambia por completo el alcance del acceso.

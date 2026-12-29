@@ -1,4 +1,4 @@
-<!-- options-digest: f03adc8265a0 -->
+<!-- options-digest: 545e7f70342c -->
 
 ## Question
 
@@ -6,11 +6,11 @@ Durante debug, `kubectl port-forward svc/minha-api 8080:80` funciona, mas em pro
 
 ## Options
 
-- Túnel direto a UM pod via apiserver, fora do caminho do Service
+- Ele faz um túnel até UM pod via apiserver
 - Produção sempre usa outro cluster e outra imagem
 - port-forward usa UDP
 - port-forward é mais lento
 
 ## Solution
 
-**Túnel direto a UM pod via apiserver, fora do caminho do Service** é a resposta correta: O túnel do port-forward não passa pelo datapath de Service. Ele pode funcionar com DNS quebrado, policies bloqueando e kube-proxy morto. Para validar o caminho real, teste de DENTRO de um pod.
+**Ele faz um túnel até UM pod via apiserver** é a resposta correta: O túnel do port-forward vai pelo API server até um único pod e não passa pelo datapath de Service. Ele pode funcionar com DNS quebrado, policies bloqueando e kube-proxy morto. Para validar o caminho real, teste de DENTRO de um pod.

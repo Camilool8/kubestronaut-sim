@@ -1,4 +1,4 @@
-<!-- options-digest: 1ce46b956bc1 -->
+<!-- options-digest: 97d140e8ccba -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - Оба выполняют одно и то же; HTTPRoute — только новое название
 - Gateway определяет правила маршрутизации; HTTPRoute определяет listeners
-- Gateway управляется оператором инфраструктуры и определяет listeners/addresses
+- Gateway задаёт listeners; HTTPRoute — правила маршрутизации
 - HTTPRoute заменяет Service, а Gateway заменяет Deployment
 
 ## Solution
 
-**Gateway управляется оператором инфраструктуры и определяет listeners/addresses** — правильный ответ: Модель по ролям: `GatewayClass` — реализация, `Gateway` — инфраструктура: listeners, ports, TLS, а `HTTPRoute` — приложение: matches, filters, backends. Route ссылается на Gateway через `parentRefs`, а на Services через `backendRefs`.
+**Gateway задаёт listeners; HTTPRoute — правила маршрутизации** — правильный ответ: Модель по ролям: `GatewayClass` — реализация, `Gateway` — инфраструктура: listeners, ports, TLS, а `HTTPRoute` — приложение: matches, filters, backends. Route ссылается на Gateway через `parentRefs`, а на Services через `backendRefs`.

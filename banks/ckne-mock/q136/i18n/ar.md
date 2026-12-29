@@ -1,4 +1,4 @@
-<!-- options-digest: 4db5c15e96e7 -->
+<!-- options-digest: 3b4730cd1f37 -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - يعود IP القديم بعد 24 ساعة
 - يجب استخدام IP الخاص بـ pod مباشرة
 - لا يمكن إعادة إنشاء Services
-- قد يتغير ClusterIP عند إعادة إنشاء Service
+- الاعتماد على الاسم لا على ClusterIP
 
 ## Solution
 
-**قد يتغير ClusterIP عند إعادة إنشاء Service** هي الإجابة الصحيحة: يُخصص IP ديناميكياً من service range عند الإنشاء ما لم يثبت عبر spec.clusterIP. العقد المستقر في Kubernetes هو الاسم. انتبه أيضاً إلى DNS caching داخل التطبيقات، خصوصاً JVM.
+**الاعتماد على الاسم لا على ClusterIP** هي الإجابة الصحيحة: يُخصص IP ديناميكياً من service range عند الإنشاء ما لم يثبت عبر spec.clusterIP. العقد المستقر في Kubernetes هو الاسم. انتبه أيضاً إلى DNS caching داخل التطبيقات، خصوصاً JVM.

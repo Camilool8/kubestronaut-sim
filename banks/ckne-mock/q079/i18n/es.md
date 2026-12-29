@@ -1,4 +1,4 @@
-<!-- options-digest: a9b6859995e5 -->
+<!-- options-digest: 77c69b826b8e -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - requestHeaderModifier
 - corsPolicy
 - urlRewrite
-- requestMirror
+- responseHeaderModifier
 
 ## Solution
 
-**requestHeaderModifier** es la respuesta correcta: El filtro `RequestHeaderModifier` añade, establece o elimina headers en la solicitud (también existe ResponseHeaderModifier). `URLRewrite` cambia hostname/path; `RequestMirror` duplica el tráfico hacia otro backend.
+**requestHeaderModifier** es la respuesta correcta: El filtro `RequestHeaderModifier` añade, establece o elimina headers en la solicitud (en cambio, `ResponseHeaderModifier` cambia los headers de la respuesta que vuelve al cliente, no los de la solicitud enviada al backend). `URLRewrite` cambia hostname/path; `RequestMirror` duplica el tráfico hacia otro backend.

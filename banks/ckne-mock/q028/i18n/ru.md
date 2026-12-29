@@ -1,4 +1,4 @@
-<!-- options-digest: bc5abbdf20f2 -->
+<!-- options-digest: 645fa61f16e6 -->
 
 ## Question
 
@@ -7,7 +7,7 @@
 ## Options
 
 - ExternalDNS с external.local
-- ClusterFederation v1 с federated.local
+- ClusterFederation v1 API с federated.local
 - ServiceExport/ServiceImport с clusterset.local
 - Общий NodePort с nodes.local
 

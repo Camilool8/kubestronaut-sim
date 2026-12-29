@@ -1,4 +1,4 @@
-**It is ignored: policyTypes decides what is enforced** is correct: a NetworkPolicy enforces only the directions listed in `spec.policyTypes`. With `policyTypes: [Ingress]` the `egress:` block is accepted and stored but never evaluated, so the selected pods keep unrestricted egress. "Decorative" egress rules slip through reviews — a frequent trap in audits and exams. To make the block count, add `Egress` to `policyTypes`.
+**It is accepted but ignored** is correct: a NetworkPolicy enforces only the directions listed in `spec.policyTypes`. With `policyTypes: [Ingress]` the `egress:` block is accepted and stored but never evaluated, so the selected pods keep unrestricted egress. "Decorative" egress rules slip through reviews — a frequent trap in audits and exams. To make the block count, add `Egress` to `policyTypes`.
 
 Why the others are wrong:
 

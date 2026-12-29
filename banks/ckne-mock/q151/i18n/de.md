@@ -1,4 +1,4 @@
-<!-- options-digest: 6bd3af57275a -->
+<!-- options-digest: 7d0c107e6cb9 -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Zwei Cluster mit IDENTISCHEN Pod-CIDRs (beide 10.244.0.0/16) sollen per Submarin
 
 - Nur wenn ein Cluster IPv6 ist
 - Nein, überlappende CIDRs verhindern jede Verbindung
-- Ja, mit Globalnet: virtuelle CIDRs + Cross-Cluster-NAT
+- Ja, mit Submariners Globalnet
 - Ja, ganz ohne Konfiguration
 
 ## Solution
 
-**Ja, mit Globalnet: virtuelle CIDRs + Cross-Cluster-NAT** ist die richtige Antwort: Überlappende CIDRs verhindern direktes Routing (gleiches Netz auf beiden Seiten). Submariner Globalnet erzeugt virtuelle globalCIDRs + Ingress-/Egress-NAT — die spezifische Lösung für Brownfields mit wiederholten Bereichen.
+**Ja, mit Submariners Globalnet** ist die richtige Antwort: Überlappende CIDRs verhindern direktes Routing (gleiches Netz auf beiden Seiten). Submariner Globalnet erzeugt virtuelle globalCIDRs + Ingress-/Egress-NAT — die spezifische Lösung für Brownfields mit wiederholten Bereichen.

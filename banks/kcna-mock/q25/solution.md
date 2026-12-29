@@ -1,4 +1,4 @@
-**Whether the node has enough allocatable CPU and memory to satisfy the Pod's resource requests** is correct: during filtering, the scheduler compares each Pod's requests against the node's allocatable capacity minus the requests of Pods already assigned there. It also honors constraints such as nodeSelector, affinity rules, and taints/tolerations before scoring the remaining candidates.
+**Whether the node's free allocatable CPU and memory fit the Pod's requests** is correct: during filtering, the scheduler compares each Pod's requests against the node's allocatable capacity minus the requests of Pods already assigned there. It also honors constraints such as nodeSelector, affinity rules, and taints/tolerations before scoring the remaining candidates.
 
 Why the others are wrong:
 
