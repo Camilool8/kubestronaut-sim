@@ -35,6 +35,8 @@ jobs:
         run: bash tests/check-expected.selftest.sh
       - name: Release version arithmetic
         run: bash tests/next-version.sh
+      - name: Images a release builds or carries over
+        run: bash tests/image-plan.sh
       - name: Curriculum watch
         run: bash tests/curriculum-watch.sh
       - name: Hints
