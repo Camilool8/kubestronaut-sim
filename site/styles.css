@@ -49,7 +49,7 @@
     --pad-x: 20px; --grid-2: 1fr;
     --nav-links: none; --theme-pill: none; --hamburger: inline-flex; --gh-label: none;
     --h1: 2.125rem; --h2: 1.5625rem; --lede: 1.03rem; --hero-pad-y: 48px 48px; --sec-pad-y: 44px;
-    --orb-size: 770px; --orb-left: calc(50% - 348px); --orb-opacity: 0.3; --orb-caption: none; --os-label: none;
+    --orb-size: 770px; --orb-left: calc(50% - 348px); --orb-opacity: 0.25; --orb-caption: none; --os-label: none;
     --term-fs: 12.5px;
     --lb-pad: 10px; --lb-nav-x: 8px; --lb-nav-top: calc(50% - 62px); --lb-nav-size: 40px; --lb-clamp: 2; --lb-img-h: calc(100dvh - 175px);
   }
@@ -533,16 +533,20 @@ code { font-family: "IBM Plex Mono", monospace; font-size: 0.92em; overflow-wrap
   :root:not([data-theme]) { --orb-size: 1120px; --orb-left: calc(100% - 600px); }
   :root:not([data-theme]) .orbit-wrap { -webkit-mask-image: linear-gradient(90deg, transparent 40%, #000 56%); mask-image: linear-gradient(90deg, transparent 40%, #000 56%); }
 }
-@media (max-width: 1020px) {
+@media (min-width: 761px) and (max-width: 1020px) {
   .hero { display: flex; flex-direction: column; }
   .hero-inner { width: 100%; }
   .orbit-wrap { order: 2; position: relative; inset: auto; height: 420px; margin-top: -32px; opacity: 1; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 82%, transparent); }
   .orbit-inner { max-width: none; }
   .orbit-canvas { width: 990px; left: calc(50% - 447px); }
+}
+@media (max-width: 1020px) {
   .start-grid, .verdict, .faq-inner { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .step { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .diffs { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .orbit-caption { display: none; }
 }
-@media (max-width: 760px) { .orbit-wrap { display: none; } }
+/* On a phone the drawing is behind the text, dimmed so the text stays easy to read. */
+@media (max-width: 760px) { :root[data-theme="light"] { --orb-opacity: 0.2; } .hero-lede { color: var(--body); } }
+@media (max-width: 760px) and (prefers-color-scheme: light) { :root:not([data-theme]) { --orb-opacity: 0.2; } }
 @media (max-width: 360px) { :root { --h1: 1.75rem; } .hero-ctas { gap: 10px; } }
