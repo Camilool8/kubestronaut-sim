@@ -27,6 +27,17 @@ describe("marksStore across tabs", () => {
     expect(reopened.isViewed("q03")).toBe(false);
   });
 
+  test("the question on screen is remembered with its attempt, and only there", () => {
+    const first = new MarksStore();
+    first.setScope(ATTEMPT);
+    expect(first.placeIn(ATTEMPT)).toBeNull();
+    first.setPlace("q11");
+
+    expect(new MarksStore().placeIn(ATTEMPT)).toBe("q11");
+    expect(new MarksStore().placeIn(NEXT_ATTEMPT)).toBeNull();
+    expect(new MarksStore().placeIn("")).toBeNull();
+  });
+
   test("a new attempt starts clean and drops the previous attempt's record", () => {
     const first = new MarksStore();
     first.setScope(ATTEMPT);

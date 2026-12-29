@@ -164,7 +164,7 @@ function SubmitConfirm({
 }
 
 export function Exam({ session, fetchedAt, onSessionChange }: ExamProps) {
-  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState(() => marksStore.placeIn(session.startedAt));
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
@@ -241,7 +241,7 @@ export function Exam({ session, fetchedAt, onSessionChange }: ExamProps) {
   const exam = examState.data;
   const questions = exam?.questions ?? NO_QUESTIONS;
 
-  const selectedId = pickedId ?? questions[0]?.id ?? null;
+  const selectedId = (questions.find((q) => q.id === pickedId) ?? questions[0])?.id ?? null;
   const selectedIndex = questions.findIndex((q) => q.id === selectedId);
 
   const narrow = useMediaQuery(NARROW_QUERY);

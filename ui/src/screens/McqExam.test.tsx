@@ -201,6 +201,28 @@ describe("McqExam answering", () => {
     );
   });
 
+  test("a reload comes back to the question that was open", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    const first = render(<McqExam session={session} fetchedAt={0} onSessionChange={() => {}} />);
+    await screen.findByText("Which component persists cluster state?");
+    await user.click(screen.getByRole("button", { name: /^Next/ }));
+    await screen.findByText(/container interface standards/);
+    first.unmount();
+
+    render(<McqExam session={session} fetchedAt={0} onSessionChange={() => {}} />);
+    expect(await screen.findByText(/container interface standards/)).toBeInTheDocument();
+  });
+
+  test("a remembered question that this attempt does not have opens the first one", async () => {
+    stubFetch();
+    marksStore.setScope(session.startedAt);
+    marksStore.setPlace("q99");
+
+    render(<McqExam session={session} fetchedAt={0} onSessionChange={() => {}} />);
+    expect(await screen.findByText("Which component persists cluster state?")).toBeInTheDocument();
+  });
+
   test("a failed save reverts the selection and says so", async () => {
     stubFetch({}, true);
     const user = userEvent.setup();
