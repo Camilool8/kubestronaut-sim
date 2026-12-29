@@ -11,9 +11,11 @@ func TestOptionOrderIsAStablePermutation(t *testing.T) {
 		if !slices.Equal(got, OptionOrder("a1b2c3/1", "q01", n)) {
 			t.Errorf("n=%d: two calls gave two orders", n)
 		}
-		sorted := slices.Sorted(slices.Values(got))
-		for i, v := range sorted {
-			if v != i || len(sorted) != n {
+		if len(got) != n {
+			t.Fatalf("n=%d: order = %v, want every option once", n, got)
+		}
+		for i, v := range slices.Sorted(slices.Values(got)) {
+			if v != i {
 				t.Fatalf("n=%d: %v is not a permutation", n, got)
 			}
 		}

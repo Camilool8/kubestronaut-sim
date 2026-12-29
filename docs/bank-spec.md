@@ -549,9 +549,12 @@ Em qual diretório o kubelet procura os arquivos de configuração CNI?
 **/etc/cni/net.d/** é a resposta correta: ...
 ```
 
-- **The option order is exam.yaml's.** Learners see the options in another
-  order on every attempt, but that is only for display. The key is shared: an answer is
-  stored as an index, so a translation that reorders its options would
+- **Learners see the options in another order on every attempt.** Never
+  refer to an option by its letter or place, in the question, the other
+  options, the solution or a translation: no "All of the above", no
+  "option B". Name what the option says.
+- **The option order in the files is exam.yaml's.** The key is shared: an
+  answer is stored as an index, so a translation that reorders its options would
   silently change what a stored selection means — the one mistake that
   loads clean and inverts scoring. Two guards, at load and in
   [bank-mcq.sh](../tests/bank-mcq.sh): the file's `options-digest` line
