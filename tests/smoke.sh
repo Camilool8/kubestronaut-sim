@@ -42,7 +42,8 @@ bash tests/bank-mcq.sh || fail "mcq banks are malformed"
 
 echo "== nothing is built until an exam is chosen =="
 idle_started=$SECONDS
-if ! ./sim up; then
+# --build: this tree, and the tag that the plain compose commands below use.
+if ! ./sim up --build; then
   fail "a bare ./sim up did not bring the shell up"
 else
   echo "bare up took $((SECONDS - idle_started))s"
@@ -67,7 +68,7 @@ fi
 
 SMOKE_BOOT_BUDGET=${SMOKE_BOOT_BUDGET:-3600}
 boot_started=$SECONDS
-if ! SIM_BOOT_BUDGET="$SMOKE_BOOT_BUDGET" ./sim up ckad-mock-01; then
+if ! SIM_BOOT_BUDGET="$SMOKE_BOOT_BUDGET" ./sim up --build ckad-mock-01; then
   echo "SMOKE FAIL: ./sim up did not reach a ready environment within ${SMOKE_BOOT_BUDGET}s"
   docker compose logs --tail 80 k8s-env || true
   exit 1
@@ -485,7 +486,7 @@ status=$(req GET /desktop/vnc.html)
 [ "$status" = "403" ] || fail "desktop should be 403 once the session has ended, got $status"
 
 ./sim down
-./sim up ckad-mock-01
+./sim up --build ckad-mock-01
 wait_workloads
 ./sim grade | tee /tmp/grade2.txt
 read -r _ e2 t2 _ < <(grep '^RESULT ' /tmp/grade2.txt)

@@ -30,7 +30,7 @@ free RAM — the CKA bank's larger cluster wants ~12GB (see
 git clone https://github.com/Camilool8/kubestronaut-sim.git
 cd kubestronaut-sim
 ./sim doctor    # preflight: RAM, disk, cgroups, tools
-./sim up        # up in seconds
+./sim up        # downloads the images the first time
 ```
 
 On Windows the launcher is PowerShell, and needs no `python3`:

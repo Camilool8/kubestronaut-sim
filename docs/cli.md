@@ -1,11 +1,11 @@
 # CLI and configuration
 
-`./sim` is a bash wrapper around `docker compose`: nine subcommands and
-five configuration variables. `.\sim.ps1` is the same nine subcommands in
-PowerShell for Windows — see [install.md](install.md). CI holds the two to
-the same subcommand names, the same usage string, and the same exit code for
-argv either one refuses, `purge --all` and its casing included
-(`tests/check-sim-parity.sh`). The configuration is where they differ on
+`./sim` is a bash wrapper around `docker compose`. `.\sim.ps1` is the same
+in PowerShell for Windows — see [install.md](install.md). CI holds the two to
+the same commands, the same usage string, and the same exit code for argv
+either one refuses, `purge --all` and its casing included
+(`tests/check-sim-parity.sh`), and runs the same scenarios on both
+(`tests/check-launcher.sh`). The configuration is where they differ on
 purpose: the environment variables below have `sim.ps1` flags, listed
 alongside them.
 
@@ -26,24 +26,27 @@ operating system are all in
 
 | Command | Does | Destroys |
 |---|---|---|
-| `./sim up [bank]` | Repairs any CRLF in tracked scripts, then brings the stack up and polls `/api/boot` | Nothing |
+| `./sim up [exam]` | Starts the simulator, and loads an exam if you name one | Nothing |
+| `./sim open` | Opens it in the browser | Nothing |
+| `./sim update` | Gets the newest version and starts it | Downloaded images of earlier versions |
 | `./sim down` | Stops the stack. Volumes survive | Nothing |
 | `./sim purge` | `down`, then removes eight volumes | Everything except attempt history |
 | `./sim purge --all` | `down -v`. Prints what it will destroy first | All nine volumes, **including every attempt ever graded** |
 | `./sim doctor` | Preflight: host, Docker, Compose, container OS, `python3`, line endings, RAM, disk, cgroups, volumes, docker access (Linux), clone location (WSL), exam UI | Nothing |
 | `./sim reset` | Rebuilds the environment for a fresh attempt | Session, work directories, podman stores, registry, cluster |
+| `./sim logs [service]` | Follows what the containers print | Nothing |
 | `./sim ssh [instance]` | Shell on an instance, default `instance-1` | Nothing |
 | `./sim status` | `docker compose ps` | Nothing |
 | `./sim grade` | Read-only scoreboard against the environment as it stands | Nothing |
-| `./sim help` | Usage. Also the default with no argument | Nothing |
+| `./sim help` | The commands. Also the default with no argument | Nothing |
 
 ### Choosing between down, reset and purge
 
 | Goal | Command |
 |---|---|
 | Stop now, resume the same attempt later | `./sim down` |
-| Start a fresh attempt on the same bank | `./sim reset` |
-| Reclaim disk, or make the `BANK` argument take effect again | `./sim purge` |
+| Start a fresh attempt on the same exam | `./sim reset` |
+| Reclaim disk | `./sim purge` |
 | Erase every attempt this machine has graded | `./sim purge --all` |
 
 `purge` keeps the `state` volume. `--all` is the deliberate way to lose
@@ -51,26 +54,53 @@ it — export from the app first.
 
 ### up
 
-**Nothing is built until an exam is chosen.**
+```text
+$ ./sim up ckad
+Kubestronaut Simulator v0.16.0
+  ✓ Docker is running
+  ✓ Images for v0.16.0 downloaded (4m 10s)
+  ✓ Containers started (9s)
+  ✓ Simulator ready (4s)
+  ✓ ckad-mock-01 loaded (1m 2s)
 
-| Form | Waits for | Typical time |
-|---|---|---|
-| `./sim up` | Boot state `idle` — the stack is up with no exam chosen | Seconds |
-| `./sim up ckad-mock-01` | That exam's environment to report ready, printing each phase | Minutes |
+ckad-mock-01 is ready at http://localhost:8080
+```
 
-- With no bank there is no cluster, no seeded questions, and no default.
-- The bank argument sets `BANK` for that invocation only — see
-  [BANK](#bank).
-- Phases print as they complete, rather than using
-  `docker compose --wait`, which prints one unmoving word and has no
-  timeout of its own.
+| Form | Does |
+|---|---|
+| `./sim up` | Starts the simulator with no exam loaded. Nothing else is built until you choose one in the browser |
+| `./sim up ckad` | Also loads that exam. The start of the name is enough. If another exam is loaded, it switches |
+| `./sim up --build` | Builds the images from this copy instead of downloading them |
+| `./sim up --verbose` | Prints everything docker says |
 
-**`up` exits 1 when:**
+**Where the images come from.** A release publishes its images for Intel, AMD
+and ARM. `up` downloads the ones for the release your copy is on, once. It
+builds them here instead when:
 
-1. `/api/boot` reported `failed` — the error prints verbatim.
-2. The boot budget elapsed.
+- you ask for it with `--build`;
+- a file that goes into an image differs from that release;
+- the release is not published yet.
 
-Both print a `docker compose logs k8s-env` invocation.
+**When something fails,** `up` shows the end of docker's output, what to do
+about the common causes, and where the rest is: `.sim/last-run.log`, which
+starts empty on every run. It exits 1.
+
+An exam does not load while an attempt is in progress. End the attempt in the
+browser first.
+
+### update
+
+Runs `git pull --ff-only`, starts the new version, and then removes the
+downloaded images of earlier versions. It refuses while an attempt is in
+progress. Attempts and their history stay.
+
+Copies from before v0.16.0 built their images under other names, which nothing
+uses any more. See what is there, then remove it:
+
+```bash
+docker image ls 'kubestronaut-sim-*'
+docker image rm $(docker image ls -q 'kubestronaut-sim-*')
+```
 
 ### reset
 
@@ -90,8 +120,8 @@ half of the freedom model — a candidate with root on every node is
 never fenced off from breaking the cluster, because a clean board is
 always this one command away. Switching banks purges the same way.
 
-Cached images are kept, so a reset needs no network. To switch banks,
-use the exam selector rather than `reset`.
+Cached images are kept, so a reset needs no network. To switch exams, use
+the Exams page or `./sim up <exam>` rather than `reset`.
 
 ### grade
 
@@ -119,16 +149,16 @@ machine pulls that image.
 | Variable | Default | `sim.ps1` flag | Purpose |
 |---|---|---|---|
 | `SIM_BIND` | `127.0.0.1` | `up -Bind <address>` | Host interface every published port binds to |
-| `SIM_BOOT_BUDGET` | `3600` | `up <bank> -BootBudget <seconds>` | Seconds `./sim up <bank>` waits for an environment |
+| `SIM_PORT` | `8080` | — | Port of the exam page |
+| `SIM_BUILD` | unset | — | `1` is the same as `--build` |
+| `SIM_VERBOSE` | unset | — | `1` is the same as `--verbose` |
+| `SIM_BOOT_BUDGET` | `3600` | `up <exam> -BootBudget <seconds>` | Seconds `up` waits for an exam's environment |
 | `SIM_SHELL_BUDGET` | `300` | `up -ShellBudget <seconds>` | Seconds a bare `./sim up` waits for the shell |
-| `BANK` | unset | `up <bank>` | Bank to activate, first boot only |
-| `PRELOAD` | `full` | — | Build arg for `images/k8s-env`, not a runtime variable |
+| `BANK` | unset | — | Exam to activate, first boot only |
+| `PRELOAD` | `full` | — | Build arg for `images/k8s-env`, used by `up --build` |
 | `SESSION_DURATION_OVERRIDE` | unset | — | Replaces the bank's exam duration |
 
-`sim.ps1` has no flag for `PRELOAD` or `SESSION_DURATION_OVERRIDE` — neither
-is set by invoking `up` on either launcher; both reach the stack through
-`docker build --build-arg` or a direct `docker compose up -d --wait`, shown
-in their own sections below.
+Where `sim.ps1` has no flag, set the variable first: `$env:SIM_PORT = 8090`.
 
 ### SIM_BIND
 
@@ -182,12 +212,8 @@ Applies **only on a first boot**.
 - Once the shared volume exists, the conductor owns the active bank and
   `BANK` is ignored.
 
-```bash
-./sim up ckad-mock-01           # same as BANK=ckad-mock-01 ./sim up
-```
-
-To make the argument matter again, run `./sim purge` first — that
-deletes the volume `/shared/bank` lives on.
+It is there for running compose by hand. `./sim up <exam>` does not use it: it
+asks the running simulator to switch, so it works at any time.
 
 ### PRELOAD
 
@@ -197,7 +223,7 @@ deletes the volume `/shared/bank` lives on.
 | `none` | Skips it. What CI builds with, to check the Dockerfile still builds |
 
 ```bash
-docker build --build-arg PRELOAD=none -t sim-k8s-env images/k8s-env
+PRELOAD=none ./sim up --build
 ```
 
 ### SESSION_DURATION_OVERRIDE
@@ -206,8 +232,8 @@ Any Go duration string. Reaches `exam` and `speed` attempts, and
 deliberately not Training, which has no clock to override.
 
 ```bash
-SESSION_DURATION_OVERRIDE=20s docker compose up -d --wait facilitator
-SESSION_DURATION_OVERRIDE="" docker compose up -d --wait facilitator
+SESSION_DURATION_OVERRIDE=20s ./sim up
+./sim up                                 # back to normal
 ```
 
 A development affordance, read unguarded at startup. `tests/smoke.sh`
@@ -217,7 +243,7 @@ uses it to exercise auto-expiry.
 
 | Host port | Container | Reaches |
 |---|---|---|
-| `8080` | `facilitator:8080` | Exam UI, HTTP API, desktop proxy, conductor control proxy — see [api.md](api.md) |
+| `8080`, or [`SIM_PORT`](#configuration-variables) | `facilitator:8080` | Exam UI, HTTP API, desktop proxy, conductor control proxy — see [api.md](api.md) |
 | `8081` | `k8s-env:80` | ingress-nginx over HTTP. Send a `Host:` header, or add an `/etc/hosts` entry |
 | `8443` | `k8s-env:443` | ingress-nginx over HTTPS |
 | `30080-30082` | `k8s-env:30080-30082` | NodePort Services on those three ports |

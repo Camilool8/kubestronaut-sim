@@ -381,6 +381,10 @@ jobs:
           # a silent half-run. The step above already proves pwsh is here.
           PWSH_REQUIRED: "1"
         run: bash tests/check-sim-parity.sh
+      - name: What the launchers do
+        env:
+          PWSH_REQUIRED: "1"
+        run: bash tests/check-launcher.sh
       - name: Writes into /shared are atomic
         run: |
           if grep -rnE '>>?[[:space:]]*/shared/' images/ proxy/; then
@@ -422,3 +426,13 @@ jobs:
           if ($LASTEXITCODE -ne 1) { Write-Error "expected exit 1, got $LASTEXITCODE"; exit 1 }
           Write-Host "unknown command exits 1"
           exit 0
+      - name: What it does, on both PowerShells
+        shell: bash
+        run: |
+          PSH=powershell ONLY=sim.ps1 bash tests/check-launcher.sh > five.txt 2>&1 & five=$!
+          PSH=pwsh ONLY=sim.ps1 bash tests/check-launcher.sh > seven.txt 2>&1 & seven=$!
+          rc=0
+          wait "$five" || rc=1
+          wait "$seven" || rc=1
+          cat five.txt seven.txt
+          exit "$rc"

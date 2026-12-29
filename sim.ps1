@@ -21,7 +21,9 @@ param(
 # skipped for positional purposes entirely -- it does not fall through to
 # fill $Argument. So "purge --all" (verified empirically) binds $Command to
 # 'purge' but leaves $Argument empty and stashes '--all' in $args alone.
-# Recover it here, same as sim's own "${2:-}" would.
+# Recover it here, same as sim's own "${2:-}" would. `up` takes several, in any
+# order, so it reads the whole list.
+$Rest = @(@($Argument) + @($args) | Where-Object { $_ })
 if (-not $Argument -and $args.Count -gt 0) { $Argument = [string]$args[0] }
 
 # Mirrors sim's `cmd=${1:-help}`: an explicitly empty first argument -- a
@@ -32,10 +34,12 @@ if (-not $Command) { $Command = 'help' }
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-$COMMANDS = @('up', 'down', 'purge', 'doctor', 'reset', 'ssh', 'status', 'grade', 'help')
+$COMMANDS = @('up', 'open', 'down', 'update', 'purge', 'doctor', 'reset', 'logs', 'ssh', 'status', 'grade', 'help')
 
-$UI = 'http://localhost:8080'
-$USAGE = 'usage: .\sim.ps1 {up [bank]|down|reset|purge [--all]|doctor|ssh [instance]|status|grade}'
+$PORT = if ($env:SIM_PORT) { $env:SIM_PORT } else { '8080' }
+$UI = "http://localhost:$PORT"
+$LOG = Join-Path (Join-Path $PSScriptRoot '.sim') 'last-run.log'
+$USAGE = 'usage: .\sim.ps1 {up [exam] [--build] [--verbose]|open|down|update|reset|purge [--all]|doctor|logs [service]|ssh [instance]|status|grade}'
 
 # Mirrors json_field() in sim: a missing key yields '' rather than throwing.
 function Get-Field($Object, [string]$Name) {
@@ -185,93 +189,454 @@ function Repair-LineEndings {
   return $fixed
 }
 
-function Invoke-Up([string]$Bank) {
-  $repaired = Repair-LineEndings
-  if ($repaired -gt 0) {
-    Write-Host "Repaired CRLF line endings in $repaired script(s) - they cannot run inside the containers."
-  }
-  if ($Bind) { Set-Env 'SIM_BIND' $Bind }
+# -------------------------------------------------------------------- screen
+#
+# `up` shows one line per step and keeps the output of docker in $LOG. A step
+# that fails shows the end of that file. $env:SIM_VERBOSE = 1, or --verbose,
+# prints everything instead. ASCII only: 5.1 reads this file in the machine's
+# own code page, and its console may not have anything else.
+$Tty = $false
+try { $Tty = -not [Console]::IsOutputRedirected } catch { $Tty = $false }
+$VerboseSteps = ($env:SIM_VERBOSE -eq '1')
 
-  $previousBank = [Environment]::GetEnvironmentVariable('BANK', 'Process')
-  try {
-    Set-Env 'BANK' $Bank
-    Invoke-Docker compose up -d --build
-  } finally {
-    Set-Env 'BANK' $previousBank
-  }
+function Get-SimVersion {
+  $line = Select-String -Path 'deploy/helm/kubestronaut-sim/Chart.yaml' -Pattern '^appVersion:\s*"?([^"\s]+)' | Select-Object -First 1
+  if ($line) { return $line.Matches[0].Groups[1].Value }
+  return ''
+}
+function Format-Duration([double]$Seconds) {
+  $s = [int][math]::Floor($Seconds)
+  if ($s -lt 60) { return "${s}s" }
+  return '{0}m {1}s' -f [int][math]::Floor($s / 60), ($s % 60)
+}
+function Clear-Line { if ($Tty) { Write-Host -NoNewline ("`r" + (' ' * 100) + "`r") } }
+# The line of the step in progress. Only a terminal can redraw one.
+function Show-Working([string]$Text, [double]$Seconds) {
+  if (-not $Tty) { return }
+  $line = "  $Text... $(Format-Duration $Seconds)"
+  if ($line.Length -gt 99) { $line = $line.Substring(0, 99) }
+  Write-Host -NoNewline ("`r" + $line.PadRight(100))
+}
+function Write-Mark([string]$Mark, [string]$Color) {
+  if ($Tty -and -not $env:NO_COLOR) { Write-Host -NoNewline "  $Mark" -ForegroundColor $Color }
+  else { Write-Host -NoNewline "  $Mark" }
+}
+function Show-Done([string]$Text, [double]$Seconds) {
+  Clear-Line
+  Write-Mark 'ok' 'Green'
+  if ($Seconds -ge 1) { Write-Host " $Text ($(Format-Duration $Seconds))" } else { Write-Host " $Text" }
+}
+function Show-Failed([string]$Text) { Clear-Line; Write-Mark '!!' 'Red'; Write-Host " $Text" }
+function Add-Log([string]$Text) { [System.IO.File]::AppendAllText($LOG, $Text) }
+function Clear-Log { [System.IO.File]::WriteAllText($LOG, '') }
 
-  $last = ''
+# What to do about the failures people really hit, from the words docker uses.
+function Show-Advice {
+  $text = [System.IO.File]::ReadAllText($LOG)
+  if ($text -match 'port is already allocated|address already in use|ports are not available') {
+    Write-Host 'Another program is using a port the simulator needs.'
+    Write-Host 'Stop it, or move the exam page to another port:  $env:SIM_PORT=8090; .\sim.ps1 up'
+  } elseif ($text -match 'no space left on device') {
+    Write-Host 'Docker has run out of disk space. See what uses it with:  docker system df'
+  } elseif ($text -match 'toomanyrequests|rate limit') {
+    Write-Host "Docker Hub limits downloads without an account. Run 'docker login', or try again later."
+  } elseif ($text -match 'cannot connect to the docker daemon|is the docker daemon running|error during connect') {
+    Write-Host 'Docker stopped answering. Start it again, then run .\sim.ps1 up.'
+  } elseif ($text -match 'no such host|timeout|timed out|connection refused|network is unreachable|TLS handshake') {
+    Write-Host 'This looks like a network problem. Check the connection and run .\sim.ps1 up again:'
+    Write-Host 'what was already downloaded is kept.'
+  }
+}
+function Stop-WithLog {
+  if (-not $VerboseSteps) {
+    Write-Host ''
+    Get-Content -LiteralPath $LOG | Where-Object { $_.Trim() } | Select-Object -Last 12 | ForEach-Object {
+      Write-Host ('    ' + $(if ($_.Length -gt 200) { $_.Substring(0, 200) } else { $_ }))
+    }
+  }
+  Write-Host ''
+  Show-Advice
+  Write-Host "Everything docker printed is in $LOG"
+  exit 1
+}
+
+# Runs docker as one step and returns whether it worked. Start-Process, and not
+# a job or a redirection: 5.1 turns a redirected stderr into an error, and
+# docker writes its progress there. No argument here holds a space, so joining
+# them the way Start-Process does is safe.
+function Invoke-Step([string]$Doing, [string]$Finished, [string[]]$Docker, [scriptblock]$Note) {
   $sw = [Diagnostics.Stopwatch]::StartNew()
+  Add-Log "`n$ docker $($Docker -join ' ')`n"
+  if (-not $Tty -or $VerboseSteps) { Write-Host "  $Doing..." }
+  $out = [System.IO.Path]::GetTempFileName()
+  $err = [System.IO.Path]::GetTempFileName()
+  try {
+    $start = @{ FilePath = 'docker'; ArgumentList = $Docker; NoNewWindow = $true; PassThru = $true }
+    if (-not $VerboseSteps) { $start.RedirectStandardOutput = $out; $start.RedirectStandardError = $err }
+    $p = Start-Process @start
+    # Without this, 5.1 forgets the exit code of a process that has ended.
+    $null = $p.Handle
+    try {
+      while (-not $p.WaitForExit(1000)) {
+        if ($VerboseSteps) { continue }
+        $more = ''
+        if ($Note -and $Tty) { $more = ', ' + (& $Note) }
+        Show-Working "$Doing$more" $sw.Elapsed.TotalSeconds
+      }
+      $p.WaitForExit()
+    } finally {
+      if (-not $p.HasExited) { try { $p.Kill() } catch { $null = $_ } }
+    }
+    if (-not $VerboseSteps) {
+      Add-Log ([System.IO.File]::ReadAllText($out))
+      Add-Log ([System.IO.File]::ReadAllText($err))
+    }
+    if ($p.ExitCode -ne 0) { return $false }
+  } finally {
+    Remove-Item -LiteralPath $out, $err -Force -ErrorAction SilentlyContinue
+  }
+  Show-Done $Finished $sw.Elapsed.TotalSeconds
+  return $true
+}
 
-  if (-not $Bank) {
-    $deadline = Get-Budget $ShellBudget 'SIM_SHELL_BUDGET' 300
-    while ($true) {
-      if ($sw.Elapsed.TotalSeconds -ge $deadline) {
-        Write-Host ''
-        Write-Host 'The environment did not finish starting up. Check with:'
-        Write-Host '  docker compose logs k8s-env'
+# ------------------------------------------------------------------------ up
+$IMAGES = @('k8s-env', 'instance', 'desktop', 'docs-proxy', 'conductor', 'facilitator')
+$IMAGE_SOURCES = @('images/k8s-env', 'images/instance', 'images/desktop', 'proxy', 'conductor', 'facilitator', 'ui', '.dockerignore')
+
+function Get-ImageRefs {
+  foreach ($i in $IMAGES) { "cjoga/kubestronaut-sim-${i}:$env:SIM_VERSION" }
+  'registry:2'
+}
+function Get-ImagesHere {
+  $refs = @(Get-ImageRefs)
+  return @(Invoke-DockerSafe image inspect --format '{{.Id}}' @refs | Where-Object { $_ }).Count
+}
+
+# Published images belong to the release this checkout is on. Files changed since
+# then are only in images built here.
+function Test-SourcesChanged([string]$Version) {
+  $null = Invoke-GitSafe rev-parse --is-inside-work-tree
+  if ($LASTEXITCODE -ne 0) { return $false }
+  $base = 'HEAD'
+  $null = Invoke-GitSafe rev-parse -q --verify "refs/tags/$Version"
+  if ($LASTEXITCODE -eq 0) { $base = $Version }
+  $null = Invoke-GitSafe diff --quiet $base -- @IMAGE_SOURCES
+  return ($LASTEXITCODE -ne 0)
+}
+
+function Invoke-ImageBuild {
+  Set-Env 'SIM_VERSION' 'local'
+  if (-not (Invoke-Step 'Building the images' 'Images built' @('compose', 'build'))) {
+    Show-Failed 'The images could not be built'
+    Stop-WithLog
+  }
+}
+
+function Get-Images([string]$Version, [bool]$Build) {
+  if ($Build) { Invoke-ImageBuild; return }
+  if (Test-SourcesChanged $Version) {
+    Write-Host '  This copy has changes to the images, so they are built here.'
+    Invoke-ImageBuild
+    return
+  }
+  Set-Env 'SIM_VERSION' $Version
+  $total = $IMAGES.Count + 1
+  if ((Get-ImagesHere) -eq $total) { return }
+  Clear-Log
+  $note = { "$(Get-ImagesHere) of $($IMAGES.Count + 1) images" }
+  if (Invoke-Step "Downloading $Version, a few GB the first time" "Images for $Version downloaded" @('compose', 'pull') $note) { return }
+  if (-not $VerboseSteps -and [System.IO.File]::ReadAllText($LOG) -match 'manifest unknown|not found') {
+    Show-Failed "The images for $Version are not published yet"
+    Write-Host '  Building them here instead.'
+    Invoke-ImageBuild
+    return
+  }
+  Show-Failed 'The images could not be downloaded'
+  Stop-WithLog
+}
+
+function Test-PortBusy([int]$Port) {
+  $client = New-Object System.Net.Sockets.TcpClient
+  try { $client.Connect('127.0.0.1', $Port); return $true } catch { return $false } finally { $client.Close() }
+}
+function Assert-Ports {
+  if (Invoke-DockerSafe compose ps -q --status running) { return }
+  foreach ($p in @($PORT, 8081, 8443, 30080, 30081, 30082)) {
+    if (-not (Test-PortBusy $p)) { continue }
+    $owner = ''
+    if (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue) {
+      try {
+        $id = @(Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction Stop)[0].OwningProcess
+        $owner = ' by ' + (Get-Process -Id $id -ErrorAction Stop).ProcessName
+      } catch { $owner = '' }
+    }
+    Show-Failed "Port $p is already in use$owner"
+    Write-Host ''
+    if ("$p" -eq "$PORT") {
+      Write-Host 'Stop that program, or move the exam page to another port:  $env:SIM_PORT=8090; .\sim.ps1 up'
+    } else {
+      Write-Host 'The simulator needs it for the exercises. Stop that program, then run .\sim.ps1 up again.'
+    }
+    exit 1
+  }
+}
+
+# A docker daemon that is starting, or stuck, accepts a call and never answers.
+function Get-DockerMemory {
+  $out = [System.IO.Path]::GetTempFileName()
+  $err = [System.IO.Path]::GetTempFileName()
+  try {
+    $p = Start-Process -FilePath 'docker' -ArgumentList @('info', '--format', '{{.MemTotal}}') `
+      -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+    if (-not $p.WaitForExit(20000)) { try { $p.Kill() } catch { $null = $_ }; return 0 }
+    $p.WaitForExit()
+    $text = [System.IO.File]::ReadAllText($out).Trim()
+    if ($text -match '^\d+$') { return [int64]$text }
+    return 0
+  } finally {
+    Remove-Item -LiteralPath $out, $err -Force -ErrorAction SilentlyContinue
+  }
+}
+
+# `ckad` is enough to say ckad-mock-01.
+function Find-Exam([string]$Name) {
+  $name = $Name.ToLowerInvariant()
+  if ($name -notmatch '^[a-z0-9-]+$') { return '' }
+  foreach ($d in @($name) + @(Get-ChildItem -Path 'banks' -Directory -Filter "$name-*" | Sort-Object Name | ForEach-Object { $_.Name })) {
+    if (Test-Path -LiteralPath "banks/$d/exam.yaml") { return $d }
+  }
+  return ''
+}
+function Get-ExamNames {
+  Get-ChildItem -Path 'banks' -Directory | Sort-Object Name | ForEach-Object {
+    $file = Join-Path $_.FullName 'exam.yaml'
+    if ((Test-Path -LiteralPath $file) -and (Select-String -LiteralPath $file -Pattern '^  certification:' -Quiet)) { $_.Name }
+  }
+}
+
+function Stop-Environment([string]$Reason) {
+  Show-Failed 'The environment did not start'
+  Write-Host ''
+  Write-Host "    $(if ($Reason) { $Reason } else { 'no reason was given' })"
+  Write-Host ''
+  Write-Host 'Full output:  .\sim.ps1 logs k8s-env'
+  exit 1
+}
+function Stop-Waiting([int]$Seconds, [string]$Name) {
+  Show-Failed "Still not ready after $(Format-Duration $Seconds)"
+  Write-Host ''
+  Write-Host 'It may still be working. Watch it with:  .\sim.ps1 logs k8s-env'
+  Write-Host "Wait longer with:  .\sim.ps1 up -$Name $($Seconds * 2)"
+  exit 1
+}
+function Get-ActiveExam { return Get-Field (Get-Json '/api/catalog') 'active' }
+function Get-Attempt { return Get-Field (Get-Json '/api/session') 'state' }
+
+# Waits until the stack is up: `idle` with no exam loaded, `ready` with one.
+function Wait-Boot {
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  $last = ''
+  $line = 'Starting'
+  while ($true) {
+    # With an exam loaded, its cluster is part of this wait.
+    if (Get-ActiveExam) { $name = 'BootBudget'; $limit = Get-Budget $BootBudget 'SIM_BOOT_BUDGET' 3600 }
+    else { $name = 'ShellBudget'; $limit = Get-Budget $ShellBudget 'SIM_SHELL_BUDGET' 300 }
+    if ($sw.Elapsed.TotalSeconds -ge $limit) { Stop-Waiting $limit $name }
+    $boot = Get-Json '/api/boot'
+    if ($null -ne $boot) {
+      $state = Get-Field $boot 'state'
+      if ($state -ceq 'idle' -or $state -ceq 'ready') { break }
+      if ($state -ceq 'failed') { Stop-Environment (Get-Field $boot 'error') }
+      $line = Get-Field $boot 'label'
+      $detail = Get-Field $boot 'detail'
+      if ($detail) { $line = "$line, $detail" }
+      if (-not $Tty -and $line -and $line -ne $last) { Write-Host "  $line"; $last = $line }
+    }
+    Show-Working $line $sw.Elapsed.TotalSeconds
+    Start-Sleep -Seconds 1
+  }
+  Show-Done 'Simulator ready' $sw.Elapsed.TotalSeconds
+}
+
+# The body of a refusal. PowerShell 7 puts it in ErrorDetails; 5.1 may leave it
+# in the response.
+function Get-Refusal($ErrorRecord) {
+  $body = ''
+  if ($ErrorRecord.ErrorDetails) { $body = $ErrorRecord.ErrorDetails.Message }
+  if (-not $body) {
+    try {
+      $reader = New-Object System.IO.StreamReader($ErrorRecord.Exception.Response.GetResponseStream())
+      $body = $reader.ReadToEnd()
+    } catch { $body = '' }
+  }
+  try { $said = Get-Field ($body | ConvertFrom-Json) 'error' } catch { $said = '' }
+  if ($said) { return $said }
+  return $ErrorRecord.Exception.Message
+}
+
+# Asks the simulator to load an exam, the way the Exams page does.
+function Invoke-LoadExam([string]$Exam) {
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  try {
+    $null = Invoke-RestMethod -Uri "$UI/api/control/switch" -Method Post -ContentType 'application/json' `
+      -Body (@{ bank = $Exam } | ConvertTo-Json -Compress) -TimeoutSec 30 -ErrorAction Stop
+  } catch {
+    Show-Failed "$Exam was not loaded: $(Get-Refusal $_)"
+    if ((Get-Attempt) -ceq 'running') {
+      Write-Host ''
+      Write-Host "An attempt on $(Get-ActiveExam) is in progress. End it at $UI first."
+    }
+    exit 1
+  }
+  $limit = Get-Budget $BootBudget 'SIM_BOOT_BUDGET' 3600
+  $last = ''
+  $line = "Loading $Exam"
+  while ($true) {
+    if ($sw.Elapsed.TotalSeconds -ge $limit) { Stop-Waiting $limit 'BootBudget' }
+    # The page restarts on the way, so an answer that does not come is normal.
+    $status = Get-Json '/api/control/status'
+    if ($null -ne $status) {
+      if (-not $status.busy) {
+        $job = $status.PSObject.Properties['lastJob']
+        $err = if ($job) { Get-Field $job.Value 'error' } else { '' }
+        if ($err) { Stop-Environment $err }
+        break
+      }
+      $phase = @($status.job.phases | Where-Object { $_.state -ceq 'running' })[0]
+      if ($phase) {
+        $label = Get-Field $phase 'label'
+        $detail = Get-Field $phase 'detail'
+        $line = if ($detail) { "$label, $detail" } else { $label }
+        if (-not $Tty -and $label -ne $last) { Write-Host "  $line"; $last = $label }
+      }
+    }
+    Show-Working $(if ($line.Length -gt 70) { $line.Substring(0, 70) } else { $line }) $sw.Elapsed.TotalSeconds
+    Start-Sleep -Seconds 1
+  }
+  Show-Done "$Exam loaded" $sw.Elapsed.TotalSeconds
+}
+
+function Invoke-Up([string[]]$Words) {
+  $exam = ''
+  $build = ($env:SIM_BUILD -eq '1')
+  foreach ($word in $Words) {
+    if ($word -ceq '--build') { $build = $true }
+    elseif ($word -ceq '--verbose') { $script:VerboseSteps = $true }
+    elseif ($word.StartsWith('-')) { Write-Host "unknown option: $word"; Write-Host $USAGE; exit 1 }
+    else {
+      $exam = Find-Exam $word
+      if (-not $exam) {
+        Write-Host "There is no exam called $word. Choose one of: $((Get-ExamNames) -join ' ')"
         exit 1
       }
-      $boot = Get-Json '/api/boot'
-      if ($null -eq $boot) { Start-Sleep -Seconds 2; continue }
-
-      $label = Get-Field $boot 'label'
-      if ($label -and $label -ne $last) { Write-Host "  $label"; $last = $label }
-
-      switch (Get-Field $boot 'state') {
-        'idle' {
-          Write-Host "Ready. Choose an exam at ${UI} - its environment is built when you pick one."
-          exit 0
-        }
-        'ready' {
-          Write-Host "Exam environment ready. Exam UI: ${UI} - or .\sim.ps1 ssh instance-1"
-          exit 0
-        }
-        'failed' {
-          Write-Host ''
-          Write-Host 'The environment failed to start:'
-          Write-Host "  $(Get-Field $boot 'error')"
-          Write-Host ''
-          Write-Host 'Full output:  docker compose logs k8s-env'
-          exit 1
-        }
-      }
-      Start-Sleep -Seconds 2
     }
   }
+  if ($Bind) { Set-Env 'SIM_BIND' $Bind }
+  $version = Get-SimVersion
+  $null = New-Item -ItemType Directory -Force -Path (Split-Path $LOG)
+  Clear-Log
+  Write-Host "Kubestronaut Simulator $version"
 
-  $budget = Get-Budget $BootBudget 'SIM_BOOT_BUDGET' 3600
-  Write-Host 'Building the exam environment (first run pulls and seeds; later runs resume)...'
-  while ($true) {
-    if ($sw.Elapsed.TotalSeconds -ge $budget) {
-      Write-Host ''
-      Write-Host "Gave up waiting after ${budget}s. The environment may still be working;"
-      Write-Host 'check with:  docker compose logs -f k8s-env'
-      Write-Host 'Raise the budget with .\sim.ps1 up <bank> -BootBudget <seconds>'
-      exit 1
-    }
-    $boot = Get-Json '/api/boot'
-    if ($null -eq $boot) { Start-Sleep -Seconds 3; continue }
-
-    $label = Get-Field $boot 'label'
-    $detail = Get-Field $boot 'detail'
-    $line = $label
-    if ($detail) { $line = "$label - $detail" }
-    if ($line -and $line -ne $last) { Write-Host "  $line"; $last = $line }
-
-    $state = Get-Field $boot 'state'
-    if ($state -eq 'ready') { break }
-    if ($state -eq 'failed') {
-      Write-Host ''
-      Write-Host 'The environment failed to start:'
-      Write-Host "  $(Get-Field $boot 'error')"
-      Write-Host ''
-      Write-Host 'Full output:  docker compose logs k8s-env'
-      exit 1
-    }
-    Start-Sleep -Seconds 3
+  if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    Show-Failed 'Docker is not installed'
+    Write-Host ''
+    Write-Host 'See docs/install.md'
+    exit 1
   }
-  Write-Host "Exam environment ready. Exam UI: ${UI} - or .\sim.ps1 ssh instance-1"
+  $mem = Get-DockerMemory
+  if ($mem -le 0) {
+    Show-Failed 'Docker is not answering'
+    Write-Host ''
+    Write-Host 'Start Docker Desktop, wait until it says it is running, then run .\sim.ps1 up again.'
+    exit 1
+  }
+  Show-Done 'Docker is running' 0
+  $repaired = Repair-LineEndings
+  if ($repaired -gt 0) {
+    Write-Host "  Repaired CRLF line endings in $repaired script(s) - they cannot run inside the containers."
+  }
+  Assert-Ports
+  Get-Images $version $build
+  if (-not (Invoke-Step 'Starting the containers' 'Containers started' @('compose', 'up', '-d', '--no-build', '--remove-orphans'))) {
+    Show-Failed 'The containers did not start'
+    Stop-WithLog
+  }
+  Wait-Boot
+  $active = Get-ActiveExam
+  if ($exam -and $active -cne $exam) { Invoke-LoadExam $exam; $active = $exam }
+
+  Write-Host ''
+  if ($active) { Write-Host "$active is ready at $UI" }
+  else { Write-Host "Choose an exam at $UI. Its environment is built when you pick one." }
+  if (-not $active -and $mem -lt 7500000000) {
+    Write-Host "Docker has $([math]::Floor($mem / 1000000000)) GB of memory. That may be too little for CKA; see docs/install.md."
+  }
+}
+
+function Invoke-Open {
+  if ($null -eq (Get-Json '/api/boot')) {
+    Write-Host 'The simulator is not running. Start it with .\sim.ps1 up'
+    exit 1
+  }
+  try { Start-Process $UI -ErrorAction Stop; Write-Host "Opened $UI" }
+  catch { Write-Host "Open $UI in your browser." }
+}
+
+# Images of releases this checkout has moved on from. They hold nothing but what
+# was downloaded; one still in use is refused by docker and stays.
+function Remove-OldImages([string]$Keep) {
+  $n = 0
+  foreach ($ref in @(Invoke-DockerSafe image ls --filter 'reference=cjoga/kubestronaut-sim-*' --format '{{.Repository}}:{{.Tag}}')) {
+    if (-not $ref -or $ref -match ':(local|latest|<none>)$' -or $ref.EndsWith(":$Keep")) { continue }
+    $null = Invoke-DockerSafe image rm $ref
+    if ($LASTEXITCODE -eq 0) { $n++ }
+  }
+  if ($n -gt 0) { Write-Host "Removed $n images of earlier versions." }
+}
+
+function Invoke-Update {
+  $null = Invoke-GitSafe rev-parse --is-inside-work-tree
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host 'This copy was not made with git, so it cannot update itself.'
+    Write-Host 'Download the new version from https://github.com/Camilool8/kubestronaut-sim'
+    exit 1
+  }
+  if ((Get-Attempt) -ceq 'running') {
+    Write-Host "An attempt is in progress. Finish or end it at $UI, then update."
+    exit 1
+  }
+  $before = Get-SimVersion
+  & git pull --ff-only --quiet
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host ''
+    Write-Host 'Nothing was changed. Resolve the above, then run .\sim.ps1 update again.'
+    exit 1
+  }
+  $now = Get-SimVersion
+  if ($now -ceq $before) { Write-Host "$before is the newest version." } else { Write-Host "Updated from $before to $now." }
+  # The new launcher, not the one already in memory.
+  $global:LASTEXITCODE = 0
+  & (Join-Path $PSScriptRoot 'sim.ps1') up
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  Remove-OldImages $now
+}
+
+function Show-Help {
+  Write-Host $USAGE
+  Write-Host @'
+
+  up        start the simulator, and load an exam if you name one: .\sim.ps1 up ckad
+  open      open it in the browser
+  down      stop it; attempts and downloads stay
+  update    get the newest version and start it
+  reset     rebuild the environment of the current exam
+  purge     delete everything except your attempt history
+  doctor    check that this computer can run it
+  logs      follow what the containers print
+  ssh       open a shell on an exam machine
+  status    list the containers
+  grade     score the environment as it stands
+'@
 }
 
 function Invoke-Purge([string]$Mode) {
@@ -506,7 +871,7 @@ function Invoke-Doctor {
 # -cnotcontains, not -notcontains: -contains/-notcontains compare
 # case-INSENSITIVELY, so `.\sim.ps1 DOCTOR` (or PURGE, or UP) used to run
 # where `./sim DOCTOR` prints usage and exits 1 -- sim dispatches on a shell
-# `case` whose arms are byte-exact. The command names are the nine lowercase
+# `case` whose arms are byte-exact. The command names are the lowercase
 # strings in $COMMANDS and nothing else, on both launchers.
 if ($COMMANDS -cnotcontains $Command) {
   Write-Host $USAGE
@@ -523,14 +888,16 @@ if ($COMMANDS -cnotcontains $Command) {
 # (the boot-poll loop, volume cleanup) that must not run after a failure.
 #
 # -casesensitive: a bare `switch` matches its arms case-INSENSITIVELY. The
-# guard above already rejects anything that is not one of the nine exact
+# guard above already rejects anything that is not one of the exact
 # lowercase names, so nothing reaches here in the wrong case today -- this
 # keeps the two guards independent, so a future edit to either one cannot
 # quietly re-open dispatch on `PURGE`/`DOWN`/`RESET` on its own. Every arm
 # below is a lowercase literal drawn from $COMMANDS, so case-sensitive
 # matching can never fall through to no arm at all.
 switch -casesensitive ($Command) {
-  'up'     { Invoke-Up $Argument }
+  'up'     { Invoke-Up $Rest; exit 0 }
+  'open'   { Invoke-Open }
+  'update' { Invoke-Update }
   'down'   { & docker compose down --remove-orphans; exit $LASTEXITCODE }
   'purge'  { Invoke-Purge $Argument }
   'doctor' { Invoke-Doctor }
@@ -540,7 +907,11 @@ switch -casesensitive ($Command) {
     & docker compose exec $instance su - candidate
     exit $LASTEXITCODE
   }
+  'logs'   {
+    & docker compose logs --follow --tail 200 @Rest
+    exit $LASTEXITCODE
+  }
   'status' { & docker compose ps; exit $LASTEXITCODE }
   'grade'  { & docker compose exec facilitator /entrypoint.sh grade; exit $LASTEXITCODE }
-  'help'   { Write-Host $USAGE; exit 0 }
+  'help'   { Show-Help; exit 0 }
 }

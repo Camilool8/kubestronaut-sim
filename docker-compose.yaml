@@ -1,7 +1,13 @@
 name: kubestronaut-sim
+# The launchers set SIM_VERSION to the release this checkout belongs to and pull
+# its images, or build them here under the tag `local`.
 services:
   k8s-env:
-    build: images/k8s-env
+    build:
+      context: images/k8s-env
+      args:
+        PRELOAD: ${PRELOAD:-full}
+    image: cjoga/kubestronaut-sim-k8s-env:${SIM_VERSION:-local}
     hostname: k8s-env
     privileged: true
     environment:
@@ -28,6 +34,7 @@ services:
         priority: 10
   instance-1:
     build: images/instance
+    image: cjoga/kubestronaut-sim-instance:${SIM_VERSION:-local}
     hostname: instance-1
     environment:
       BANK: ${BANK:-}
@@ -51,6 +58,7 @@ services:
       start_period: 30s
   instance-2:
     build: images/instance
+    image: cjoga/kubestronaut-sim-instance:${SIM_VERSION:-local}
     hostname: instance-2
     environment:
       BANK: ${BANK:-}
@@ -83,6 +91,7 @@ services:
     restart: unless-stopped
   docs-proxy:
     build: proxy
+    image: cjoga/kubestronaut-sim-docs-proxy:${SIM_VERSION:-local}
     hostname: docs-proxy
     environment:
       BANK: ${BANK:-}
@@ -93,6 +102,7 @@ services:
     restart: unless-stopped
   desktop:
     build: images/desktop
+    image: cjoga/kubestronaut-sim-desktop:${SIM_VERSION:-local}
     hostname: desktop
     depends_on:
       docs-proxy: {condition: service_started}
@@ -108,7 +118,10 @@ services:
     restart: unless-stopped
   conductor:
     build: conductor
+    image: cjoga/kubestronaut-sim-conductor:${SIM_VERSION:-local}
     hostname: conductor
+    environment:
+      COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-kubestronaut-sim}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./banks:/banks:ro
@@ -125,9 +138,10 @@ services:
     build:
       context: .
       dockerfile: facilitator/Dockerfile
+    image: cjoga/kubestronaut-sim-facilitator:${SIM_VERSION:-local}
     hostname: facilitator
     ports:
-      - "${SIM_BIND:-127.0.0.1}:8080:8080"
+      - "${SIM_BIND:-127.0.0.1}:${SIM_PORT:-8080}:8080"
     environment:
       BANK: ${BANK:-}
       SESSION_DURATION_OVERRIDE: ${SESSION_DURATION_OVERRIDE:-}
