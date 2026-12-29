@@ -51,7 +51,8 @@ case "$*" in
   "image inspect"*) is images here || exit 1
     shift 4; for i in "$@"; do echo "sha256:$i"; done ;;
   "image ls"*) cat "$T/old-images" 2>/dev/null ;;
-  "compose ps -a"*) { [ -f "$T/listening" ] || is running stopped; } && echo abc123 ;;
+  "compose ps -a -q --status created facilitator") [ ! -f "$T/created" ] || echo abc123 ;;
+  "compose ps -a"*) { [ -f "$T/listening" ] || [ -f "$T/created" ] || is running stopped; } && echo abc123 ;;
   "compose ps"*) is running no || { is running stopped && [ ! -f "$T/listening" ]; } || echo abc123 ;;
   "compose port"*) [ ! -f "$T/listening" ] || echo "127.0.0.1:$(cat "$T/port")" ;;
   "compose pull"*)
@@ -69,7 +70,10 @@ case "$*" in
     is pull full && { echo "write /var/lib/docker: no space left on device" >&2; exit 1; }
     ;;
   "compose build"*) echo "compiling something"; is build broken && { echo "the compiler gave up" >&2; exit 1; } ;;
-  "compose start"*) : > "$T/listen"; while [ ! -f "$T/listening" ]; do sleep 0.1; done ;;
+  "compose start"*) echo " Container simulator-1  Starting" >&2
+    is start broken && { echo "Error response from daemon: network not found" >&2; exit 1; }
+    is start mute && exit 0
+    : > "$T/listen"; while [ ! -f "$T/listening" ]; do sleep 0.1; done ;;
   "compose up"*) is up broken && { echo "driver failed: port is already allocated" >&2; exit 1; }
     : > "$T/listen"; while [ ! -f "$T/listening" ]; do sleep 0.1; done ;;
 esac
@@ -113,7 +117,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path == "/api/catalog":
             return self.answer(200, {"active": read("active")})
         if self.path == "/api/session":
-            return self.answer(200, {"state": read("session", "idle")})
+            body = {"state": read("session", "idle")}
+            if read("preparing"):
+                body["preparing"] = {"ready": read("preparing") == "ready"}
+            return self.answer(200, body)
         if self.path == "/api/control/status":
             if self.count("polls") < 1:
                 return self.answer(200, {"busy": True, "job": {"id": "job-1", "bank": read("target"), "phases": [
@@ -263,6 +270,33 @@ scenarios() {
   unset GIT_TEST_ASSUME_DIFFERENT_OWNER
   exits 0; never "compose pull"; calls "compose build [SIM_VERSION=local]"
 
+  # The fetch may not stop to ask, and may not replace the ssh somebody chose.
+  if [ -z "$windows" ]; then
+    begin "a tag that has to come over ssh" images=here
+    printf '#!/bin/sh\necho "ssh $*" >> "$T/calls"\nexit 1\n' > "$tmp/bin/ssh"
+    printf '#!/bin/sh\necho "their own ssh" >> "$T/calls"\nexit 1\n' > "$tmp/bin/theirs"
+    chmod +x "$tmp/bin/ssh" "$tmp/bin/theirs"
+    ( cd "$project" && git tag -d v9.8.7 >/dev/null && git remote add origin ssh://git@example.invalid/x.git )
+    launch up
+    exits 0; calls "BatchMode=yes"
+    export GIT_SSH="$tmp/bin/theirs"; launch up; unset GIT_SSH
+    exits 0; calls "their own ssh"
+    rm "${tmp:?}/bin/ssh" "${tmp:?}/bin/theirs"
+  fi
+
+  if [ "$which_one" = sim ] && [ -z "$windows" ]; then
+    begin "a clone, and no git program"
+    mkdir "$T/tools"; ln -s /usr/bin/* /bin/* "$T/tools/" 2>/dev/null
+    rm -f "${T:?}/tools/git" "${T:?}/tools/python3"; ln -s "$python" "$T/tools/python3"
+    before=$PATH
+    # shellcheck disable=SC2123  # the search path is what is tried
+    PATH=$T/tools
+    launch up
+    PATH=$before
+    exits 0; calls "compose pull"; never "compose build"
+    rm -rf "${T:?}/tools"
+  fi
+
   begin "a ZIP copy inside another repository"
   rm -rf "${project:?}/.git"
   ( cd "$tmp" && git init -q )
@@ -345,12 +379,32 @@ scenarios() {
 
   begin "stopped, with no attempt" images=here running=stopped active=ckad-mock-01
   launch up
-  exits 0; calls "compose up"; silent "attempt"
+  exits 0; calls "compose up"; silent "An attempt is"
 
-  begin "an attempt that is ready to start" active=ckad-mock-01 session=ready
+  begin "an attempt that is ready to start" active=ckad-mock-01 preparing=ready
   listen
   launch up
   exits 0; says "An attempt is in progress"; never "compose up"
+  launch update
+  exits 1; says "attempt is in progress"; never "compose up"
+  launch up cka
+  exits 1; says "An attempt on ckad-mock-01 is in progress"; never "switch to"
+
+  begin "an attempt that is being prepared" active=ckad-mock-01 preparing=yes
+  listen
+  launch up
+  exits 0; says "An attempt is in progress"; never "compose up"
+
+  begin "stopped containers that do not start" images=here running=stopped start=broken session=running
+  launch up
+  exits 1; says "nothing is replaced"; says "network not found"; never "compose up"; never "compose pull"
+  says "sim"; says " down"
+  launch update
+  exits 1; says "nothing is replaced"; never "compose up"
+
+  begin "containers that were made and never started" images=here created=yes start=broken
+  launch up
+  exits 0; calls "compose up"; never "compose start"
 
   begin "the exam is already being loaded" images=here target=ckad-mock-01
   launch up ckad
@@ -391,8 +445,9 @@ scenarios() {
 
   if [ "$which_one" = sim.ps1 ]; then
     begin "nothing is left behind in the session"
-    out=$(cd "$project" && SIM_PORT="" "$psh" -NoProfile -ExecutionPolicy Bypass -Command './sim.ps1 status | Out-Null; "left: [$env:SIM_PORT]"' 2>&1 </dev/null)
-    says "left: []"
+    out=$(cd "$project" && env -u SIM_PORT PATH="$bin:$PATH" "$psh" -NoProfile -ExecutionPolicy Bypass \
+      -Command './sim.ps1 status | Out-Null; "left: $(Test-Path Env:SIM_PORT) $(Test-Path Env:SIM_VERSION)"' 2>&1 </dev/null)
+    says "left: False False"
   fi
 
   if [ "$which_one" = sim ] && [ -z "$windows" ]; then
