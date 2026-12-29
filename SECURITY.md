@@ -96,7 +96,10 @@ Neither control identifies anybody. Anyone who can genuinely reach
 
 **Defended:**
 
-- The Docker socket, from every container the candidate can reach.
+- The Docker socket: no container the candidate works in has it. This is
+  not a barrier to the machine that runs Docker. `k8s-env` is privileged,
+  because it runs Docker itself, and a candidate who is root on a cluster
+  node is one step from it.
 - The host from the exam instances, to the extent container isolation
   and a five-capability allowlist provide.
 

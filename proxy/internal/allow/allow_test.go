@@ -18,6 +18,15 @@ func TestHost(t *testing.T) {
 		{"kubernetes.io.evil.com", false},
 		{"example.com:443", false},
 		{"", false},
+		// The dialer drops what follows the %, so the name proves nothing.
+		{"[::ffff:192.0.2.1%.kubernetes.io]:443", false},
+		{"[::ffff:192.0.2.1%.kubernetes.io]", false},
+		{"::ffff:192.0.2.1%.kubernetes.io", false},
+		{"192.0.2.1/.kubernetes.io", false},
+		// Lower case turns İ into i, but the dialer looks up another domain.
+		{"kubernetes.\u0130o", false},
+		{"docs.kubernetes.\u0130o:443", false},
+		{"user@example.com\\.kubernetes.io", false},
 	}
 	for _, c := range cases {
 		if got := l.Host(c.host); got != c.want {
