@@ -1,0 +1,7 @@
+{
+  "NODE_NAME inside the Pod on": {
+    "sim-control-plane": "sim-control-plane",
+    "sim-worker": "sim-worker"
+  },
+  "NODE_NAME taken from field": "spec.nodeName"
+}

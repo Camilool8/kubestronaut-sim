@@ -1,0 +1,16 @@
+{
+  "containers": [
+    {
+      "image": "busybox:1.37",
+      "name": "agent"
+    }
+  ],
+  "podLabels": {
+    "app": "node-agent",
+    "tier": "telemetry"
+  },
+  "readyPodsPerNode": {
+    "sim-control-plane": 1,
+    "sim-worker": 1
+  }
+}

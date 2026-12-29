@@ -116,11 +116,13 @@ Its ShellCheck is pinned by version and SHA-256 rather than taken from
 the runner image, so a runner bump cannot turn the job red on a pull
 request that changed no shell. It does **not** run `tests/smoke.sh`.
 
-That means the two gates keeping the banks honest are never enforced by
-machine:
+The two gates keeping the banks honest need a real cluster:
 
-- A fresh environment must score 0.
-- The reference solutions must score 100%.
+- The reference solutions must score 100%. The `Drill` workflow runs
+  `tests/drill.sh --check` for both hands-on banks on every pull request
+  that touches a task, its solution or the grading library.
+- A fresh environment must score 0. No machine enforces this one, so grade
+  a new task before you solve it.
 
 `tests/smoke.sh` is destructive — it purges every volume first — needs
 Docker with [enough memory](docs/install.md#prerequisites), and takes about
@@ -133,8 +135,8 @@ Two more live scripts sit beside it, both needing a running stack:
 - `tests/drill.sh [bank]` — every question in a pooled bank drawn,
   seeded on a freshly rebuilt cluster, solved by its reference script
   and graded to full marks. Smoke proves one attempt, which is the 16 or
-  17 a draw happened to pick; the other ten ship unexecuted. Run it for
-  any change to a bank, and after adding one. It rebuilds the cluster
+  17 a draw happened to pick; the other ten ship unexecuted. The `Drill`
+  workflow runs it for any change to a bank. It rebuilds the cluster
   before every attempt, so it takes about 40 minutes and its grades are
   real fresh-environment measurements.
 - `tests/check-docs-links.sh [bank...]` — every `docs:` link a question

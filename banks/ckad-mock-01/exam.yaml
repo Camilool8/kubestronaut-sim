@@ -479,3 +479,17 @@ spec:
       docs:
         - label: Jobs
           url: https://kubernetes.io/docs/concepts/workloads/controllers/job/
+    - id: q45
+      title: One agent on every node
+      instance: instance-1
+      domain: Application Design and Build
+      weight: 9
+      targetSeconds: 360
+      difficulty: core
+      docs:
+        - label: DaemonSet
+          url: https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/
+        - label: Downward API
+          url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+        - label: hostPath volumes
+          url: https://kubernetes.io/docs/concepts/storage/volumes/

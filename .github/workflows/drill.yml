@@ -1,0 +1,51 @@
+name: Drill
+
+# Every task of the hands-on exams, on a real cluster: seeded, solved with its
+# own solution script and graded. A task that does not reach full marks fails.
+# It takes much longer than the other checks, so it runs only when a task, its
+# solution or the grading library changes, or by hand.
+on:
+  pull_request:
+    paths:
+      - "banks/cka-mock-01/**"
+      - "banks/ckad-mock-01/**"
+      - "banks/_lib/**"
+      - "tests/solutions/**"
+      - "tests/drill.sh"
+      - ".github/workflows/drill.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drill-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drill:
+    name: Every task solved (${{ matrix.exam }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        exam: [cka, ckad]
+    env:
+      PRELOAD: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the launcher compares with the release tag
+      - name: Start the exam
+        run: ./sim up ${{ matrix.exam }}
+      - name: Solve and grade every task
+        run: bash tests/drill.sh --check ${{ matrix.exam }}-mock-01
+      - name: What the containers said
+        if: failure()
+        run: |
+          curl -fsS http://localhost:8080/api/control/log | tail -n 100 || true
+          tail -n 60 .sim/last-run.log
+          tail -n 40 /tmp/drill-*.log 2>/dev/null || true
+          docker compose ps -a
+          docker compose logs --tail 60

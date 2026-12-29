@@ -59,8 +59,8 @@ what creates its cluster, and the page shows each phase as it completes.
 
 | Bank | Engine | Questions | Per attempt | Time | Pass |
 |---|---|---|---|---|---|
-| CKA Mock Exam | Hands-on | 26 | 16 drawn | 120 min | 66% |
-| CKAD Mock Exam | Hands-on | 44 | 17 drawn | 120 min | 66% |
+| CKA Mock Exam | Hands-on | 28 | 16 drawn | 120 min | 66% |
+| CKAD Mock Exam | Hands-on | 45 | 17 drawn | 120 min | 66% |
 | KCNA Mock Exam | Multiple choice | 97 | 60 drawn | 90 min | 75% |
 | CKNE Theory Practice | Multiple choice | 168 | 75 drawn | 90 min | 67% |
 

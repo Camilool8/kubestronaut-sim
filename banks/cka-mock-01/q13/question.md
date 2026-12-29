@@ -30,6 +30,12 @@ Everything the upgrade needs is already on the node:
   and will not apply an upgrade to a version above itself.
 - The `v1.37.1` control-plane images, already in the node's container runtime.
 
+This node is a container. On some computers `kubeadm` cannot read the settings
+of the kernel from inside it, and stops with `[ERROR SystemVerification]`. That
+error is not part of the question. Add
+`--ignore-preflight-errors=SystemVerification` to the `kubeadm` command and go
+on.
+
 `kubeadm upgrade plan` may offer you versions other than `v1.37.1` — a newer
 patch release, or the newest patch of the version you are on. `v1.37.1` is the
 one this environment has binaries and images for, so it is the one to ask for by
