@@ -625,9 +625,11 @@ always renders as plain text.
 - Reads the cluster API, never a node's disk. `tests/check-lint.sh` fails a
   check containing a bare `ssh` or `scp` for that reason: a login spends most
   of the budget the check is meant to be grading in, and a machine's disk is
-  not what the cluster believes. One carve-out exists — whether an etcd
-  snapshot **file** is a real snapshot is a question no API answers
-  ([q26](../banks/cka-mock-01/q26/validate.d/10_snapshot.sh)). It is marked
+  not what the cluster believes. Two carve-outs exist, both questions no API
+  answers: whether an etcd snapshot **file** is a real snapshot
+  ([q26](../banks/cka-mock-01/q26/validate.d/10_snapshot.sh)), and whether a
+  node's kubelet starts at boot
+  ([q29](../banks/cka-mock-01/q29/validate.d/20_boot.sh)). Each is marked
   per line with `# lint: allow-node-read`, and every marked line is listed at
   the end of a lint run so the set stays small enough to read. A question that
   wants node state for anything else should put the artifact somewhere the API

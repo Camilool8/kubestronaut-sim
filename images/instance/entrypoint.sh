@@ -83,6 +83,8 @@ cka-aux-sched 2211 aux-sched-control-plane
 cka-aux-cni 2212 aux-cni-control-plane
 cka-aux-upgrade 2213 aux-upgrade-control-plane
 cka-aux-etcd 2214 aux-etcd-control-plane
+cka-aux-join 2215 aux-join-control-plane
+cka-aux-join-worker 2216 aux-join-worker
 EOF
 } > /home/candidate/.ssh/config
 chmod 600 /home/candidate/.ssh/config
@@ -90,7 +92,7 @@ chmod 600 /home/candidate/.ssh/config
 # Aux kubeconfigs, symlinked rather than copied: they do not exist until the
 # owning question's setup.sh runs, and a dangling link that comes alive at
 # seed time beats a boot-order dependency.
-for aux in sched cni upgrade etcd; do
+for aux in sched cni upgrade etcd join; do
   ln -sfn "/shared/kubeconfig-aux-${aux}" "/home/candidate/.kube/aux-${aux}"
 done
 

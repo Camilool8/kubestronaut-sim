@@ -36,8 +36,8 @@ HARD = [
     ("node-read", re.compile(r"(?<![\w.-])(?:ssh|scp)(?![\w-])"),
      "a check reads the cluster API, not a node's filesystem: ssh/scp from a "
      "grader spends the 30s budget on a login and grades a machine rather than "
-     "the answer. If this really is something no API can see (the etcd snapshot "
-     "file is the one such case), put '# lint: allow-node-read' on this line — "
+     "the answer. If this really is something no API can see (an etcd snapshot "
+     "file, or whether a service starts at boot), put '# lint: allow-node-read' on this line — "
      "the run then lists it as a documented exception. If instead the word is "
      "prose inside an evidence note or a failure message, reword it ('login "
      "alias', 'from the node's own shell'): the match is on the bare token by "

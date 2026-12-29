@@ -59,7 +59,7 @@ what creates its cluster, and the page shows each phase as it completes.
 
 | Bank | Engine | Questions | Per attempt | Time | Pass |
 |---|---|---|---|---|---|
-| CKA Mock Exam | Hands-on | 28 | 16 drawn | 120 min | 66% |
+| CKA Mock Exam | Hands-on | 29 | 16 drawn | 120 min | 66% |
 | CKAD Mock Exam | Hands-on | 45 | 17 drawn | 120 min | 66% |
 | KCNA Mock Exam | Multiple choice | 97 | 60 drawn | 90 min | 75% |
 | CKNE Theory Practice | Multiple choice | 168 | 75 drawn | 90 min | 67% |
@@ -70,8 +70,8 @@ what creates its cluster, and the page shows each phase as it completes.
   of long multi-step tasks.
 - CKA runs a five-node kind cluster with **root ssh to every node** —
   the control plane included — plus per-question auxiliary clusters for
-  the disruptive tasks (scheduler repair, CNI install, kubeadm upgrade,
-  etcd restore), and a real Gateway API controller. It needs more
+  the disruptive tasks (scheduler repair, CNI install, kubeadm join
+  and upgrade, etcd restore), and a real Gateway API controller. It needs more
   memory than the other banks: 8 GB for Docker.
 - CKAD runs against a two-node kind cluster, at the Kubernetes version
   its bank pins.

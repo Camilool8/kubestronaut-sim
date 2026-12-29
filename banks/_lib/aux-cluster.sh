@@ -3,10 +3,10 @@
 # shellcheck shell=bash
 #
 # Aux-cluster helper, sourced at /banks/_lib/aux-cluster.sh inside k8s-env — by the
-# setup.sh of any question that starts from a broken control plane (q05 sched,
-# q12 cni, q13 upgrade, q26 etcd), and by the conductor's reset flow. Each aux
-# cluster is a one-node kind cluster in the same inner dockerd as the main
-# `sim` cluster, with root sshd on a reserved host port and its kubeconfig
+# setup.sh of any question that needs a control plane of its own (q05 sched,
+# q12 cni, q13 upgrade, q26 etcd, q29 join), and by the conductor's reset flow.
+# Each aux cluster is a one-node kind cluster (two for join) in the same inner
+# dockerd as the main `sim` cluster, with root sshd on a reserved host port and its kubeconfig
 # published to /shared for the instances. Everything here is idempotent: a
 # setup.sh re-run (re-seed, resume, retry after a part-failed cold run) must
 # converge, not fail — and both the cold and the warm path have to fit the
@@ -37,6 +37,8 @@ _aux_default_ssh_port() {
     cni) printf '2212' ;;
     upgrade) printf '2213' ;;
     etcd) printf '2214' ;;
+    # 2216 is the second machine of this cluster, mapped by q29 itself.
+    join) printf '2215' ;;
   esac
 }
 
@@ -171,7 +173,7 @@ _aux_kind_create() {
 }
 
 aux_up() {
-  local name=${1:?aux_up: cluster name required (sched, cni, upgrade, etcd)}
+  local name=${1:?aux_up: cluster name required (sched, cni, upgrade, etcd, join)}
   shift
   local config="" image="" ssh_port=""
   while [ $# -gt 0 ]; do
@@ -190,7 +192,7 @@ aux_up() {
     return 2
   fi
   # The API port rides a fixed offset from the ssh port so every aux cluster
-  # gets a deterministic, collision-free pair: 2211-2214 -> 6451-6454.
+  # gets a deterministic, collision-free pair: 2211-2215 -> 6451-6455.
   local cluster="aux-${name}" api_port=$((ssh_port + 4240)) node
   if [ -z "$image" ]; then
     image=$(cat /opt/sim/node-image)

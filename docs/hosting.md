@@ -169,7 +169,7 @@ Per practical session, across its eight containers:
 - The chart ships one such entry: `cka-mock-01` raises the k8s-env
   memory limit to **12Gi** and the cpu limit to **4**, because that exam
   builds a five-node main cluster and its questions can add up to four
-  single-node `aux-*` clusters inside the same container. The cpu limit
+  small `aux-*` clusters inside the same container. The cpu limit
   matters as much as the memory one here: `kubeadm join` has its own
   4-minute kubelet-health deadline, and the manifest's 2 cores — sized
   for a two-node cluster — can throttle a five-node join past it. Only

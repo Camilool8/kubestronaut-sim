@@ -113,13 +113,13 @@ v0.17.0:
 |---|---|
 | CKAD, a whole attempt with 13 tasks solved | 2.2 GB |
 | CKA, its five nodes without an attempt | 2.9 GB |
-| CKA, an attempt with all four tasks that add a cluster of their own | 6.3 GB |
+| CKA, an attempt with four tasks that add a cluster of their own, the most a full draw holds | 6.3 GB |
 
 A CKAD attempt was also solved to full marks with the cluster held to 2.5 GB.
 KCNA and CKNE run no cluster and need far less.
 
 On disk, the images take about 8 GB. The clusters add 9 GB for CKAD, and 28 GB
-for a CKA attempt with all four of those tasks, because every node keeps its own
+for a CKA attempt with four of those tasks, because every node keeps its own
 copy of the images it runs.
 
 ## macOS

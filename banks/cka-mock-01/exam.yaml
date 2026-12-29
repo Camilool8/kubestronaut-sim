@@ -355,3 +355,15 @@ spec:
           url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
         - label: Logging architecture
           url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    - id: q29
+      title: Join a new machine with kubeadm
+      instance: instance-1
+      domain: Cluster Architecture, Installation and Configuration
+      weight: 7
+      targetSeconds: 360
+      difficulty: core
+      docs:
+        - label: Adding Linux worker nodes
+          url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/adding-linux-nodes/
+        - label: kubeadm join
+          url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/

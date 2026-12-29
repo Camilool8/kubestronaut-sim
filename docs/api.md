@@ -567,7 +567,7 @@ the background (`facilitator/internal/api/api.go`).
 
 Only a **pooled hands-on bank** produces this — which both hands-on
 banks in this repo now are: `ckad-mock-01` draws 17 of 45 and
-`cka-mock-01` draws 16 of 28, so every hands-on attempt here begins
+`cka-mock-01` draws 16 of 29, so every hands-on attempt here begins
 with a 202, and only an mcq bank takes the 200 path directly. It exists
 because a pooled bank's cluster is deliberately empty at boot: the draw
 decides what to seed, so seeding cannot happen until the draw has.
@@ -1581,7 +1581,7 @@ The exam catalog the exam selector renders. Always 200.
   "active": "ckad-mock-01",
   "banks": [
     {"id": "ckad-mock-01", "title": "CKAD Mock Exam", "certification": "CKAD", "description": "Developer-track exercises...", "examType": "hands-on", "durationSeconds": 7200, "passingScore": 66, "kubernetesVersion": "1.37", "questionCount": 17, "poolCount": 45, "available": true},
-    {"id": "cka-mock-01", "title": "CKA Mock Exam", "certification": "CKA", "description": "Administrator-track exercises...", "examType": "hands-on", "durationSeconds": 7200, "passingScore": 66, "kubernetesVersion": "1.37", "questionCount": 16, "poolCount": 28, "available": true},
+    {"id": "cka-mock-01", "title": "CKA Mock Exam", "certification": "CKA", "description": "Administrator-track exercises...", "examType": "hands-on", "durationSeconds": 7200, "passingScore": 66, "kubernetesVersion": "1.37", "questionCount": 16, "poolCount": 29, "available": true},
     {"id": "kcna-mock", "title": "KCNA Mock Exam", "certification": "KCNA", "description": "60 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 75, "questionCount": 60, "poolCount": 97, "available": true},
     {"id": "ckne-mock", "title": "CKNE Theory Practice", "certification": "CKNE", "description": "75 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 67, "questionCount": 75, "poolCount": 168, "available": true},
     {"id": "cks-mock", "title": "CKS Mock Exam", "certification": "CKS", "examType": "hands-on", "available": false, "comingSoon": true, "note": "Requires security add-ons not in the kind environment yet"}
@@ -1736,7 +1736,7 @@ an error.
       "passingScore": 66,
       "kubernetesVersion": "1.37",
       "questionCount": 16,
-      "poolCount": 28,
+      "poolCount": 29,
       "nodes": 5,
       "available": true,
       "kind": "practical"
