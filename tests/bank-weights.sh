@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 python3 - "$@" <<'PY'
-import os, re, sys, glob
+import itertools, os, re, sys, glob
 
 TOLERANCE = 2.0
 
@@ -102,15 +102,15 @@ def domain_targets(weights, order, n):
     return targets
 
 def tier_draw(pool_by_domain_tier, order, dom_targets, tier_deficit):
-    """The tier half of exam.go's drawMixed. Each domain spends its exact
-    allocation on whichever tier is furthest behind, and a shortfall
-    carries to the next domain rather than bending the domain split.
-    Which question comes out is seeded; how many of each tier is not —
-    so simulating the counts needs no seed and covers every draw."""
-    got = {t: 0 for t in TIER_ORDER}
+    """The tier half of exam.go's drawMixed, for one order of the domains.
+    Each domain spends its exact allocation on whichever tier is furthest
+    behind, and a shortfall carries to the next domain rather than bending
+    the domain split. Returns how many of each tier every domain gives."""
+    took = {}
     deficit = dict(tier_deficit)
     for d in order:
         left = {t: pool_by_domain_tier.get(d, {}).get(t, 0) for t in TIER_ORDER}
+        took[d] = {t: 0 for t in TIER_ORDER}
         for _ in range(dom_targets[d]):
             best = None
             for t in TIER_ORDER:
@@ -122,8 +122,8 @@ def tier_draw(pool_by_domain_tier, order, dom_targets, tier_deficit):
                 return None
             left[best] -= 1
             deficit[best] -= 1
-            got[best] += 1
-    return got
+            took[d][best] += 1
+    return took
 
 def domain_order(questions):
     """Each distinct domain once, in first-appearance order — what
@@ -161,39 +161,55 @@ def report_tiers(bank, questions, extras, mix, order, dom_targets, length, clock
         held = sum(len(v) for v in pool.get(d, {}).values())
         print(f"        {cells}   {held:>4}  {dom_targets[d]:>4}  {d}")
 
+    # The seed decides two things: which order the domains take their turn in,
+    # and which question fills each slot. Only the first moves the counts, and
+    # a bank has few enough domains to walk every order, so this covers every
+    # draw there is.
     counts = {d: {t: len(ids) for t, ids in tiers.items()} for d, tiers in pool.items()}
-    got = tier_draw(counts, order, dom_targets, want)
-    if got is None:
+    draws = [tier_draw(counts, p, dom_targets, want) for p in itertools.permutations(order)]
+    if None in draws:
         fail(bank, "the draw runs out of questions before it fills a domain — "
                    "the pool-depth check above should have caught this")
         return
+    spread = []
     for t in TIER_ORDER:
-        drift = got[t] - want[t]
-        if abs(drift) > TIER_TOLERANCE:
-            fail(bank, f"every draw holds {got[t]} {t} questions, want {want[t]} "
-                       f"(drift {drift:+d}, tolerance {TIER_TOLERANCE}) — "
-                       f"the pool is too thin in {t} for this mix")
+        got = [sum(took[d][t] for d in order) for took in draws]
+        spread.append(f"{min(got)}-{max(got)} {t}" if min(got) != max(got) else f"{min(got)} {t}")
+        for n in sorted(set(got)):
+            if abs(n - want[t]) > TIER_TOLERANCE:
+                fail(bank, f"{got.count(n)} of {len(draws)} domain orders draw {n} {t} "
+                           f"questions, want {want[t]} (drift {n - want[t]:+d}, "
+                           f"tolerance {TIER_TOLERANCE}) — "
+                           f"the pool is too thin in {t} for this mix")
+    print("        any domain order: " + ", ".join(spread))
+    for d in order:
+        for t in TIER_ORDER:
+            if counts[d].get(t) and not any(took[d][t] for took in draws):
+                fail(bank, f"no draw ever takes a {t} question from {d}, so "
+                           f"{', '.join(pool[d][t])} can never be asked")
 
     if clock is None:
         print("        (spec.duration not in minutes or hours — sitting length not checked)")
         return
 
-    # Which question comes out is seeded, so the honest figure is the mean
-    # of each tier weighted by how many of it every draw takes.
-    spent = 0.0
+    # Which question fills a slot is seeded too, so the honest figure is the
+    # mean of each tier weighted by how many of it a draw takes, from the
+    # shortest order of the domains to the longest.
+    mean = {}
     for t in TIER_ORDER:
         secs = [extras[q["id"]]["targetSeconds"] for q in questions
                 if extras[q["id"]]["difficulty"] == t]
-        if secs:
-            spent += got[t] * sum(secs) / len(secs)
-    ratio = spent / clock
+        mean[t] = sum(secs) / len(secs) if secs else 0
+    spent = [sum(took[d][t] * mean[t] for d in order for t in TIER_ORDER) for took in draws]
     lo, hi = TIME_BAND
-    mark = "ok " if lo <= ratio <= hi else "OFF"
-    print(f"  [{mark}] sitting {spent/60:5.1f} min of a {clock//60} min clock "
-          f"({ratio:.0%} — band {lo:.0%}-{hi:.0%})")
-    if not lo <= ratio <= hi:
-        fail(bank, f"a drawn sitting is {spent/60:.1f} min of task time against a "
-                   f"{clock//60} min clock ({ratio:.0%}), outside {lo:.0%}-{hi:.0%}")
+    for s in sorted({min(spent), max(spent)}):
+        ratio = s / clock
+        mark = "ok " if lo <= ratio <= hi else "OFF"
+        print(f"  [{mark}] sitting {s/60:5.1f} min of a {clock//60} min clock "
+              f"({ratio:.0%} — band {lo:.0%}-{hi:.0%})")
+        if not lo <= ratio <= hi:
+            fail(bank, f"a drawn sitting is {s/60:.1f} min of task time against a "
+                       f"{clock//60} min clock ({ratio:.0%}), outside {lo:.0%}-{hi:.0%}")
 
 for exam_path in sorted(glob.glob("banks/*/exam.yaml")):
     bank_dir = os.path.dirname(exam_path)

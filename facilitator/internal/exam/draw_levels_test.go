@@ -153,6 +153,101 @@ func TestDrawMixedKeepsDomainsExactWhenATierIsUnavailable(t *testing.T) {
 	}
 }
 
+// The shape of cka-mock-01: 26 questions drawing 16, with cells of a single
+// question, which is where a fixed domain order hides questions for good.
+func ckaShapedExam() *Exam {
+	domains := []struct {
+		name   string
+		weight int
+		pool   map[string]int
+	}{
+		{"Troubleshooting", 30, map[string]int{TierQuick: 1, TierCore: 4, TierDeep: 2}},
+		{"Cluster Architecture", 25, map[string]int{TierQuick: 1, TierCore: 4, TierDeep: 2}},
+		{"Services and Networking", 20, map[string]int{TierQuick: 1, TierCore: 2, TierDeep: 2}},
+		{"Workloads and Scheduling", 15, map[string]int{TierQuick: 2, TierCore: 2}},
+		{"Storage", 10, map[string]int{TierQuick: 1, TierCore: 1, TierDeep: 1}},
+	}
+	e := &Exam{
+		Type:          TypeMCQ,
+		DomainWeights: map[string]int{},
+		DifficultyMix: map[string]int{TierQuick: 25, TierCore: 50, TierDeep: 25},
+		ExamLength:    16,
+	}
+	for _, d := range domains {
+		e.DomainWeights[d.name] = d.weight
+		for _, tier := range tierOrder {
+			for i := 1; i <= d.pool[tier]; i++ {
+				e.Questions = append(e.Questions, Question{
+					ID:         fmt.Sprintf("%s-%s-%d", d.name, tier, i),
+					Domain:     d.name,
+					Difficulty: tier,
+				})
+			}
+		}
+	}
+	return e
+}
+
+// Walking the domains in one fixed order spent the same tiers in the same
+// domains on every attempt, so some questions could never be drawn and others
+// always were.
+func TestDrawMixedReachesEveryQuestionAndForcesNone(t *testing.T) {
+	e := ckaShapedExam()
+	want := largestRemainder(e.DifficultyMix, tierOrder, 16, 100)
+	const seeds = 1000
+	drawn := map[string]int{}
+	for i := 0; i < seeds; i++ {
+		seed := fmt.Sprintf("%06x", i*7919)
+		res, err := Draw(e, DrawOptions{Seed: seed})
+		if err != nil {
+			t.Fatalf("Draw(seed %s): %v", seed, err)
+		}
+		for _, id := range res.IDs {
+			drawn[id]++
+		}
+		got := tallyBy(e, res.IDs, func(q Question) string { return q.Difficulty })
+		for _, tier := range tierOrder {
+			if drift := got[tier] - want[tier]; drift < -1 || drift > 1 {
+				t.Fatalf("seed %s drew %d %s questions, want %d within 1", seed, got[tier], tier, want[tier])
+			}
+		}
+	}
+	for _, q := range e.Questions {
+		switch drawn[q.ID] {
+		case 0:
+			t.Errorf("%s is never drawn in %d attempts", q.ID, seeds)
+		case seeds:
+			t.Errorf("%s is drawn in every one of %d attempts", q.ID, seeds)
+		}
+	}
+}
+
+// The order the domains are spent in is seeded; the order a candidate meets
+// them in is still the bank's own.
+func TestDrawMixedKeepsTheBanksDomainOrder(t *testing.T) {
+	e := ckaShapedExam()
+	byID := map[string]string{}
+	for _, q := range e.Questions {
+		byID[q.ID] = q.Domain
+	}
+	want := domainOrder(e.Questions)
+	for i := 0; i < 64; i++ {
+		res, err := Draw(e, DrawOptions{Seed: fmt.Sprintf("%06x", i*7919)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, id := range res.IDs {
+			if d := byID[id]; len(got) == 0 || got[len(got)-1] != d {
+				got = append(got, d)
+			}
+		}
+		if !equalIDs(got, want) {
+			t.Fatalf("attempt %d meets the domains as %v, want %v", i, got, want)
+		}
+	}
+}
+
 // Guards kcna-mock and the smoke banks: with no mix declared the draw must
 // still be the plain per-domain shuffle it has always been.
 func TestDrawWithoutAMixIsTheDomainOnlyShuffle(t *testing.T) {
