@@ -97,8 +97,9 @@ def plan(name, releases, rebuild, now):
     if rebuild:
         return None, "a rebuild was asked for"
     for release in releases:
-        # First, because it costs nothing: Docker Hub counts what it is asked.
-        # What changed since this release changed since the ones before it too.
+        # First, because it costs nothing: Docker Hub counts what it is asked. A
+        # change that was taken back in a later release is built once more than
+        # it has to be.
         if sources_changed(release, IMAGES[name][2]):
             return None, f"its sources changed since {release}"
         created = published(f"{REPO}{name}:{release}")

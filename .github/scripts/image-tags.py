@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Gives the images of a release their tags.
 
-usage: image-tags.py version    every image gets the version, and built.txt lists
-                                what was built, for signing
-       image-tags.py latest     the same images become `latest`
+usage: image-tags.py built      lists what was built in built.txt, for signing
+       image-tags.py carried    what was carried over gets the version
+       image-tags.py latest     all of them become `latest`
 
-Two steps, so that `latest` moves last: it never points at half a release, nor at
-images that are not signed yet.
+Built images are signed before anything else can fail, because the next release
+may carry them over, and a carried-over image is not signed again. `latest` moves
+last: it never points at half a release.
 
 A tag is a name for a list of images that is in the registry already, so giving one
 takes a single read of that list. `docker buildx imagetools create` reads every
@@ -22,6 +23,7 @@ import json
 import os
 import pathlib
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -30,17 +32,32 @@ AUTH = os.environ.get("AUTH", "https://auth.docker.io/token")
 REPO = "cjoga/kubestronaut-sim-"
 LISTS = ("application/vnd.oci.image.index.v1+json",
          "application/vnd.docker.distribution.manifest.list.v2+json")
-KEPT = pathlib.Path("manifests")  # between the two steps
+KEPT = pathlib.Path("manifests")  # between the steps
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib would send the login along to wherever it is pointed."""
+    def redirect_request(self, *_):
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
 
 
 def request(url, what, **options):
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, **options), timeout=60) as r:
-            return r.read()
-    except urllib.error.HTTPError as e:
-        sys.exit(f"{what}: {e.code} {e.read(500).decode(errors='replace')}")
-    except urllib.error.URLError as e:
-        sys.exit(f"{what}: {e.reason}")
+    for attempt in range(1, 5):
+        try:
+            with OPENER.open(urllib.request.Request(url, **options), timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            why = f"{e.code} {e.read(500).decode(errors='replace')}"
+            if e.code < 500 and e.code != 429:
+                break
+        except OSError as e:
+            why = str(e)
+        print(f"{what}: {why} (attempt {attempt})", file=sys.stderr)
+        time.sleep(int(os.environ.get("RETRY_SECONDS", 10)) * attempt)
+    sys.exit(f"{what}: {why}")
 
 
 def token(image):
@@ -67,29 +84,35 @@ def name(image, tag, raw):
     print(f"{image}:{tag} sha256:{hashlib.sha256(raw).hexdigest()}")
 
 
-def version():
-    tag = os.environ["VERSION"]
-    built = json.loads(os.environ["BUILT"])
-    reuse = {r["image"]: r["from"] for r in json.loads(os.environ["REUSE"])}
-    # All of them are read before the first gets a tag.
-    lists = {image: read(image, tag) for image in built}
-    lists.update({image: read(image, source) for image, source in reuse.items()})
-    KEPT.mkdir()
+def keep(lists):
+    KEPT.mkdir(exist_ok=True)
     for image, raw in lists.items():
         (KEPT / image).write_bytes(raw)
-    for image in reuse:
-        name(image, tag, lists[image])
+
+
+def built():
+    lists = {image: read(image, os.environ["VERSION"]) for image in json.loads(os.environ["BUILT"])}
+    keep(lists)
     pathlib.Path("built.txt").write_text("".join(
-        f"{hashlib.sha256(lists[image]).hexdigest()}  docker.io/{REPO}{image}\n" for image in built))
+        f"{hashlib.sha256(raw).hexdigest()}  docker.io/{REPO}{image}\n" for image, raw in lists.items()))
+
+
+def carried():
+    # All of them are read before the first gets a tag.
+    lists = {r["image"]: read(r["image"], r["from"]) for r in json.loads(os.environ["REUSE"])}
+    keep(lists)
+    for image, raw in lists.items():
+        name(image, os.environ["VERSION"], raw)
 
 
 def latest():
-    kept = sorted(KEPT.glob("*"))
-    if not kept:
-        sys.exit("nothing to move: run `image-tags.py version` first")
-    for file in kept:
-        name(file.name, "latest", file.read_bytes())
+    images = json.loads(os.environ["BUILT"]) + [r["image"] for r in json.loads(os.environ["REUSE"])]
+    missing = [image for image in images if not (KEPT / image).exists()]
+    if missing:
+        sys.exit("not published yet: " + ", ".join(missing))
+    for image in images:
+        name(image, "latest", (KEPT / image).read_bytes())
 
 
 if __name__ == "__main__":
-    {"version": version, "latest": latest}[sys.argv[1]]()
+    {"built": built, "carried": carried, "latest": latest}[sys.argv[1]]()
