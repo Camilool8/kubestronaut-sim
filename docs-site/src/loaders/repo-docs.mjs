@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { rewriteHref } from "../links.mjs";
 import { pageNames } from "../nav.mjs";
-import { REPO, REPO_ROOT, slugFor, sources } from "../paths.mjs";
+import { REPO, REPO_ROOT, slugFor, sources, urlFor } from "../paths.mjs";
 
 const git = (...args) => execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8" }).trim();
 
@@ -69,10 +69,12 @@ export function repoDocs() {
           (_, open, href, close) =>
             open + rewriteHref(href.replace(/&(amp|#x26|#38);/g, "&"), source).replaceAll("&", "&amp;") + close,
         );
-        // On GitHub a link may be named after its file. Here it has the page's name.
+        // On GitHub a link may be named after the file it goes to. Here it has the
+        // page's name. A link that names another file keeps its words.
         rendered.html = rendered.html.replace(
-          /(<a\b[^>]*?\shref="([^"#]*)[^"]*"[^>]*>)(?:<code[^>]*>)?[\w./-]+\.md(?:<\/code>)?(<\/a>)/g,
-          (whole, open, page, close) => (names[page] ? open + names[page] + close : whole),
+          /(<a\b[^>]*?\shref="([^"#]*)[^"]*"[^>]*>)(?:<code[^>]*>)?([\w./-]+\.md)(?:<\/code>)?(<\/a>)/g,
+          (whole, open, page, file, close) =>
+            names[page] && page === urlFor(slugFor(file)) ? open + names[page] + close : whole,
         );
         // A short name or command in a sentence stays on one line (theme.css).
         rendered.html = rendered.html.replace(/<code dir="auto">([^<]{1,20})<\/code>/g, '<code dir="auto" class="short">$1</code>');

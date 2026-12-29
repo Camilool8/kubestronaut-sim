@@ -39,6 +39,7 @@ const { hasSidebar } = Astro.locals.starlightRoute;
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
     min-height: 2.75rem;
     margin-inline-end: auto;
     color: var(--ks-text);
@@ -46,6 +47,14 @@ const { hasSidebar } = Astro.locals.starlightRoute;
     font-size: 15px;
     text-decoration: none;
     white-space: nowrap;
+  }
+  .brand img {
+    flex: none;
+  }
+  /* With large text the name gives way, never the buttons after it. */
+  .word {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .word span {
     color: var(--ks-accent);

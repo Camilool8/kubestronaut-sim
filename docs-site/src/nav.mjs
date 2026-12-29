@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { rewriteHref } from "./links.mjs";
-import { BASE, REPO_ROOT, urlFor } from "./paths.mjs";
+import { BASE, REPO_ROOT } from "./paths.mjs";
 
 export function sidebar() {
   const index = readFileSync(resolve(REPO_ROOT, "docs/README.md"), "utf8");
@@ -27,8 +27,5 @@ export function sidebar() {
 /** What the sidebar calls each page, by its address: { "/kubestronaut-sim/docs/install/": "Install", ... } */
 export function pageNames() {
   const items = sidebar().flatMap((entry) => entry.items ?? []);
-  return {
-    [urlFor("index")]: "the documentation",
-    ...Object.fromEntries(items.filter((i) => !i.link.includes("#")).map((i) => [BASE + i.link, i.label])),
-  };
+  return Object.fromEntries(items.filter((i) => !i.link.includes("#")).map((i) => [BASE + i.link, i.label]));
 }

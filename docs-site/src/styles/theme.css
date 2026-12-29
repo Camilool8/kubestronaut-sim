@@ -143,9 +143,12 @@ mobile-starlight-toc nav {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-/* "--all" is one word: a short command does not break. */
-.sl-markdown-content code.short {
-  white-space: nowrap;
+/* "--all" is one word: a short command does not break, unless the text is so
+   large that it would not fit. */
+@media (min-width: 20rem) {
+  .sl-markdown-content code.short {
+    white-space: nowrap;
+  }
 }
 /* On a touch screen the link of a heading always shows: quiet, not blue. */
 .sl-markdown-content .sl-anchor-link {
@@ -210,6 +213,13 @@ mobile-starlight-toc nav {
   .sidebar-content > :has(> .menu-footer),
   .menu-footer {
     display: contents;
+  }
+  .sidebar-content .menu-footer a {
+    border-radius: 0;
+  }
+  /* What gets the keyboard focus scrolls clear of that row. */
+  .sidebar-pane {
+    scroll-padding-bottom: 5rem;
   }
 }
 

@@ -84,10 +84,10 @@ if (wanted.length !== 6 || wanted.join("\n") !== shown.join("\n")) {
   failures.push(`the theme switch differs from the landing page:\n  landing: ${wanted.join(" | ")}\n  docs:    ${shown.join(" | ")}`);
 }
 
-// On GitHub a link may be named after its file. A page has a title.
+// On GitHub a link may be named after the file it goes to. A page has a name.
 for (const page of pages) {
-  for (const [, name] of read(join(dist, page)).matchAll(/<a\b[^>]*href="\/kubestronaut-sim\/docs\/[^>]*>(?:<code[^>]*>)?([\w./-]+\.md)</g)) {
-    failures.push(`${page}: a link to a page is named after a file: ${name}`);
+  for (const [, slug, name] of read(join(dist, page)).matchAll(/<a\b[^>]*href="\/kubestronaut-sim\/docs\/([\w-]+)\/[^>]*>(?:<code[^>]*>)?([\w./-]+\.md)</g)) {
+    if (name.split("/").pop().toLowerCase() === `${slug}.md`) failures.push(`${page}: a link to a page is named after a file: ${name}`);
   }
 }
 
