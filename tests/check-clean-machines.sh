@@ -44,6 +44,9 @@ machine() { # entrypoint: a machine somebody has worked on
   relocate "$1" "$work/entrypoint.sh"
 }
 start() { # runs the entrypoint until it waits, then stops it
+  # Emptied here and not by the process below, which may come too late: the loop
+  # would read "waiting" from the start before and stop this one at once.
+  : > "$work/out"
   bash "$work/entrypoint.sh" > "$work/out" 2>&1 &
   local pid=$!
   for _ in 1 2 3 4 5 6 7 8 9 10; do
