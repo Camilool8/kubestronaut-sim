@@ -123,7 +123,8 @@ machine:
 - The reference solutions must score 100%.
 
 `tests/smoke.sh` is destructive — it purges every volume first — needs
-Docker and ~9GB of RAM, and takes about 35 minutes. Run it by hand for
+Docker with [enough memory](docs/install.md#prerequisites), and takes about
+35 minutes. Run it by hand for
 any change to `sim`, `images/`, `docker-compose.yaml` or a validator,
 and before a release.
 

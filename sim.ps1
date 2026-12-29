@@ -695,7 +695,7 @@ function Invoke-Up([string[]]$Words) {
   Write-Host ''
   if ($active) { Write-Host "$active is ready at $UI" }
   else { Write-Host "Choose an exam at $UI. Its environment is built when you pick one." }
-  if (-not $active -and $mem -lt 7500000000) {
+  if (-not $active -and $mem -lt 8053063680) {
     Write-Host "Docker has $([math]::Floor($mem / 1000000000)) GB of memory. That may be too little for CKA; see docs/install.md."
   }
 }
@@ -974,9 +974,11 @@ function Invoke-Doctor {
   #     (... -match ...) avoids that; $mem/$cg/$ostype's sibling guards
   #     use "-not $var" for the same reason and were never at risk.
   if ($avail -ne '?' -and -not ($avail -match '^\d+$')) { $avail = '?' }
-  if ($avail -ne '?' -and [int]$avail -lt 25) {
+  if ($avail -eq '?') {
+    Write-Host 'disk for images   : could not be read'
+  } elseif ([int]$avail -lt 25) {
     Write-Host ("disk for images   : {0}GB   << LOW: CKAD needs 25GB, and CKA 40GB" -f $avail)
-  } elseif ($avail -ne '?' -and [int]$avail -lt 40) {
+  } elseif ([int]$avail -lt 40) {
     Write-Host ("disk for images   : {0}GB   ok, but CKA needs 40GB" -f $avail)
   } else {
     Write-Host ("disk for images   : {0}GB   ok" -f $avail)

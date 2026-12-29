@@ -487,7 +487,7 @@ bring_up() { # exam or ""
   echo
   if [ -n "$active" ]; then echo "$active is ready at $UI"
   else echo "Choose an exam at $UI. Its environment is built when you pick one."; fi
-  if [ -z "$active" ] && [ "$mem" -lt 7500000000 ]; then
+  if [ -z "$active" ] && [ "$mem" -lt 8053063680 ]; then
     echo "Docker has $((mem / 1000000000)) GB of memory. That may be too little for CKA; see docs/install.md."
   fi
 }
@@ -680,8 +680,9 @@ case "$cmd" in
 
     avail=$(docker run --rm -v /var/lib/docker alpine:3.21 \
       sh -c 'df -Pk /var/lib/docker | awk "NR==2{print int(\$4/1024/1024)}"' 2>/dev/null || echo "?")
-    printf 'disk for images   : %sGB' "$avail"
-    if [ "$avail" = "?" ]; then echo "   ok"
+    case "$avail" in ''|*[!0-9]*) avail="" ;; esac
+    if [ -n "$avail" ]; then printf 'disk for images   : %sGB' "$avail"; fi
+    if [ -z "$avail" ]; then echo "disk for images   : could not be read"
     elif [ "$avail" -lt 25 ]; then echo "   << LOW: CKAD needs 25GB, and CKA 40GB"
     elif [ "$avail" -lt 40 ]; then echo "   ok, but CKA needs 40GB"
     else echo "   ok"; fi

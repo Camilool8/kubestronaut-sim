@@ -435,6 +435,10 @@ scenarios() {
   begin "little memory" images=here mem=4000000000
   launch up
   exits 0; says "4 GB of memory"
+  # The same limit as doctor, or one of them warns and the other does not.
+  begin "a little too little memory for CKA" mem=7900000000
+  launch up
+  exits 0; says "7 GB of memory"
 
   # What Docker reports is a little under the size it was given.
   begin "doctor: too little memory" mem=3100000000
@@ -450,11 +454,19 @@ scenarios() {
   begin "doctor: too little disk"
   echo 24 >"$T/disk"
   launch doctor
-  says "disk for images   : 24GB   << LOW"
+  says "disk for images   : 24GB   << LOW: CKAD needs 25GB, and CKA 40GB"
+  begin "doctor: just enough disk"
+  echo 25 >"$T/disk"
+  launch doctor
+  says "disk for images   : 25GB   ok, but CKA needs 40GB"
   begin "doctor: enough disk, but not for CKA"
   echo 39 >"$T/disk"
   launch doctor
   says "disk for images   : 39GB   ok, but CKA needs 40GB"
+  begin "doctor: disk that cannot be read"
+  echo "" >"$T/disk"
+  launch doctor
+  says "disk for images   : could not be read"
   begin "doctor: enough disk for all of them"
   echo 40 >"$T/disk"
   launch doctor
