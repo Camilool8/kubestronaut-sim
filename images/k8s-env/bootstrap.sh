@@ -149,10 +149,11 @@ pin_to_control_plane() {
 ingress_prep_pid=""
 ingress_prep_log=""
 
-# Neither of these depends on anything Calico does: the label is a scheduling
-# hint for a Deployment that does not exist yet, and the preload only fills
-# the nodes' image cache. Run them alongside the Calico rollout instead of
-# after it, and collect the result at the join point below.
+# None of this depends on anything Calico does: the label is a scheduling hint
+# for a Deployment that does not exist yet, the preload only fills the nodes'
+# image cache, and the Pod of metrics-server waits for the network by itself.
+# Run them alongside the Calico rollout instead of after it, and collect the
+# result at the join point below.
 #
 # Nothing in here may write to /shared. phase.sh stages every write through
 # "${BOOT_FILE}.$$", and $$ is the *parent's* PID inside a subshell, so two
@@ -172,8 +173,11 @@ start_ingress_prep() {
     trap 'echo "step failed: ${BASH_COMMAND} (exit $?)" >&2' ERR
     detail() { :; }
     kubectl label node sim-control-plane ingress-ready=true --overwrite
-    preload_images /opt/sim/ingress-nginx.yaml
+    # For `kubectl top` and for autoscalers. First, so that its Pod is waiting
+    # for the network and not the boot for its Pod.
     preload_images /opt/sim/metrics-server.yaml sim-control-plane
+    kubectl apply -f /opt/sim/metrics-server.yaml
+    preload_images /opt/sim/ingress-nginx.yaml
   ) > "${ingress_prep_log}" 2>&1 &
   ingress_prep_pid=$!
 }
@@ -412,9 +416,6 @@ pin_to_control_plane local-path-storage local-path-provisioner
 phase ingress "Installing the ingress controller" 6
 echo "installing ingress-nginx..."
 finish_ingress_prep
-# For `kubectl top` and for autoscalers. Applied first and waited for last, so
-# it gets ready behind the ingress controller.
-kubectl apply -f /opt/sim/metrics-server.yaml
 kubectl apply -f /opt/sim/ingress-nginx.yaml
 kubectl -n ingress-nginx wait --for=condition=Available \
   deployment/ingress-nginx-controller --timeout=300s
