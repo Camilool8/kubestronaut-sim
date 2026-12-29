@@ -120,7 +120,7 @@ ok "nobody stops reading kind halfway" \
 # directory for a new one. When kind cannot answer, that line must not be reached.
 printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/kind"
 mkdir "$tmp/etcd"; echo data > "$tmp/etcd/member"
-{ sed -n '/^clusters=/,/^  find .*-delete$/p' images/k8s-env/bootstrap.sh; echo fi; } > "$tmp/boot.sh"
+{ sed -n '/^clusters=/,/^  find .*-delete$/p' images/k8s-env/bootstrap.sh; echo 'fi'; } > "$tmp/boot.sh"
 PATH="$tmp/bin:$PATH" etcd_dir="$tmp/etcd" bash -c \
   'set -Eeuo pipefail; trap "echo stopped" ERR; detail() { :; }; . "$0"' "$tmp/boot.sh" > "$tmp/out" 2>&1
 ok "kind cannot answer: the boot stops"   "$(cat "$tmp/out")" "stopped"
