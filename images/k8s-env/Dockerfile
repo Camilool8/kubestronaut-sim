@@ -62,8 +62,8 @@ RUN /opt/fetch/fetch.sh "https://raw.githubusercontent.com/kubernetes/ingress-ng
 # Three changes to the published manifest. The kubelets of kind sign their own
 # certificates, which metrics-server refuses unless told otherwise. It belongs on
 # the control plane, the one node no question takes away. And it is asked if it
-# is ready from the second second on, not from the twentieth: until it is, every
-# Namespace that is being deleted waits for it.
+# is ready after 2 seconds instead of 20: until it is, every Namespace that is
+# being deleted waits for it.
 RUN /opt/fetch/fetch.sh "https://github.com/kubernetes-sigs/metrics-server/releases/download/${METRICS_SERVER_VERSION}/components.yaml" \
       /opt/sim/metrics-server.yaml \
     && yq -i '(select(.kind == "Deployment") | .spec.template.spec) |= ( \
