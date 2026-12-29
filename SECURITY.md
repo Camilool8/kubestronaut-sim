@@ -279,6 +279,29 @@ candidate can reach `:6081` from their own shell. The worst that buys
 them is opening an allowlisted page on their own desktop, which they can
 already do by typing it into the browser.
 
+## What the published images are made of
+
+- Every file an image build downloads (kubectl, kubeadm, kubelet, kind, Helm,
+  etcd, yq and the cluster manifests) is compared with a checksum in
+  `images/*/checksums.txt`. A file that does not match stops the build.
+- Every action in the workflows is pinned to a commit, not to a tag that can
+  be moved.
+- The release workflow signs a statement of where each image was built. Check
+  one with the GitHub CLI:
+
+  ```bash
+  gh attestation verify oci://docker.io/cjoga/kubestronaut-sim-facilitator:latest \
+    --repo Camilool8/kubestronaut-sim
+  ```
+
+- `.github/workflows/audit.yml` looks for published vulnerabilities in the Go
+  modules and the npm packages every week.
+
+Not covered: the Debian and Alpine packages come from the distributions'
+signed repositories at whatever version they hold on the day of the build, and
+the base images are followed by tag, except the Kubernetes node images, which
+are pinned by digest.
+
 ## Hosted deployments
 
 A hosted deployment inverts the assumption above: the person at the

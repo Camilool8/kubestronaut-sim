@@ -1,0 +1,59 @@
+name: Dependency audit
+
+# Known security problems in what the services and the page are built from.
+# Weekly, and on a change to the dependencies. Not part of CI: a problem that is
+# published today would turn every open pull request red.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "**/go.mod"
+      - "**/go.sum"
+      - "**/Dockerfile"
+      - "ui/package-lock.json"
+      - ".github/workflows/audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [facilitator, conductor, hub, proxy, images/desktop/opener]
+    env:
+      MODULE: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The toolchain the image is built with: that is whose standard library
+      # ends up in it.
+      - name: Which Go
+        id: go
+        run: |
+          file=$MODULE/Dockerfile
+          [ -f "$file" ] || file=images/desktop/Dockerfile
+          echo "version=$(sed -n 's/^FROM golang:\([0-9.]*\)-.*/\1/p' "$file")" >>"$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+          check-latest: true
+          cache: false
+      - name: govulncheck
+        working-directory: ${{ matrix.module }}
+        run: |
+          go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  ui:
+    name: UI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: npm audit
+        working-directory: ui
+        run: npm audit --audit-level=high
