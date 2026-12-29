@@ -35,6 +35,39 @@ if [ ! -f /shared/ssh/id_ed25519 ]; then
   rmdir "${keytmp}"
 fi
 
+exam_type=$(yq -r '.spec.examType // "hands-on"' "${BANK_DIR}/exam.yaml")
+title=$(yq -r '.metadata.title' "${BANK_DIR}/exam.yaml")
+mkdir -p /shared/exam
+
+# A multiple-choice exam is answered in the question panel and never touches a
+# cluster, so the boot stops here. Any cluster still on the volume belongs to
+# the exam that was active before: the conductor cleared that attempt when it
+# switched, and it builds a new cluster to switch back, so all the old one can
+# do is hold memory.
+if [ "$exam_type" = "mcq" ]; then
+  phase seed "Preparing the exam content" 7
+  echo "multiple-choice bank; no cluster needed"
+  for cluster in $(kind get clusters 2>/dev/null); do
+    echo "deleting the ${cluster} cluster left by the previous exam"
+    detail "removing the previous exam's cluster"
+    kind delete cluster --name "$cluster" || true
+  done
+  rm -f /shared/kubeconfig-aux-*
+  {
+    echo "=============================================================="
+    echo " ${title}"
+    echo "=============================================================="
+    echo " This is a multiple-choice exam: answer in the question panel."
+    echo " The desktop is not needed for this bank."
+    echo "=============================================================="
+  } | write_shared /shared/exam/motd
+
+  phase finalize "Finishing up" 8
+  touch /shared/ready
+  boot_ready
+  exit 0
+fi
+
 pull_retry() {
   local img=$1 attempt
   for attempt in 1 2 3 4 5; do
@@ -422,8 +455,6 @@ if printf '%s\n' "$addons" | grep -qx 'gateway-api'; then
   kubectl wait --for=condition=Accepted gatewayclass/sim --timeout=120s
 fi
 
-exam_type=$(yq -r '.spec.examType // "hands-on"' "${BANK_DIR}/exam.yaml")
-
 exam_length=$(yq -r '.spec.examLength // 0' "${BANK_DIR}/exam.yaml")
 pool_size=$(yq -r '.spec.questions | length' "${BANK_DIR}/exam.yaml")
 pooled=0
@@ -435,11 +466,7 @@ fi
 # actually seeds anything. A pooled bank draws its questions when an attempt
 # starts and seeds them then, and announcing "setting up the exam questions"
 # while merely pulling images made that later seed look like a repeat.
-if [ "$exam_type" = "mcq" ]; then
-  phase seed "Preparing the exam content" 7
-  echo "multiple-choice bank; no cluster seeding needed"
-  detail "no cluster seeding for a multiple-choice bank"
-elif [ "$created" != "1" ]; then
+if [ "$created" != "1" ]; then
   phase seed "Preparing the exam content" 7
   echo "existing cluster resumed; skipping seed"
 elif [ "$pooled" = "1" ]; then
@@ -462,34 +489,21 @@ else
   done
 fi
 
-mkdir -p /shared/exam
-title=$(yq -r '.metadata.title' "${BANK_DIR}/exam.yaml")
-if [ "$exam_type" = "mcq" ]; then
-  {
-    echo "=============================================================="
-    echo " ${title}"
-    echo "=============================================================="
-    echo " This is a multiple-choice exam: answer in the question panel."
-    echo " The desktop is not needed for this bank."
-    echo "=============================================================="
-  } | write_shared /shared/exam/motd
-else
-  {
-    echo "=============================================================="
-    echo " ${title}"
-    echo "=============================================================="
-    echo " Solve questions on the exam instances:"
-    for inst in $(yq -r '.spec.instances[].name' "${BANK_DIR}/exam.yaml"); do
-      echo "   ssh ${inst}"
-    done
-    echo " Working directories are pre-created at /opt/course/<n>."
-    echo " Firefox is limited to the allowlisted documentation sites."
+{
+  echo "=============================================================="
+  echo " ${title}"
+  echo "=============================================================="
+  echo " Solve questions on the exam instances:"
+  for inst in $(yq -r '.spec.instances[].name' "${BANK_DIR}/exam.yaml"); do
+    echo "   ssh ${inst}"
+  done
+  echo " Working directories are pre-created at /opt/course/<n>."
+  echo " Firefox is limited to the allowlisted documentation sites."
 
-    echo " Click any value in the question panel to copy it, then paste"
-    echo " here with Ctrl+V."
-    echo "=============================================================="
-  } | write_shared /shared/exam/motd
-fi
+  echo " Click any value in the question panel to copy it, then paste"
+  echo " here with Ctrl+V."
+  echo "=============================================================="
+} | write_shared /shared/exam/motd
 
 phase finalize "Finishing up" 8
 touch /shared/ready

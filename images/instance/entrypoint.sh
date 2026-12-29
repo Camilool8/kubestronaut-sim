@@ -1,13 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Read by the health check in docker-compose.yaml: with no exam chosen, or a
+# multiple-choice one, waiting is all this container has to do.
+idle=/run/instance-idle
+rm -f "$idle"
 if [ ! -s /shared/bank ]; then
   echo "no exam selected yet; waiting for one to be chosen..."
+  : > "$idle"
   until [ -s /shared/bank ]; do sleep 2; done
 fi
+
+# No cluster is built while a multiple-choice exam is active, so that wait has
+# no end to give up at. This container has no restart policy: stopped, it would
+# fail the next switch to a hands-on exam, which clears its work directories.
+multiple_choice() {
+  local bank type
+  bank=$(cat /shared/bank 2>/dev/null) || return 1
+  type=$(yq -r '.spec.examType // "hands-on"' "/banks/${bank}/exam.yaml" 2>/dev/null) || return 1
+  [ "$type" = "mcq" ]
+}
 
 echo "waiting for cluster kubeconfig..."
 wait_deadline=$((SECONDS + ${INSTANCE_WAIT_BUDGET:-2400}))
 until [ -s /shared/kubeconfig ] && [ -s /shared/ssh/id_ed25519.pub ] && [ -s /shared/ssh/id_ed25519 ]; do
+  if multiple_choice; then
+    : > "$idle"
+    wait_deadline=$((SECONDS + ${INSTANCE_WAIT_BUDGET:-2400}))
+  else
+    rm -f "$idle"
+  fi
   if [ "$SECONDS" -ge "$wait_deadline" ]; then
     echo "gave up waiting for /shared/kubeconfig — k8s-env never finished bootstrapping" >&2
     echo "check it with: docker compose logs k8s-env" >&2
@@ -15,6 +36,7 @@ until [ -s /shared/kubeconfig ] && [ -s /shared/ssh/id_ed25519.pub ] && [ -s /sh
   fi
   sleep 2
 done
+rm -f "$idle"
 if [ -f /shared/bank ]; then
   BANK=$(cat /shared/bank)
 fi

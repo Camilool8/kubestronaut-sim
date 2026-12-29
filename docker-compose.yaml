@@ -44,7 +44,7 @@ services:
     cgroup: host
     networks: [default, examnet]
     healthcheck:
-      test: ["CMD", "bash", "-c", "test -f /home/candidate/.kube/config && exec 3<>/dev/tcp/127.0.0.1/22"]
+      test: ["CMD", "bash", "-c", "test -f /run/instance-idle || { test -f /home/candidate/.kube/config && exec 3<>/dev/tcp/127.0.0.1/22; }"]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -67,7 +67,7 @@ services:
     cgroup: host
     networks: [default, examnet]
     healthcheck:
-      test: ["CMD", "bash", "-c", "test -f /home/candidate/.kube/config && exec 3<>/dev/tcp/127.0.0.1/22"]
+      test: ["CMD", "bash", "-c", "test -f /run/instance-idle || { test -f /home/candidate/.kube/config && exec 3<>/dev/tcp/127.0.0.1/22; }"]
       interval: 10s
       timeout: 5s
       retries: 30
