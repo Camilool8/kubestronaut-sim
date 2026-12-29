@@ -150,7 +150,9 @@ describe("App control polling", () => {
     const pollsBeforeSwitch = statusPolls;
     controlStatus = runningStatus;
 
-    const card = screen.getByRole("heading", { name: "CKA Mock Exam 01" }).closest("article") as HTMLElement;
+    // The page title is there before the catalogue has answered.
+    const title = await screen.findByRole("heading", { name: "CKA Mock Exam 01" });
+    const card = title.closest("article") as HTMLElement;
     await user.click(within(card).getByRole("button", { name: /^Load CKA Mock Exam 01 / }));
     await user.click(screen.getByRole("button", { name: "Load CKA Mock Exam 01" }));
 
