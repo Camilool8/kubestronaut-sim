@@ -1,5 +1,10 @@
 name: Release images
 
+# Publishes every image for Intel/AMD and for ARM (Apple Silicon included). An
+# image whose sources did not change is carried over from the last release
+# instead of being rebuilt, so an update downloads only what is new: see
+# .github/scripts/image-plan.py.
+
 on:
   push:
     tags: ["v*"]
@@ -8,6 +13,10 @@ on:
       tag:
         description: "Version to publish, e.g. v0.3.0"
         required: true
+      rebuild:
+        description: "Build every image, changed or not"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,41 +25,22 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  REPO: docker.io/cjoga/kubestronaut-sim-
+
 jobs:
-  publish:
-    name: ${{ matrix.image }}
+  plan:
+    name: What to build
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image: banks
-            context: banks
-            file: images/banks/Dockerfile
-          - image: k8s-env
-            context: images/k8s-env
-            file: images/k8s-env/Dockerfile
-            build_args: PRELOAD=full
-          - image: instance
-            context: images/instance
-            file: images/instance/Dockerfile
-          - image: desktop
-            context: images/desktop
-            file: images/desktop/Dockerfile
-          - image: facilitator
-            context: .
-            file: facilitator/Dockerfile
-          - image: conductor
-            context: conductor
-            file: conductor/Dockerfile
-          - image: docs-proxy
-            context: proxy
-            file: proxy/Dockerfile
-          - image: hub
-            context: .
-            file: hub/Dockerfile
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      built: ${{ steps.plan.outputs.built }}
+      reuse: ${{ steps.plan.outputs.reuse }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the last release tag, and what changed since
 
       - name: Resolve the version
         id: v
@@ -58,12 +48,68 @@ jobs:
           INPUT_TAG: ${{ inputs.tag }}
         run: |
           version="${INPUT_TAG:-$GITHUB_REF_NAME}"
-          case "$version" in
-            v[0-9]*.[0-9]*.[0-9]*) ;;
-            *) echo "refusing to publish '$version': expected vMAJOR.MINOR.PATCH" >&2; exit 1 ;;
-          esac
+          if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "refusing to publish '$version': expected vMAJOR.MINOR.PATCH" >&2
+            exit 1
+          fi
           echo "version=$version" >>"$GITHUB_OUTPUT"
 
+      - name: Plan
+        id: plan
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          REBUILD: ${{ inputs.rebuild }}
+        run: |
+          set -euo pipefail
+          args=("$VERSION")
+          [ "$REBUILD" != "true" ] || args+=(--rebuild)
+          python3 .github/scripts/image-plan.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    name: ${{ matrix.image }} (${{ matrix.arch }})
+    needs: plan
+    if: needs.plan.outputs.built != '[]'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      IMAGE: ${{ matrix.image }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        env:
+          CONTEXT: ${{ matrix.context }}
+          FILE: ${{ matrix.file }}
+        run: |
+          docker build \
+            -f "$FILE" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.version=${VERSION}" \
+            -t "$REPO$IMAGE:$VERSION-$ARCH" \
+            "$CONTEXT"
+
+      - name: k8s-env carries its node-image constant
+        if: matrix.image == 'k8s-env'
+        run: |
+          docker run --rm --entrypoint env "$REPO$IMAGE:$VERSION-$ARCH" -i sh -c \
+            'NODE_IMAGE="${NODE_IMAGE:-$(cat /opt/sim/node-image)}"; \
+             test -n "$NODE_IMAGE" && echo "resolves with no environment: $NODE_IMAGE"'
+
+      - name: hub starts and refuses to run misconfigured
+        if: matrix.image == 'hub'
+        run: |
+          out=$(docker run --rm -e AUTH_MODE=github "$REPO$IMAGE:$VERSION-$ARCH" 2>&1) && {
+            echo "hub started with no GitHub credentials; it must not" >&2; exit 1
+          }
+          echo "$out"
+          echo "$out" | grep -q GITHUB_CLIENT_ID
+
+      # After the build, so no build step runs with the credentials in place.
       - name: Log in to Docker Hub
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -75,77 +121,82 @@ jobs:
           fi
           printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
-      - name: Build
-        env:
-          REPO: cjoga/kubestronaut-sim-${{ matrix.image }}
-          VERSION: ${{ steps.v.outputs.version }}
-          BUILD_ARGS: ${{ matrix.build_args }}
-          CONTEXT: ${{ matrix.context }}
-          FILE: ${{ matrix.file }}
-        run: |
-          extra=()
-          if [ -n "${BUILD_ARGS:-}" ]; then
-            extra=(--build-arg "$BUILD_ARGS")
-          fi
-          docker build "${extra[@]}" \
-            -f "$FILE" \
-            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
-            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
-            --label "org.opencontainers.image.version=${VERSION}" \
-            -t "$REPO:$VERSION" \
-            -t "$REPO:latest" \
-            "$CONTEXT"
-
-      - name: k8s-env carries its node-image constant
-        if: matrix.image == 'k8s-env'
-        env:
-          REPO: cjoga/kubestronaut-sim-${{ matrix.image }}
-          VERSION: ${{ steps.v.outputs.version }}
-        run: |
-          docker run --rm --entrypoint env "$REPO:$VERSION" -i sh -c \
-            'NODE_IMAGE="${NODE_IMAGE:-$(cat /opt/sim/node-image)}"; \
-             test -n "$NODE_IMAGE" && echo "resolves with no environment: $NODE_IMAGE"'
-
-      - name: hub starts and refuses to run misconfigured
-        if: matrix.image == 'hub'
-        env:
-          REPO: cjoga/kubestronaut-sim-${{ matrix.image }}
-          VERSION: ${{ steps.v.outputs.version }}
-        run: |
-          out=$(docker run --rm -e AUTH_MODE=github "$REPO:$VERSION" 2>&1) && {
-            echo "hub started with no GitHub credentials; it must not" >&2; exit 1
-          }
-          echo "$out"
-          echo "$out" | grep -q GITHUB_CLIENT_ID
-
       - name: Push
-        env:
-          REPO: cjoga/kubestronaut-sim-${{ matrix.image }}
-          VERSION: ${{ steps.v.outputs.version }}
-        run: |
-          docker push "$REPO:$VERSION"
-          docker push "$REPO:latest"
-          docker image inspect "$REPO:$VERSION" \
-            --format 'published {{index .RepoDigests 0}} ({{.Architecture}}/{{.Os}}, {{.Size}} bytes)'
+        run: docker push "$REPO$IMAGE:$VERSION-$ARCH"
 
-  coverage:
-    name: Every Pod image is published here
+  publish:
+    name: Publish the release
+    needs: [plan, build]
+    # `build` is skipped when nothing changed, and a skipped need would skip this.
+    if: >-
+      always() && needs.plan.result == 'success' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write       # sign where the images came from, as this workflow
+      attestations: write   # and store the signature with the repository
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILT: ${{ needs.plan.outputs.built }}
+      REUSE: ${{ needs.plan.outputs.reuse }}
     steps:
-      - uses: actions/checkout@v7
-      - run: |
-          python3 - <<'PY'
-          import re, sys
-          wf = open('.github/workflows/release.yml').read()
-          have = set(re.findall(r'- image: ([a-z0-9-]+)\n', wf))
-          need = set()
-          for manifest in ('deploy/helm/kubestronaut-sim/files/session-pod.yaml',
-                           'deploy/helm/kubestronaut-sim/files/session-pod-mcq.yaml'):
-              need |= set(re.findall(r'image: cjoga/kubestronaut-sim-([a-z0-9-]+):', open(manifest).read()))
-          missing = need - have
-          if missing:
-              sys.exit(f'release.yml does not publish: {sorted(missing)}')
-          if 'hub' not in have:
-              sys.exit('release.yml does not publish the hub')
-          print(f'publishes all {len(need)} Pod images plus the hub: {sorted(need)}')
-          PY
+      - name: Log in to Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+
+      - name: One tag for both processor types
+        run: |
+          set -euo pipefail
+          for image in $(jq -r '.[]' <<<"$BUILT"); do
+            docker buildx imagetools create -t "$REPO$image:$VERSION" \
+              "$REPO$image:$VERSION-amd64" "$REPO$image:$VERSION-arm64"
+          done
+          jq -r '.[] | "\(.image) \(.from)"' <<<"$REUSE" | while read -r image from; do
+            docker buildx imagetools create -t "$REPO$image:$VERSION" "$REPO$image:$from"
+          done
+
+      - name: Every image is there for both
+        run: |
+          set -euo pipefail
+          : > built.txt
+          for image in $(jq -r '.[]' <<<"$BUILT") $(jq -r '.[].image' <<<"$REUSE"); do
+            ref="$REPO$image:$VERSION"
+            docker buildx imagetools inspect "$ref" --format '{{json .Manifest}}' > manifest.json
+            for arch in amd64 arm64; do
+              jq -e --arg a "$arch" 'any(.manifests[]; .platform.architecture == $a)' manifest.json >/dev/null \
+                || { echo "$ref has no $arch image" >&2; exit 1; }
+            done
+            digest=$(jq -r .digest manifest.json)
+            echo "$ref $digest"
+            if jq -e --arg i "$image" 'index($i)' <<<"$BUILT" >/dev/null; then
+              echo "${digest#sha256:}  $REPO$image" >> built.txt
+            fi
+          done
+
+      # Last, and only once all of them are published: `latest` never points at
+      # half a release. Publishing an older version again leaves it alone.
+      - name: Move latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          if [ "$newest" != "$VERSION" ]; then
+            echo "$VERSION is not the newest release ($newest is), so latest stays"
+            exit 0
+          fi
+          for image in $(jq -r '.[]' <<<"$BUILT") $(jq -r '.[].image' <<<"$REUSE"); do
+            docker buildx imagetools create -t "$REPO$image:latest" "$REPO$image:$VERSION"
+          done
+
+      # Lets anyone check that an image was built here:
+      #   gh attestation verify oci://docker.io/cjoga/kubestronaut-sim-hub:<version> -R <this repository>
+      - name: Sign where they came from
+        if: needs.plan.outputs.built != '[]'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-checksums: built.txt
