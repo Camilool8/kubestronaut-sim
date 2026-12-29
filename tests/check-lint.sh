@@ -21,7 +21,7 @@ HARD = [
      "parse YAML with yq (or yaml_api_versions), never grep — indentation is not the candidate's answer"),
     ("get-yaml", re.compile(r"kubectl\b[^|;&]*-o\s+yaml"),
      "read fields with -o jsonpath or -o json | jq — the live object is already normalised, its serialisation is not"),
-    ("kubectl-run", re.compile(r"kubectl\b[^|;&]*\brun\b")," "
+    ("kubectl-run", re.compile(r"kubectl\b[^|;&]*(?<!--dry-)\brun\b")," "
      "do not create a Pod in a check: scheduling eats most of the 30s deadline, and a timed-out check is scored FAILED "
      "(this cost 10 points on a real run). kubectl exec into a workload the question already runs."),
     ("grep-qx", re.compile(r"grep\s+-[a-z]*x")," "

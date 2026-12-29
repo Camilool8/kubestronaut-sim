@@ -493,3 +493,15 @@ spec:
           url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
         - label: hostPath volumes
           url: https://kubernetes.io/docs/concepts/storage/volumes/
+    - id: q46
+      title: A Namespace that refuses the Pods
+      instance: instance-2
+      domain: Application Environment, Configuration and Security
+      weight: 9
+      targetSeconds: 420
+      difficulty: core
+      docs:
+        - label: Pod Security Admission
+          url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+        - label: Pod Security Standards
+          url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
