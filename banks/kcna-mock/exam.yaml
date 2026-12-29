@@ -63,10 +63,10 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "A physical or virtual machine that runs containerized workloads"
-        - "A lightweight virtual machine that isolates each container with its own kernel"
-        - "A controller that keeps a specified number of container replicas running"
-        - "The smallest deployable unit in Kubernetes: one or more containers that share networking and storage"
+        - "A physical or virtual machine that runs the containers assigned to it by the control plane"
+        - "A lightweight virtual machine that isolates each of its containers with a separate kernel"
+        - "A controller that keeps a specified number of identical container replicas running"
+        - "The smallest deployable unit: one or more containers sharing network and storage"
       correct: [3]
       docs:
         - label: Pods
@@ -87,10 +87,10 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "The cluster has accepted the Pod, but one or more of its containers are not running yet"
+        - "The cluster accepted the Pod, but not all its containers are set up to run"
         - "All containers in the Pod terminated successfully and will not be restarted"
-        - "The Pod is running but is failing its readiness probe"
-        - "The Pod was deleted and is waiting for garbage collection"
+        - "The Pod is running, but one or more containers fail the readiness probe"
+        - "The Pod was deleted and is waiting for the garbage collector to remove it"
       correct: [0]
       docs:
         - label: Pod lifecycle
@@ -101,8 +101,8 @@ spec:
       options:
         - "Stable network identities and ordered startup for each Pod replica"
         - "The guarantee that exactly one Pod runs on every node in the cluster"
-        - "The ability to run Pods to completion on a schedule"
-        - "Declarative rolling updates and rollbacks, managed by creating and scaling ReplicaSets"
+        - "The ability to run batch Pods to completion on a repeating schedule"
+        - "Declarative rolling updates and rollbacks across ReplicaSets"
       correct: [3]
       docs:
         - label: Deployments
@@ -259,7 +259,7 @@ spec:
       options:
         - "It enforces storage capacity limits for each namespace"
         - "It mounts a volume into every Pod in the cluster automatically"
-        - "It allows PersistentVolumes to be provisioned dynamically when a PersistentVolumeClaim requests the class"
+        - "It allows PersistentVolumes to be provisioned on demand for claims"
         - "It encrypts all data written to PersistentVolumes by default"
       correct: [2]
       docs:
@@ -298,7 +298,7 @@ spec:
       options:
         - "A new controller binary is installed onto every node"
         - "An existing built-in API resource is replaced with a custom implementation"
-        - "A new resource type is added to the Kubernetes API, so users can create custom objects with kubectl"
+        - "A new resource type is served by the Kubernetes API server"
         - "A ServiceAccount is granted permission to manage cluster resources"
       correct: [2]
       docs:
@@ -308,7 +308,7 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "Whether the node has enough allocatable CPU and memory to satisfy the Pod's resource requests"
+        - "Whether the node's free allocatable CPU and memory fit the Pod's requests"
         - "The Pod's resource limits, which the scheduler reserves on the node"
         - "Live CPU utilization reported by metrics-server for each node"
         - "The node currently running the fewest Pods is always selected"
@@ -323,7 +323,7 @@ spec:
         - "A Role applies only to human users, while a ClusterRole applies only to ServiceAccounts"
         - "A Role grants read-only permissions, while a ClusterRole grants read-write permissions"
         - "A Role is bound with a ClusterRoleBinding, while a ClusterRole is bound with a RoleBinding"
-        - "A Role grants permissions within a single namespace, while a ClusterRole can cover cluster-scoped resources or be reused across namespaces"
+        - "A Role is namespaced, while a ClusterRole is a cluster-scoped object"
       correct: [3]
       docs:
         - label: RBAC authorization
@@ -333,7 +333,7 @@ spec:
       multi: true
       options:
         - "Compiling application source code into container images on every deployment"
-        - "Automatically replacing containers that fail so the actual state matches the declared desired state"
+        - "Replacing failed containers to keep the actual state at the desired state"
         - "Scaling the number of running replicas up or down in response to demand"
         - "Guaranteeing that application code is free of bugs before it runs"
       correct: [1, 2]
@@ -344,26 +344,26 @@ spec:
       domain: Container Orchestration
       multi: false
       options:
-        - "A container always includes its own full guest operating system, while a VM shares the host kernel"
-        - "A container shares the host operating system kernel, while a VM runs its own guest operating system on virtualized hardware"
+        - "A container includes its own guest operating system, while a VM shares the host kernel"
+        - "A container shares the host kernel, while a VM runs its own guest operating system"
         - "Containers require a hypervisor to run, while VMs run directly on the host kernel"
-        - "Containers and VMs provide identical isolation because both virtualize hardware"
+        - "Containers and VMs give the same isolation, since both virtualize hardware"
       correct: [1]
     - id: q29
       domain: Container Orchestration
       multi: false
       options:
         - "A managed registry service operated by the CNCF for hosting official images"
-        - "A Kubernetes-only format for packaging Helm charts"
-        - "Open standards for container image formats, runtimes, and distribution so images and runtimes are interoperable across tools"
+        - "A Kubernetes-only format for packaging and sharing Helm charts"
+        - "Open standards for container image formats, runtimes, and distribution"
         - "A proprietary container runtime maintained by a single vendor"
       correct: [2]
     - id: q30
       domain: Container Orchestration
       multi: false
       options:
-        - "It defines a standard API that lets the kubelet manage containers through any compatible runtime, such as containerd or CRI-O"
-        - "It provides pod-to-pod networking between nodes"
+        - "It defines the API the kubelet uses to talk to container runtimes"
+        - "It provides pod-to-pod networking between the cluster's nodes"
         - "It schedules pods onto nodes based on resource requests"
         - "It stores the cluster's desired state and configuration data"
       correct: [0]
@@ -384,8 +384,8 @@ spec:
       multi: false
       options:
         - "It load-balances external HTTP traffic to Services"
-        - "It attaches pods to the network and assigns them IP addresses when they are created"
-        - "It encrypts Secrets stored in etcd"
+        - "It connects pods to the network and gives them IP addresses"
+        - "It encrypts Secret data before it is stored in etcd"
         - "It resolves Service names to IP addresses inside the cluster"
       correct: [1]
     - id: q33
@@ -416,10 +416,10 @@ spec:
       domain: Container Orchestration
       multi: false
       options:
-        - "It acts as the cluster's DNS server, resolving Service names to IP addresses for pods"
-        - "It pulls container images from registries so the kubelet can start a pod's containers"
-        - "It enforces NetworkPolicy rules that control which pods are allowed to communicate"
-        - "It programs network rules (iptables or nftables) that forward Service IP traffic to a backend pod"
+        - "It runs the cluster DNS server that resolves Service names for pods"
+        - "It pulls container images from registries before the kubelet starts a pod"
+        - "It enforces the NetworkPolicy rules that control traffic between pods"
+        - "It maintains the node's network rules that route Service traffic to pods"
       correct: [3]
     - id: q36
       domain: Container Orchestration
@@ -438,7 +438,7 @@ spec:
       multi: false
       options:
         - "All traffic is denied until a policy explicitly allows it"
-        - "All traffic is allowed; restrictions only apply once a NetworkPolicy selects a pod"
+        - "All traffic is allowed until a NetworkPolicy selects a pod"
         - "Only traffic within the same node is allowed"
         - "Only traffic to pods with the same labels is allowed"
       correct: [1]
@@ -470,10 +470,10 @@ spec:
       domain: Container Orchestration
       multi: false
       options:
-        - "It increases CPU and memory requests of individual pods"
-        - "It changes the number of replicas of a Deployment based on load"
-        - "It rebalances pods evenly across existing nodes"
-        - "It adds or removes nodes in the cluster when pods cannot be scheduled or nodes are underutilized"
+        - "It raises the CPU and memory requests of individual pods"
+        - "It changes the number of replicas of a Deployment based on its load"
+        - "It rebalances running pods evenly across the existing nodes"
+        - "It adds or removes nodes based on pending pods and idle capacity"
       correct: [3]
     - id: q41
       domain: Container Orchestration
@@ -492,9 +492,9 @@ spec:
       multi: false
       options:
         - "The kubelet is restarting the container each time the probe fails"
-        - "The pod is excluded from the Service's endpoints until the readiness probe succeeds, so no traffic is routed to it"
+        - "The pod is left out of the Service's ready endpoints"
         - "The image cannot be pulled, so the pod has no containers running"
-        - "The scheduler has evicted the pod from its node"
+        - "The scheduler has evicted the pod from the node it was running on"
       correct: [1]
       docs:
         - label: Liveness, readiness and startup probes
@@ -505,7 +505,7 @@ spec:
       options:
         - "Switch to a `hostPath` volume so the data lives on the node's filesystem"
         - "Increase the pod's `terminationGracePeriodSeconds` so data has time to persist"
-        - "Use a PersistentVolumeClaim backed by a CSI-provisioned PersistentVolume, so the storage follows the pod independently of the node"
+        - "Use a PersistentVolumeClaim backed by a network-attached CSI volume"
         - "Add a second replica so each pod keeps its own copy of the data"
       correct: [2]
       docs:
@@ -524,10 +524,10 @@ spec:
       domain: Cloud Native Application Delivery
       multi: false
       options:
-        - "Pull-based deployment, because an in-cluster agent fetches changes so external systems do not need cluster credentials"
-        - "Push-based deployment, because the CI server pushes manifests into the cluster after every build"
-        - "Pull-based deployment, because developers must manually pull and apply each change with kubectl"
-        - "Push-based deployment, because Argo CD pushes commits back to the Git repository"
+        - "Pull-based, because CI needs no credentials for the cluster"
+        - "Push-based, because the CI server applies manifests after each build"
+        - "Pull-based, because developers apply each change by hand with kubectl"
+        - "Push-based, because Argo CD commits cluster changes back to Git"
       correct: [0]
     - id: q46
       domain: Cloud Native Application Delivery
@@ -535,7 +535,7 @@ spec:
       options:
         - "Desired state is described declaratively and versioned in Git"
         - "Operators apply ad-hoc changes directly to the cluster with kubectl edit"
-        - "An automated agent continuously reconciles the cluster toward the state defined in Git"
+        - "An automated agent reconciles the cluster toward the state in Git"
         - "Container image binaries are committed to the Git repository alongside manifests"
       correct: [0, 2]
     - id: q47
@@ -543,7 +543,7 @@ spec:
       multi: false
       options:
         - "Promoting a release from the staging environment to production"
-        - "Compiling the code, running unit tests, and building the container image"
+        - "Compiling code, running unit tests, and building the image"
         - "Shifting a percentage of live traffic to a new version"
         - "Rolling back a failed release in the production cluster"
       correct: [1]
@@ -554,13 +554,13 @@ spec:
         - "In the Git repository next to the application source code"
         - "In a ConfigMap inside the target cluster"
         - "On the local disk of each worker node ahead of time"
-        - "In a container registry such as an OCI-compliant artifact registry"
+        - "In an OCI-compliant container registry"
       correct: [3]
     - id: q49
       domain: Cloud Native Application Delivery
       multi: false
       options:
-        - "Releases, which are installed instances of a chart with a specific configuration"
+        - "Releases, which are installed instances of a chart"
         - "Charts, which are packages of Kubernetes manifest templates"
         - "Repositories, which store packaged charts for distribution"
         - "Values, which supply the configuration parameters for a chart"
@@ -590,10 +590,10 @@ spec:
       domain: Cloud Native Application Delivery
       multi: false
       options:
-        - "Rolling update, replacing Pods a few at a time"
-        - "Canary release, shifting a small share of traffic first"
+        - "Rolling update, replacing the old Pods a few at a time"
+        - "Canary release, shifting a small share of traffic to it first"
         - "Recreate strategy, stopping the old version before starting the new one"
-        - "Blue-green deployment, keeping two identical environments and switching traffic between them"
+        - "Blue-green deployment, switching traffic between two environments"
       correct: [3]
     - id: q53
       domain: Cloud Native Application Delivery
@@ -631,8 +631,8 @@ spec:
       options:
         - "A Service Level Agreement (SLA), because it defines consequences for missing the target"
         - "A Service Level Indicator (SLI), because it quantifies the measured behavior of the service"
-        - "An error budget, because it defines how much unreliability the team may spend"
-        - "A Service Level Objective (SLO), because it is an internal reliability target set on a measured indicator"
+        - "An error budget, because it sets how much unreliability is allowed"
+        - "A Service Level Objective (SLO), because it is an internal reliability target"
       correct: [3]
     - id: q57
       domain: Cloud Native Architecture
@@ -647,19 +647,19 @@ spec:
       domain: Cloud Native Architecture
       multi: false
       options:
-        - "A Horizontal Pod Autoscaler adjusting the replica count based on CPU utilization"
-        - "A Vertical Pod Autoscaler resizing the containers' CPU and memory requests"
-        - "A serverless platform such as Knative, which can scale workloads down to zero between requests"
+        - "A Horizontal Pod Autoscaler adjusting replicas based on CPU use"
+        - "A Vertical Pod Autoscaler resizing the Pods' CPU and memory requests"
+        - "A serverless platform such as Knative that scales on request traffic"
         - "The Cluster Autoscaler adding worker nodes when Pods cannot be scheduled"
       correct: [2]
     - id: q59
       domain: Cloud Native Architecture
       multi: false
       options:
-        - "The project has demonstrated broad adoption, contributors from multiple organizations, and mature governance"
-        - "The project has been accepted into the CNCF and is in its earliest experimental stage"
-        - "The project is now maintained exclusively by CNCF staff rather than by its community"
-        - "The project has been merged into the Kubernetes codebase and follows its release cycle"
+        - "The project has proven broad adoption and mature governance"
+        - "The project was just accepted and is still at an experimental stage"
+        - "The project is now maintained by CNCF staff instead of its community"
+        - "The project is merged into Kubernetes and follows its releases"
       correct: [0]
     - id: q60
       domain: Cloud Native Architecture
@@ -676,7 +676,7 @@ spec:
       options:
         - "All traffic to the db Pods, since no `from` block restricts the source IP range"
         - "Traffic from any Pod in the cluster, but only on port 5432"
-        - "No traffic at all, because NetworkPolicy resources are ignored unless a CNI plugin's own CRD also exists"
+        - "No traffic, because the policy also needs a CRD from the CNI plugin"
         - "Only traffic from Pods labeled `app: api`, on port 5432"
       correct: [3]
       docs:
@@ -686,14 +686,14 @@ spec:
       domain: Container Orchestration
       multi: false
       options:
-        - "The Pod's memory request is larger than what any node currently has free to allocate"
-        - "The Pod's container is crashing on startup due to an out-of-memory condition"
-        - "The container image failed to pull because the registry is unreachable"
-        - "A NetworkPolicy is blocking the kubelet from registering the Pod"
-      correct: [0]
+        - "Add the label `dedicated=gpu` to the Pod"
+        - "Add a toleration for `dedicated=gpu` to the Pod"
+        - "Set `nodeSelector` to `dedicated: gpu` in the Pod"
+        - "Lower the CPU and memory requests of the Pod"
+      correct: [1]
       docs:
-        - label: Resource requests and limits
-          url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+        - label: Taints and tolerations
+          url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
     - id: q63
       domain: Container Orchestration
       multi: false
@@ -712,7 +712,7 @@ spec:
       options:
         - "The container's process exited immediately after starting"
         - "The Pod's resource requests exceed every node's allocatable capacity"
-        - "The image tag in the Pod's spec does not exist in the referenced registry, or the cluster lacks credentials to pull it"
+        - "The image tag does not exist, or pull credentials are missing"
         - "A livenessProbe is repeatedly failing and restarting the container"
       correct: [2]
     - id: q65
@@ -740,10 +740,10 @@ spec:
       domain: Container Orchestration
       multi: false
       options:
-        - "All the `app: web` Pods, because the selector matches on `app: web` and treats `tier` as an optional filter"
-        - "No addresses at all — a Pod must carry ALL of the labels in the Service's selector to be included, and none of the Pods carry `tier: frontend`"
+        - "All the `app: web` Pods, because matching one selector label is enough"
+        - "None, because no Pod carries every label in the selector"
         - "All the `app: web` Pods, but only on port 8080 instead of port 80"
-        - "An error, because a Service's selector cannot list more than one label"
+        - "An error, because a selector cannot list more than one label"
       correct: [1]
       docs:
         - label: Services
@@ -767,7 +767,7 @@ spec:
         - "Increase the `livenessProbe`'s `failureThreshold`"
         - "Add a `startupProbe` to give the application more time to initialize"
         - "Change the container's `imagePullPolicy` to `Always`"
-        - "Raise the container's `resources.limits.memory`, or reduce the application's memory footprint"
+        - "Raise the memory limit, or reduce the application's memory use"
       correct: [3]
       docs:
         - label: Resource requests and limits
@@ -789,9 +789,9 @@ spec:
       multi: false
       options:
         - "The Service's `targetPort` does not match the container's listening port"
-        - "A NetworkPolicy is denying ingress traffic to the `payments` Pods from the caller's namespace or Pod labels"
+        - "A NetworkPolicy denies ingress to the `payments` Pods from this caller"
         - "CoreDNS has not yet propagated the Service's DNS record"
-        - "The Pod's `dnsPolicy` is set to `None`"
+        - "The calling Pod's `dnsPolicy` is set to `None` in its spec"
       correct: [1]
     - id: q72
       domain: Cloud Native Architecture
@@ -825,7 +825,7 @@ spec:
       multi: false
       options:
         - "To define the project's software license and intellectual-property terms"
-        - "To set expected standards of behavior for contributors and maintainers, so the community stays welcoming and collaboration stays healthy"
+        - "To set standards of behavior for the people who take part in the project"
         - "To specify the project's minimum supported Kubernetes version"
         - "To describe the project's release cadence and versioning scheme"
       correct: [1]
@@ -833,28 +833,28 @@ spec:
       domain: Cloud Native Architecture
       multi: false
       options:
-        - "A certification exam bundle covering Kubernetes, KCNA, and CKA in one sitting"
+        - "A bundle of CNCF certification exams taken in a single sitting"
         - "A managed Kubernetes hosting service operated by the CNCF"
-        - "The CNCF's flagship conference, bringing together maintainers, contributors, and users from across the cloud native ecosystem"
-        - "An automated compliance scanner that checks a cluster against CNCF best practices"
+        - "The CNCF's flagship conference for the cloud native community"
+        - "An automated scanner that checks a cluster against CNCF best practices"
       correct: [2]
     - id: q77
       domain: Cloud Native Architecture
       multi: false
       options:
-        - "An official, ranked list of which tools are certified as production-ready"
-        - "A fixed reference architecture every CNCF project must implement"
-        - "A billing and cost-comparison tool for cloud providers"
-        - "To map and catalog the cloud native ecosystem's projects and products by category, helping users discover and compare options"
+        - "To rank the tools that are certified as production-ready"
+        - "To define the architecture every CNCF project must implement"
+        - "To compare the pricing and billing of cloud providers"
+        - "To map the ecosystem's projects and products by category"
       correct: [3]
     - id: q78
       domain: Cloud Native Architecture
       multi: false
       options:
-        - "Organizations that run cloud native technologies in production to operate their own business, rather than building and selling cloud native products"
-        - "Companies that sell managed Kubernetes distributions or cloud native SaaS products"
-        - "Individual open source contributors who are not affiliated with any company"
-        - "The maintainers of CNCF-hosted projects"
+        - "Organizations that use cloud native technology but do not sell it"
+        - "Companies that sell managed Kubernetes or cloud native SaaS products"
+        - "Individual open source contributors not affiliated with any company"
+        - "The maintainers and reviewers of the CNCF-hosted projects"
       correct: [0]
     - id: q79
       domain: Cloud Native Architecture
@@ -869,25 +869,28 @@ spec:
       domain: Cloud Native Application Delivery
       multi: false
       options:
-        - "Running `kubectl apply` from a CI pipeline instead of a developer's laptop"
-        - "Storing container images in a Git-based registry instead of a container registry"
-        - "A Git repository is the single source of truth for a system's declarative desired state, and an automated agent continuously reconciles the live environment to match it"
-        - "A branching strategy that requires one branch per environment"
+        - "`helm history web 2`"
+        - "`helm uninstall web 3`"
+        - "`helm rollback web 2`"
+        - "`helm upgrade web 2`"
       correct: [2]
+      docs:
+        - label: helm rollback
+          url: https://helm.sh/docs/helm/helm_rollback/
     - id: q81
       domain: Cloud Native Application Delivery
       multi: false
       options:
-        - "Continuous delivery only applies to containerized applications; continuous deployment applies to any application"
-        - "Continuous deployment runs tests before merging; continuous delivery runs tests after merging"
-        - "Continuous delivery requires a canary release; continuous deployment requires a blue-green release"
-        - "Continuous delivery leaves a final, manual approval gate before a release reaches production; continuous deployment releases every change that passes its pipeline straight to production automatically"
+        - "Delivery applies only to containerized apps; deployment applies to any app"
+        - "Deployment runs tests before merging; delivery runs them after merging"
+        - "Delivery requires a canary release; deployment requires a blue-green one"
+        - "Delivery keeps a manual approval before production; deployment does not"
       correct: [3]
     - id: q82
       domain: Cloud Native Application Delivery
       multi: false
       options:
-        - "A packaged collection of Kubernetes manifest templates, plus a set of default configuration values, versioned and installed as a single unit"
+        - "A versioned package of Kubernetes manifest templates and default values"
         - "A container image built specifically to run inside a Helm-managed cluster"
         - "A CustomResourceDefinition that extends the Kubernetes API with new object kinds"
         - "A CI/CD pipeline definition that builds and tests an application before deployment"
@@ -898,7 +901,7 @@ spec:
       options:
         - "`kubectl get replicasets`"
         - "`kubectl rollout status deployment/<name>`"
-        - "`kubectl logs deployment/<name>`"
+        - "`kubectl logs deployment/<name> --tail=20`"
         - "`kubectl top deployment`"
       correct: [1]
       docs:
@@ -908,11 +911,14 @@ spec:
       domain: Cloud Native Application Delivery
       multi: false
       options:
-        - "Blue-green deployment"
-        - "Rolling update"
-        - "Canary deployment"
-        - "Recreate"
+        - "All 4 old Pods stop first, and then 4 new Pods start with the new image"
+        - "4 new Pods start together, and all the traffic then moves to them at once"
+        - "A fifth Pod is added first, and an old Pod goes only once it is available"
+        - "One old Pod is removed first, and then a new Pod takes its place on the node"
       correct: [2]
+      docs:
+        - label: Rolling update strategy
+          url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment
     - id: q85
       domain: Cloud Native Application Delivery
       multi: false
@@ -929,9 +935,9 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "To divide a single cluster into multiple virtual, isolated scopes for organizing and separating resources between teams, environments, or applications"
+        - "To split a cluster into virtual scopes that separate groups of resources"
         - "To physically partition a cluster's nodes into separate hardware pools"
-        - "To define which container runtime a Pod's containers use"
+        - "To choose which container runtime a Pod's containers run on"
         - "To encrypt Secrets so only Pods in the same Namespace can decrypt them"
       correct: [0]
       docs:
@@ -941,10 +947,10 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "A ConfigMap can only be consumed as environment variables, while a Secret can only be mounted as a file"
-        - "A Secret is intended for sensitive data and is base64-encoded (not encrypted by default) with access typically restricted further by RBAC, while a ConfigMap is for non-sensitive configuration stored in plain text"
-        - "A Secret is cluster-scoped, while a ConfigMap is Namespace-scoped"
-        - "A ConfigMap requires a running Pod to create, while a Secret can be created independently"
+        - "A ConfigMap can only be used as env variables, while a Secret only as a file"
+        - "A Secret is for sensitive data, while a ConfigMap is for non-sensitive data"
+        - "A Secret is cluster-scoped, while a ConfigMap is limited to one Namespace"
+        - "A ConfigMap needs a running Pod to be created, while a Secret does not"
       correct: [1]
       docs:
         - label: ConfigMaps
@@ -955,10 +961,10 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "Labels can only be added to Pods, while annotations can be added to any object"
+        - "Labels can be added only to Pods, while annotations can go on any object"
         - "Annotations are immutable once set, while labels can be changed at any time"
-        - "Labels are key/value pairs used to identify and SELECT objects (by Services, ReplicaSets, and `kubectl` queries, among others), while annotations attach arbitrary, non-identifying metadata that is not used for selection"
-        - "Labels are stored in etcd, while annotations are stored only in memory on the API server"
+        - "Labels are used to select objects, while annotations are not"
+        - "Labels are stored in etcd, while annotations are kept only in API server memory"
       correct: [2]
       docs:
         - label: Labels and selectors
@@ -969,21 +975,19 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "A ReplicaSet manages multiple Deployments, one per replica"
-        - "They are two names for the exact same object, kept for backward compatibility"
-        - "A ReplicaSet only exists transiently during a rollout and is deleted once the rollout finishes"
-        - "A Deployment manages one or more ReplicaSets on the user's behalf, creating a new ReplicaSet for each rollout so it can orchestrate rolling updates and rollbacks between versions"
+        - "A Secret"
+        - "A Service"
+        - "A ServiceAccount"
+        - "A Node"
       correct: [3]
       docs:
-        - label: Deployments
-          url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
-        - label: ReplicaSet
-          url: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
+        - label: Not all objects are in a namespace
+          url: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/#not-all-objects-are-in-a-namespace
     - id: q90
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "To ensure that a copy of a specific Pod runs on every node (or every node matching a selector) in the cluster, automatically adding a copy to new nodes as they join"
+        - "To run a copy of a Pod on every node, or on every matching node"
         - "To run a Pod exactly once and then guarantee it terminates successfully"
         - "To run Pods on a fixed schedule, similar to a cron job"
         - "To scale a Pod's replica count up and down automatically based on CPU usage"
@@ -995,9 +999,9 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "To run in the background alongside the main containers for the Pod's entire lifetime, monitoring their health"
-        - "To run one or more setup tasks to completion BEFORE any of the Pod's main (app) containers start, with each init container required to finish successfully before the next one begins"
-        - "To provide a lightweight base image that all of the Pod's other containers inherit from"
+        - "To run alongside the main containers and watch their health"
+        - "To run setup tasks to completion before the app containers start"
+        - "To provide a base image that the other containers inherit from"
         - "To restart the Pod's main container automatically whenever it crashes"
       correct: [1]
       docs:
@@ -1007,19 +1011,22 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "`kubectl create` supports YAML manifests, while `kubectl apply` only accepts JSON"
-        - "`kubectl apply` only works on Deployments, while `kubectl create` works on any object kind"
-        - "`kubectl apply` computes a diff against the object's last applied configuration and can update an existing object to match the file, while `kubectl create` only creates a new object and fails if one with that name already exists"
-        - "`kubectl apply` requires a running admission webhook, while `kubectl create` does not"
+        - "`kubectl describe deployment | grep Strategy`"
+        - "`kubectl api-resources --api-group=apps`"
+        - "`kubectl explain deployment.spec.strategy`"
+        - "`kubectl get deployment -o jsonpath='{..strategy}'`"
       correct: [2]
+      docs:
+        - label: kubectl explain
+          url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/
     - id: q93
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "A taint marks a node as unhealthy, and a toleration tells the kubelet to ignore health checks on it"
-        - "A toleration forces a Pod to be scheduled onto a specific tainted node, overriding the scheduler's normal placement logic"
-        - "A taint and toleration pair replaces the need for resource requests and limits"
-        - "A taint on a node repels Pods from being scheduled there unless a Pod carries a matching toleration, letting nodes be reserved for only the workloads that explicitly tolerate them"
+        - "A taint marks a node unhealthy, and a toleration skips its health checks"
+        - "A toleration forces a Pod onto the tainted node, bypassing the scheduler"
+        - "The pair replaces the need for resource requests and limits on Pods"
+        - "A taint keeps Pods off a node unless they carry a matching toleration"
       correct: [3]
       docs:
         - label: Taints and tolerations
@@ -1028,10 +1035,10 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "A failing liveness probe causes the kubelet to restart the container, while a failing readiness probe only removes the Pod from a Service's Endpoints without restarting anything"
-        - "A liveness probe only runs once at startup, while a readiness probe runs continuously"
-        - "A readiness probe can only check HTTP endpoints, while a liveness probe can only check TCP ports"
-        - "A liveness probe applies to the whole Pod, while a readiness probe applies only to individual containers"
+        - "A failed liveness probe restarts the container, while readiness stops traffic"
+        - "A liveness probe runs once at startup, while a readiness probe keeps running"
+        - "A readiness probe checks only HTTP, while a liveness probe checks only TCP"
+        - "A liveness probe covers the whole Pod, while a readiness probe covers one container"
       correct: [0]
       docs:
         - label: Liveness, readiness and startup probes
@@ -1040,8 +1047,8 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "A single compressed file containing the entire filesystem as one flat layer"
-        - "A set of read-only filesystem layers stacked on top of each other, plus a manifest and configuration describing how to assemble and run them"
+        - "A single compressed file holding the whole filesystem as one layer"
+        - "A stack of read-only filesystem layers, plus a manifest and a config"
         - "A virtual machine disk image plus a hypervisor configuration file"
         - "A Kubernetes-specific format that only the kubelet can interpret"
       correct: [1]
@@ -1049,10 +1056,10 @@ spec:
       domain: Kubernetes Fundamentals
       multi: false
       options:
-        - "etcd's storage engine only supports an odd number of shards"
-        - "An odd number is required so the Kubernetes API server can round-robin requests evenly"
-        - "etcd uses the Raft consensus algorithm, which requires a majority (quorum) of members to agree before committing a write; an odd number maximizes fault tolerance per added member without the wasted node that an even-sized cluster would add"
-        - "Even-numbered etcd clusters are not supported by the Kubernetes API at all"
+        - "etcd's storage engine can split its data only into an odd number of shards"
+        - "The API server needs an odd number to balance its requests evenly"
+        - "Raft needs a majority, so an even size adds no fault tolerance"
+        - "The Kubernetes API does not support etcd clusters of an even size"
       correct: [2]
     - id: q97
       domain: Kubernetes Fundamentals
@@ -1060,8 +1067,8 @@ spec:
       options:
         - "Average CPU utilization across the target's Pods"
         - "Average memory utilization across the target's Pods"
-        - "The Pod's own restart count"
-        - "A custom or external metric supplied through the metrics API (such as requests per second)"
+        - "The number of times the target's containers have restarted"
+        - "A custom or external metric, such as requests per second"
       correct: [0, 1, 3]
       docs:
         - label: Horizontal Pod Autoscaling

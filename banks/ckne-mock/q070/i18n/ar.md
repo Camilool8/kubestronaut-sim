@@ -1,4 +1,4 @@
-<!-- options-digest: e8e71c6328b9 -->
+<!-- options-digest: ae81dfac22c9 -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - حجب الاستعلامات الخارجية
-- تشغيل cache لـ DNS على كل عقدة
+- DNS cache على كل عقدة
 - استبدال CoreDNS
 - خدمة سجلات PTR فقط
 
 ## Solution
 
-**تشغيل cache لـ DNS على كل عقدة** هي الإجابة الصحيحة: يعمل NodeLocal DNSCache كـ DaemonSet يعترض الاستعلامات محلياً على عنوان link-local مثل 169.254.20.10، يجيب من cache ويرسل إلى CoreDNS عبر TCP، ما يخفف races في conntrack مع DNS عبر UDP.
+**DNS cache على كل عقدة** هي الإجابة الصحيحة: يعمل NodeLocal DNSCache كـ DaemonSet يعترض الاستعلامات محلياً على عنوان link-local مثل 169.254.20.10، يجيب من cache ويرسل إلى CoreDNS عبر TCP، ما يخفف races في conntrack مع DNS عبر UDP.

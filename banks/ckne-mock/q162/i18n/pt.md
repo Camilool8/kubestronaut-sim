@@ -1,4 +1,4 @@
-<!-- options-digest: 42d32d1e302e -->
+<!-- options-digest: 8b650e7992bc -->
 
 ## Question
 
@@ -9,8 +9,8 @@ O painel mostra explosão de NXDOMAIN no CoreDNS e o time suspeita de ataque. As
 - Falta memória no CoreDNS
 - O CoreDNS foi comprometido
 - Ataque de DNS tunneling
-- Comportamento normal do ndots:5
+- Expansão normal do ndots:5
 
 ## Solution
 
-**Comportamento normal do ndots:5** é a resposta correta: Antes de gritar "ataque", olhe o SUFIXO das consultas falhas: se são nomes externos + search domains, é o ndots. Métricas de NXDOMAIN precisam desse contexto para não gerar alertas falsos.
+**Expansão normal do ndots:5** é a resposta correta: Antes de gritar "ataque", olhe o SUFIXO das consultas falhas: se são nomes externos + search domains, é o ndots. Métricas de NXDOMAIN precisam desse contexto para não gerar alertas falsos.

@@ -1,4 +1,4 @@
-<!-- options-digest: d3d4af661e9d -->
+<!-- options-digest: 5b6697f94a6c -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - Это быстрее
-- Имя ссылается на именованный containerPort каждого pod
+- Каждый pod задаёт под ним свой порт
 - Это предотвращает конфликты с NodePort
 - Имена портов обязательны в Gateway API
 
 ## Solution
 
-**Имя ссылается на именованный containerPort каждого pod** — правильный ответ: При `targetPort: http` каждый pod задаёт `ports[].name: http` с любым номером, например 8080 или 3000. Service разрешает его отдельно для каждого pod, что удобно при migrations и rolling updates со сменой порта приложения.
+**Каждый pod задаёт под ним свой порт** — правильный ответ: При `targetPort: http` каждый pod задаёт `ports[].name: http` с любым номером, например 8080 или 3000. Service разрешает его отдельно для каждого pod, что удобно при migrations и rolling updates со сменой порта приложения.

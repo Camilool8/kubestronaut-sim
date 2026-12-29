@@ -1,4 +1,4 @@
-<!-- options-digest: a823c5e922ad -->
+<!-- options-digest: 0280091954dd -->
 
 ## Question
 
@@ -7,7 +7,7 @@
 ## Options
 
 - Broker, Gateway nodes и Lighthouse
-- Hub, Spoke и Wheel
+- Hub cluster, Spoke nodes и Wheel DNS
 - Master, Worker и Etcd
 - Ingress, Egress и Midgress
 

@@ -1,4 +1,4 @@
-<!-- options-digest: e2f5d6ec17e4 -->
+<!-- options-digest: c2468c33a207 -->
 
 ## Question
 
@@ -9,7 +9,7 @@ Welche NetworkPolicy implementiert "default deny" für Ingress aller Pods eines 
 - podSelector: {} mit policyTypes: [Ingress] und ohne Ingress-Regeln
 - Den Namespace vom CNI ausschließen
 - podSelector: deny-all mit policyTypes: [Ingress]
-- Eine Policy mit ingress: [{}] für alle Pods
+- podSelector: {} mit policyTypes: [Ingress] und Regel ingress: [{}]
 
 ## Solution
 

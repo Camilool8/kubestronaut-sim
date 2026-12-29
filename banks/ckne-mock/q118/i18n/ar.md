@@ -1,4 +1,4 @@
-<!-- options-digest: 2509f8c414a7 -->
+<!-- options-digest: c2cb01abf1ee -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - حذف كل Services
 - policyTypes: [Ingress] فقط
-- podSelector: {} مع policyTypes: [Ingress, Egress] ودون قواعد ingress أو egress
+- podSelector: {}، ‏policyTypes: [Ingress, Egress] فقط
 - podSelector: {} مع ingress: [{}] وegress: [{}]
 
 ## Solution
 
-**podSelector: {} مع policyTypes: [Ingress, Egress] ودون قواعد ingress أو egress** هي الإجابة الصحيحة: اختيار كل pods وإعلان نوعي Ingress وEgress دون قواعد ينفذ total default deny. أما القاعدة الفارغة داخل `[{}]` فتطابق أي مصدر أو وجهة وتسمح بكل شيء، وهي فخ شائع.
+**podSelector: {}، ‏policyTypes: [Ingress, Egress] فقط** هي الإجابة الصحيحة: اختيار كل pods وإعلان نوعي Ingress وEgress دون قواعد ينفذ total default deny. أما القاعدة الفارغة داخل `[{}]` فتطابق أي مصدر أو وجهة وتسمح بكل شيء، وهي فخ شائع.

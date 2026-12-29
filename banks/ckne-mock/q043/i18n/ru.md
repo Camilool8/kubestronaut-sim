@@ -1,4 +1,4 @@
-<!-- options-digest: 163c56c76e26 -->
+<!-- options-digest: 1f3a590d219c -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - RBAC Role + RoleBinding
 - PodSecurityPolicy
 - Нативная NetworkPolicy с полем httpRules для каждого method
-- AuthorizationPolicy с from.source.principals и to.operation
+- AuthorizationPolicy с principals и операциями
 
 ## Solution
 
-**AuthorizationPolicy с from.source.principals и to.operation** — правильный ответ: `AuthorizationPolicy` проверяет mTLS identity — principal SPIFFE, методы, paths и headers — и выполняет L7-авторизацию для workload. Нативная NetworkPolicy работает только на L3/L4; RBAC управляет API, а не трафиком service-to-service.
+**AuthorizationPolicy с principals и операциями** — правильный ответ: `AuthorizationPolicy` проверяет mTLS identity — principal SPIFFE, методы, paths и headers — и выполняет L7-авторизацию для workload; это записывается через `from.source.principals` и `to.operation`. Нативная NetworkPolicy работает только на L3/L4; RBAC управляет API, а не трафиком service-to-service.

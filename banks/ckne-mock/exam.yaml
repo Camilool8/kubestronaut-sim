@@ -76,7 +76,7 @@ spec:
       multi: false
       options:
         - "Create two Services pointing to the same pod"
-        - "Multus CNI with a NetworkAttachmentDefinition and the k8s.v1.cni.cncf.io/networks annotation on the pod"
+        - "Multus CNI with a NetworkAttachmentDefinition"
         - "Enable hostNetwork: true on the pod"
         - "kubectl expose with --interfaces=2 to generate a managed second NIC"
       correct: [1]
@@ -105,7 +105,7 @@ spec:
         - "Sends a NetworkRequest CRD to the apiserver"
         - "Writes directly into the pod netns routing tables"
         - "Calls the CNI plugin's REST API over HTTPS"
-        - "Runs the plugin binary with CNI_COMMAND=ADD, config via stdin"
+        - "Runs the plugin binary with CNI_COMMAND=ADD"
       correct: [3]
     - id: q010
       domain: Core Infrastructure and CNI
@@ -114,7 +114,7 @@ spec:
         - "Loses external connectivity"
         - "Gets an IP from the pod CIDR as usual"
         - "Only talks to pods in the same namespace"
-        - "It shares the node's network namespace and uses the node's IP"
+        - "It uses the node's network and IP"
       correct: [3]
     - id: q011
       domain: Service Networking and DNS
@@ -159,7 +159,7 @@ spec:
         - "A CNAME record to the kube-apiserver"
         - "The Service's ClusterIP"
         - "Always NXDOMAIN"
-        - "A/AAAA records with the IPs of each ready pod matching the selector"
+        - "A/AAAA records of the ready pods"
       correct: [3]
     - id: q016
       domain: Service Networking and DNS
@@ -194,7 +194,7 @@ spec:
       options:
         - "Both do the same thing, HTTPRoute is just the new name"
         - "Gateway defines routing rules; HTTPRoute defines listeners"
-        - "Gateway is managed by the infrastructure operator and defines listeners/addresses"
+        - "Gateway defines listeners; HTTPRoute defines routing rules"
         - "HTTPRoute replaces the Service; Gateway replaces the Deployment"
       correct: [2]
     - id: q020
@@ -212,7 +212,7 @@ spec:
       options:
         - "The ClusterIP is in use by another Service"
         - "CoreDNS needs a restart"
-        - "The Service selector doesn't match the pod labels"
+        - "The Service selector matches no pod"
         - "The Service lacks the endpoints annotation"
       correct: [2]
     - id: q022
@@ -238,7 +238,7 @@ spec:
       multi: false
       options:
         - "Gateway API Inference Extension"
-        - "the CNCF LLMProxy Operator"
+        - "the CNCF LLMProxy Operator project"
         - "MetalLB AI mode"
         - "Kubeflow Pipelines Serving"
       correct: [0]
@@ -266,7 +266,7 @@ spec:
       options:
         - "Creates a NodePort with a custom name"
         - "It requires a cloud-provisioned LoadBalancer to work"
-        - "Returns a CNAME to an external DNS name, no proxy, no endpoints"
+        - "Returns a CNAME to an external DNS name"
         - "Assigns a fixed external IP to the pod"
       correct: [2]
     - id: q028
@@ -274,7 +274,7 @@ spec:
       multi: false
       options:
         - "ExternalDNS, with external.local"
-        - "ClusterFederation v1, with federated.local"
+        - "The ClusterFederation v1 API, with federated.local"
         - "ServiceExport/ServiceImport, with clusterset.local"
         - "Shared NodePort, with nodes.local"
       correct: [2]
@@ -309,7 +309,7 @@ spec:
       domain: Advanced Traffic Management
       multi: false
       options:
-        - "Increase the request/idle timeouts on the Gateway/HTTPRoute"
+        - "Increase the Gateway/HTTPRoute timeouts"
         - "Disable TLS to reduce handshake latency"
         - "Lower the kernel keepalive"
         - "Switch the Service to UDP, which has no timeouts"
@@ -319,7 +319,7 @@ spec:
       multi: false
       options:
         - "A single etcd shared across clusters"
-        - "Unique, non-overlapping PodCIDRs and ClusterIDs, plus direct connectivity between the clusters' nodes"
+        - "Non-overlapping PodCIDRs, reachable nodes"
         - "All clusters in the same availability zone"
         - "The exact same kernel version on all nodes"
       correct: [1]
@@ -330,7 +330,7 @@ spec:
         - "podSelector: {} with policyTypes: [Ingress] and no ingress rules"
         - "Excluding the namespace from the CNI"
         - "podSelector: deny-all with policyTypes: [Ingress]"
-        - "A policy with ingress: [{}] covering all pods"
+        - "podSelector: {} with policyTypes: [Ingress] and an ingress: [{}] rule"
       correct: [0]
     - id: q035
       domain: Network Security and Policy
@@ -348,7 +348,7 @@ spec:
         - "Add the host to /etc/hosts as a blackhole"
         - "ipBlock doesn't support exceptions"
         - "Two separate policies: one allow and one deny"
-        - "ipBlock with cidr 203.0.113.0/24 and except 203.0.113.9/32"
+        - "ipBlock with a cidr and an except entry"
       correct: [3]
     - id: q037
       domain: Network Security and Policy
@@ -356,7 +356,7 @@ spec:
       options:
         - "(B) is syntactically invalid and rejected by the apiserver"
         - "They are identical"
-        - "(A) is OR between the sources; (B) is AND (pods Y inside namespaces X)"
+        - "(A) is OR between the two; (B) is AND"
         - "(A) applies only to egress; (B) only to ingress"
       correct: [2]
     - id: q038
@@ -383,7 +383,7 @@ spec:
       options:
         - "Mounting the certificate as a hostPath in each kube-proxy"
         - "Via a tls=true annotation on the Service"
-        - "On the Gateway listener, with tls.mode: Terminate and certificateRefs"
+        - "On the Gateway listener, via tls.certificateRefs"
         - "On the HTTPRoute, spec.tls.cert field"
       correct: [2]
     - id: q041
@@ -411,7 +411,7 @@ spec:
         - "RBAC Role + RoleBinding"
         - "PodSecurityPolicy"
         - "Native NetworkPolicy with an httpRules field per method"
-        - "AuthorizationPolicy with from.source.principals and to.operation"
+        - "AuthorizationPolicy with principals and operations"
       correct: [3]
     - id: q044
       domain: Network Security and Policy
@@ -456,7 +456,7 @@ spec:
         - "Ping with NTP-synchronized timestamps"
         - "SNMP polling on the switches"
         - "kubectl logs -f on all pods"
-        - "Distributed tracing propagating the traceparent header"
+        - "Tracing, propagating traceparent"
       correct: [3]
     - id: q049
       domain: Observability
@@ -465,7 +465,7 @@ spec:
         - "p99 uses less memory"
         - "The average is impossible to compute in Prometheus"
         - "There is no practical difference"
-        - "The average hides the tail: p99 exposes the worst 1% of requests"
+        - "The average hides the slow tail"
       correct: [3]
     - id: q050
       domain: Observability
@@ -481,7 +481,7 @@ spec:
       multi: false
       options:
         - "Restarting the CNI fixes it for good"
-        - "Compare node_nf_conntrack_entries with node_nf_conntrack_entries_limit"
+        - "Watch node_nf_conntrack_entries; raise the max"
         - "Watch apiserver_request_total; scale the apiserver"
         - "Check coredns_cache_hits_total; clear the CoreDNS cache"
       correct: [1]
@@ -491,14 +491,14 @@ spec:
       options:
         - "node_boot_time_seconds"
         - "container_fs_usage_bytes"
-        - "kubeproxy_dns_latency_seconds_total"
+        - "kubeproxy_dns_resolution_latency_seconds_total"
         - "kubeproxy_sync_proxy_rules_duration_seconds"
       correct: [3]
     - id: q053
       domain: Observability
       multi: false
       options:
-        - "Packet loss on the path (MTU/fragmentation, full queues, bad link) forcing TCP retransmissions"
+        - "That packets are being lost on the path"
         - "That DNS is slow"
         - "That etcd needs compaction"
         - "That the Deployment lacks replicas"
@@ -526,7 +526,7 @@ spec:
       multi: false
       options:
         - "Because host-local requires external DHCP"
-        - "host-local allocates per node, uncoordinated, and can duplicate IPs"
+        - "Because host-local can repeat an IP on two nodes"
         - "Because it is faster on every CNI ADD and DEL operation"
         - "Because whereabouts only supports IPv6"
       correct: [1]
@@ -546,7 +546,7 @@ spec:
         - "free -m"
         - "lsof -i"
         - "systemctl status conntrack"
-        - "conntrack -L | grep `<pod-IP>`"
+        - "conntrack -L"
       correct: [3]
     - id: q059
       domain: Core Infrastructure and CNI
@@ -573,13 +573,13 @@ spec:
         - "Just swapping the CNI"
         - "Dual-stack is not supported in Kubernetes"
         - "Only adding AAAA records to CoreDNS"
-        - "cluster-cidr and service-cluster-ip-range with two blocks"
+        - "Two CIDR blocks for pods and Services"
       correct: [3]
     - id: q062
       domain: Core Infrastructure and CNI
       multi: false
       options:
-        - "The CNI MTU minus the tunnel overhead (e.g., 1450)"
+        - "Set the CNI MTU to about 1450"
         - "Reduce the replica count"
         - "Raise the pod MTU to 9000"
         - "Disable TCP and use only UDP in the pods"
@@ -591,7 +591,7 @@ spec:
         - "Two kube-proxy replicas"
         - "Raising CPU requests"
         - "hostPort + NodePort combined on the same physical port"
-        - "Multus + SR-IOV CNI + device plugin, handing NIC VFs to the pod"
+        - "Multus with the SR-IOV CNI and device plugin"
       correct: [3]
     - id: q064
       domain: Core Infrastructure and CNI
@@ -599,7 +599,7 @@ spec:
       options:
         - "Whether etcd is compacted and free of space alarms"
         - "Whether the node has a GPU"
-        - "Whether the CNI DaemonSet runs on the node and a config exists in /etc/cni/net.d/"
+        - "Whether the CNI is running and configured there"
         - "Whether kube-scheduler is on the node"
       correct: [2]
     - id: q065
@@ -608,7 +608,7 @@ spec:
       options:
         - "None — the pod IP is always internet-routable"
         - "It is converted to IPv6"
-        - "SNAT/masquerade: the source IP becomes the node's IP"
+        - "SNAT: the source becomes the node's IP"
         - "Traffic is blocked by default"
       correct: [2]
     - id: q066
@@ -617,14 +617,14 @@ spec:
       options:
         - "ping 8.8.8.8 from your machine"
         - "kubectl get nodes -o wide checking INTERNAL-IP and version"
-        - "kubectl run test --rm -it --image=busybox:1.36 -- nslookup kubernetes.default.svc.cluster.local"
+        - "nslookup of the kubernetes Service from a pod"
         - "kubectl top pods --containers across kube-system"
       correct: [2]
     - id: q067
       domain: Core Infrastructure and CNI
       multi: false
       options:
-        - "A restrictive L4 NetworkPolicy, or an MTU/PMTUD problem"
+        - "An L4 NetworkPolicy, or an MTU problem"
         - "ICMP is disabled in both nodes' kernels"
         - "DNS is down in the pod's namespace"
         - "The pod needs root privileges"
@@ -635,7 +635,7 @@ spec:
       options:
         - "CoreDNS is corrupted and answers late"
         - "The record TTL is zero"
-        - "ndots:5 expansion via search domains (use a trailing-dot FQDN)"
+        - "Expansion through the search domains (ndots:5)"
         - "Insufficient bandwidth between the nodes and CoreDNS"
       correct: [2]
     - id: q070
@@ -643,7 +643,7 @@ spec:
       multi: false
       options:
         - "Blocking external queries"
-        - "Running a DNS cache on each node"
+        - "Caching DNS on each node"
         - "Replacing CoreDNS"
         - "Serving only PTR records"
       correct: [1]
@@ -651,7 +651,7 @@ spec:
       domain: Service Networking and DNS
       multi: false
       options:
-        - "Caches responses for up to 30 s, cutting upstream load"
+        - "Caches responses for up to 30 s"
         - "Limits each pod to 30 queries"
         - "Raises every record's TTL to 30 minutes"
         - "Creates 30 CoreDNS replicas"
@@ -679,7 +679,7 @@ spec:
       multi: false
       options:
         - "It's faster"
-        - "The name references each pod's named containerPort"
+        - "Each pod can map it to its own port"
         - "It avoids conflicts with NodePort"
         - "Port names are mandatory in the Gateway API"
       correct: [1]
@@ -698,14 +698,14 @@ spec:
       options:
         - "TXT records with the Service YAML"
         - "SRV in the form _port._proto.service.ns.svc.cluster.local"
-        - "MX records for each named port of the Service"
+        - "MX in the form _port._proto.service.ns.mail.cluster.local"
         - "NS records per namespace"
       correct: [1]
     - id: q077
       domain: Service Networking and DNS
       multi: false
       options:
-        - "A selector-less Service + a manual EndpointSlice with the external IPs"
+        - "A selector-less Service + a manual EndpointSlice"
         - "Installing the database in-cluster as a StatefulSet"
         - "Impossible without rewriting kube-proxy"
         - "Use hostNetwork"
@@ -726,7 +726,7 @@ spec:
         - "requestHeaderModifier"
         - "corsPolicy"
         - "urlRewrite"
-        - "requestMirror"
+        - "responseHeaderModifier"
       correct: [0]
     - id: q080
       domain: Service Networking and DNS
@@ -743,7 +743,7 @@ spec:
       options:
         - "Blocks all traffic coming from outside the cluster"
         - "Replaces CoreDNS"
-        - "Delivers internal traffic only to endpoints on the client's node"
+        - "Routes only to endpoints on the client's node"
         - "Enables internal mTLS"
       correct: [2]
     - id: q082
@@ -751,7 +751,7 @@ spec:
       multi: false
       options:
         - "CoreDNS is down on every replica"
-        - "That node's kube-proxy is down or didn't program the rules"
+        - "kube-proxy on that node is not programming rules"
         - "The namespace is being deleted in the background"
         - "The container image is wrong"
       correct: [1]
@@ -759,7 +759,7 @@ spec:
       domain: Service Networking and DNS
       multi: false
       options:
-        - "Defining the implementation/controller that materializes Gateways"
+        - "Naming the controller that implements Gateways"
         - "Grouping HTTPRoutes by version"
         - "Defining TLS certificates"
         - "Mandatorily replacing IngressClass across the cluster"
@@ -796,7 +796,7 @@ spec:
       multi: false
       options:
         - "Using only NVIDIA GPUs"
-        - "Sending to replicas that already have the LoRA adapter loaded"
+        - "Preferring replicas with the adapter loaded"
         - "Compressing responses"
         - "Balancing by prompt hash across all replicas"
       correct: [1]
@@ -832,7 +832,7 @@ spec:
       multi: false
       options:
         - "Broker, Gateway nodes and Lighthouse"
-        - "Hub, Spoke and Wheel"
+        - "Hub cluster, Spoke nodes and Wheel DNS"
         - "Master, Worker and Etcd"
         - "Ingress, Egress and Midgress"
       correct: [0]
@@ -840,7 +840,7 @@ spec:
       domain: Advanced Traffic Management
       multi: false
       options:
-        - "ClusterSetIP provides a single VIP balancing across clusters"
+        - "ClusterSetIP gets one VIP; Headless does not"
         - "There is no difference"
         - "ClusterSetIP is IPv4-only and Headless is IPv6-only"
         - "Headless is always faster than ClusterSetIP"
@@ -849,7 +849,7 @@ spec:
       domain: Advanced Traffic Management
       multi: false
       options:
-        - "Same name/namespace + the service.cilium.io/global annotation"
+        - "The service.cilium.io/global annotation"
         - "Expose via NodePort on all nodes"
         - "Copy the ClusterIP manually"
         - "Only via an Ingress shared between the clusters"
@@ -876,7 +876,7 @@ spec:
       domain: Advanced Traffic Management
       multi: false
       options:
-        - "TCPRoute attached to a TCP listener on the Gateway"
+        - "TCPRoute"
         - "UDPRoute"
         - "HTTPRoute with a /postgres path match"
         - "GRPCRoute"
@@ -895,7 +895,7 @@ spec:
       multi: false
       options:
         - "One NodePort per service opened in every cluster"
-        - "A dedicated east-west gateway exposes services across clusters (mTLS)"
+        - "A dedicated east-west gateway"
         - "Permanent kubectl port-forward"
         - "VPN on developers' laptops"
       correct: [1]
@@ -932,7 +932,7 @@ spec:
       options:
         - "ipBlock with the namespace CIDR"
         - "Writing the literal name into a from.namespace field"
-        - "namespaceSelector with the kubernetes.io/metadata.name label"
+        - "namespaceSelector on kubernetes.io/metadata.name"
         - "It's not possible to select by name"
       correct: [2]
     - id: q104
@@ -968,7 +968,7 @@ spec:
       options:
         - "A firewall for the internet only"
         - "It replaces RBAC for network traffic"
-        - "Cluster scope, priority and Accept/Deny/Pass actions"
+        - "Cluster scope, priority and Deny/Pass"
         - "Nothing, it's just a NetworkPolicy rename"
       correct: [2]
     - id: q108
@@ -995,7 +995,7 @@ spec:
       options:
         - "NetworkPolicy with a tls field"
         - "Gateway with allowInsecure: false"
-        - "PeerAuthentication with mtls.mode: STRICT"
+        - "PeerAuthentication in STRICT mode"
         - "DestinationRule with tls: DISABLE"
       correct: [2]
     - id: q111
@@ -1004,7 +1004,7 @@ spec:
       options:
         - "To save disk space on the nodes"
         - "To force daily pod restarts"
-        - "A short window for compromised certificates, no reliance on revocation"
+        - "It limits how long a stolen cert works"
         - "Because TLS mandates 24h expiry per an IETF rule"
       correct: [2]
     - id: q112
@@ -1013,7 +1013,7 @@ spec:
       options:
         - "Put the Gateway in kube-system"
         - "Annotate the Secret as public"
-        - "A ReferenceGrant in \"apps\" allowing Gateways from \"infra\""
+        - "A ReferenceGrant in the Secret's namespace"
         - "Copy the Secret manually into the infra namespace"
       correct: [2]
     - id: q113
@@ -1047,7 +1047,7 @@ spec:
       domain: Network Security and Policy
       multi: false
       options:
-        - "RequestAuthentication + AuthorizationPolicy requiring requestPrincipals"
+        - "RequestAuthentication plus AuthorizationPolicy"
         - "Native NetworkPolicy with a dedicated jwt field"
         - "Basic Auth in a ConfigMap"
         - "Validation only in the frontend, before reaching the gateway"
@@ -1056,7 +1056,7 @@ spec:
       domain: Network Security and Policy
       multi: false
       options:
-        - "No: encryption covers traffic crossing the network BETWEEN nodes"
+        - "No: only traffic between nodes"
         - "Yes, always"
         - "Only for UDP"
         - "Only if the pods are in different namespaces"
@@ -1067,7 +1067,7 @@ spec:
       options:
         - "Delete all Services"
         - "Only policyTypes: [Ingress] with podSelector: {}"
-        - "podSelector: {} with policyTypes: [Ingress, Egress] and no ingress/egress rules"
+        - "podSelector: {}, policyTypes: [Ingress, Egress], no rules"
         - "podSelector: {} with ingress: [{}] and egress: [{}] declared"
       correct: [2]
     - id: q119
@@ -1075,7 +1075,7 @@ spec:
       multi: false
       options:
         - "Only CPU usage"
-        - "dns, drop, tcp, flow, icmp, httpV2"
+        - "dns, drop, tcp, flow"
         - "Cloud billing metrics"
         - "Only text logs"
       correct: [1]
@@ -1101,7 +1101,7 @@ spec:
       domain: Observability
       multi: false
       options:
-        - "Add the log plugin to the Corefile block"
+        - "Add the log plugin to the Corefile"
         - "Permanent tcpdump on all nodes"
         - "Enable audit on the kube-apiserver"
         - "DNS logging is not possible"
@@ -1131,7 +1131,7 @@ spec:
         - "Ready-made Grafana dashboards"
         - "Email alerts with charts attached"
         - "Prometheus backup replicas"
-        - "Samples in histogram buckets carrying trace IDs"
+        - "Histogram samples with trace IDs"
       correct: [3]
     - id: q126
       domain: Core Infrastructure and CNI
@@ -1149,7 +1149,7 @@ spec:
         - "They are identical"
         - "NodePort only works in the cloud"
         - "hostPort is safer and balances better"
-        - "hostPort opens the port ONLY on the node where the pod runs"
+        - "hostPort opens only on the pod's node"
       correct: [3]
     - id: q128
       domain: Core Infrastructure and CNI
@@ -1166,14 +1166,14 @@ spec:
       options:
         - "ICMP requires NodePort"
         - "The Service is broken and curl uses a cache"
-        - "VIPs are DNAT rules, with no interface to answer ICMP"
+        - "The VIP exists only as DNAT rules"
         - "The firewall blocks curl"
       correct: [2]
     - id: q130
       domain: Core Infrastructure and CNI
       multi: false
       options:
-        - "IPIP uses IP protocol 4 (not TCP/UDP), often blocked by cloud security groups/firewalls that only allow TCP/UDP/ICMP"
+        - "The cloud blocks IP protocol 4"
         - "The MTU increased by itself"
         - "IPIP no longer exists"
         - "kube-proxy hates IPIP"
@@ -1193,7 +1193,7 @@ spec:
       options:
         - "Disable VXLAN"
         - "MTU 65535 on the pods"
-        - "Raise the physical MTU to 9000 and set pods to 8950"
+        - "Raise the MTU: 9000 physical, 8950 pods"
         - "Keeping 1450 — mandatory with any VXLAN"
       correct: [2]
     - id: q133
@@ -1230,7 +1230,7 @@ spec:
         - "The old IP comes back in 24h"
         - "They should use the pod IP directly"
         - "Services cannot be recreated"
-        - "ClusterIPs change on every Service recreation"
+        - "Rely on the name, not the ClusterIP"
       correct: [3]
     - id: q137
       domain: Service Networking and DNS
@@ -1254,7 +1254,7 @@ spec:
       domain: Service Networking and DNS
       multi: false
       options:
-        - "A direct tunnel to ONE pod via the apiserver, off the Service path"
+        - "It tunnels to ONE pod via the apiserver"
         - "Production always uses another cluster and image"
         - "port-forward uses UDP"
         - "port-forward is slower"
@@ -1281,7 +1281,7 @@ spec:
       domain: Service Networking and DNS
       multi: false
       options:
-        - "pod-name.cluster.local"
+        - "The pod's name: my-web-pod.default.pod.cluster.local"
         - "The dashed IP: 10-244-1-5.default.pod.cluster.local"
         - "pods.default.svc"
         - "No record is ever created for pods"
@@ -1290,7 +1290,7 @@ spec:
       domain: Service Networking and DNS
       multi: false
       options:
-        - "The probe validates something shallow before the app is ready"
+        - "The probe passes before the app is ready"
         - "kube-proxy is always too slow"
         - "EndpointSlices have a mandatory 3s delay"
         - "502s are normal in rollouts"
@@ -1309,7 +1309,7 @@ spec:
       multi: false
       options:
         - "Nothing — matches is mandatory"
-        - "Everything on the hostname(s)/listener"
+        - "Everything, as PathPrefix /"
         - "Only GET /"
         - "Only HTTPS"
       correct: [1]
@@ -1319,7 +1319,7 @@ spec:
       options:
         - "The browser strips headers"
         - "The Gateway API doesn't support header matches"
-        - "Whether the header match sits in the SAME rule as the weights"
+        - "Whether header and weights share a rule"
         - "Weights always beat headers"
       correct: [2]
     - id: q147
@@ -1344,7 +1344,7 @@ spec:
       domain: Advanced Traffic Management
       multi: false
       options:
-        - "backendRefs references the InferencePool by group/kind"
+        - "A backendRefs entry of kind InferencePool"
         - "Via an inference=true annotation"
         - "By swapping the Gateway for a DaemonSet"
         - "Impossible; backendRefs only accepts Service"
@@ -1364,7 +1364,7 @@ spec:
       options:
         - "Only if one cluster is IPv6"
         - "No, overlapping CIDRs prevent any connection"
-        - "Yes, with Globalnet: virtual CIDRs + cross-cluster NAT"
+        - "Yes, with Submariner's Globalnet"
         - "Yes, with no configuration at all"
       correct: [2]
     - id: q152
@@ -1392,7 +1392,7 @@ spec:
         - "It is applied normally"
         - "It blocks all egress"
         - "It causes a validation error"
-        - "It is ignored: policyTypes decides what is enforced"
+        - "It is accepted but ignored"
       correct: [3]
     - id: q155
       domain: Network Security and Policy
@@ -1401,7 +1401,7 @@ spec:
         - "ipBlock expires in 24h and must be renewed"
         - "A /32 CIDR is invalid in NetworkPolicy rules"
         - "The frontend needs hostNetwork to be selectable"
-        - "Pod IPs are ephemeral and may arrive SNATed; use selectors"
+        - "Pod IPs change; select pods by label"
       correct: [3]
     - id: q156
       domain: Network Security and Policy
@@ -1410,7 +1410,7 @@ spec:
         - "hostNetwork enables an administrative network mode"
         - "NetworkPolicies have a known bug with TCP keepalive"
         - "The policy only covers TCP, and the access uses UDP"
-        - "Its traffic originates from the NODE's IP, not a pod IP with identity"
+        - "Its traffic comes from the NODE's IP"
       correct: [3]
     - id: q157
       domain: Network Security and Policy
@@ -1425,7 +1425,7 @@ spec:
       domain: Network Security and Policy
       multi: false
       options:
-        - "namespaceSelector: {} (empty) matches ALL namespaces in the cluster"
+        - "The empty selector matches ALL namespaces"
         - "The empty selector matches no namespace (empty set)"
         - "The empty selector is invalid syntax rejected at admission"
         - "No difference"
@@ -1436,7 +1436,7 @@ spec:
       options:
         - "Native NetworkPolicy with an httpRules field for HTTP methods"
         - "Only an external firewall at the datacenter edge"
-        - "L7 rules (e.g., CiliumNetworkPolicy with toPorts.rules.http method/path)"
+        - "L7 rules, such as a CiliumNetworkPolicy"
         - "endPort covering the HTTP port range is enough"
       correct: [2]
     - id: q160
@@ -1464,7 +1464,7 @@ spec:
         - "CoreDNS is out of memory"
         - "CoreDNS was compromised"
         - "A DNS tunneling attack"
-        - "Normal ndots:5 behavior: external names get expanded through the search domains generating legitimate NXDOMAINs before the right answer"
+        - "Normal ndots:5 expansion"
       correct: [3]
     - id: q163
       domain: Observability
@@ -1473,13 +1473,13 @@ spec:
         - "A bad network cable on one of the nodes"
         - "CoreDNS is slow under any load"
         - "Zero TTL on the records returned by upstream"
-        - "A conntrack race condition with parallel UDP queries"
+        - "A conntrack race between parallel UDP queries"
       correct: [3]
     - id: q164
       domain: Observability
       multi: false
       options:
-        - "The rate() function detects counter resets"
+        - "rate() handles counter resets"
         - "Prometheus forbids restarts"
         - "Counters never reset"
         - "The kubelet resends the old data"
@@ -1489,7 +1489,7 @@ spec:
       multi: false
       options:
         - "ping -c 1 8.8.8.8"
-        - "kubectl get all"
+        - "kubectl get all --all-namespaces"
         - "cilium delete --all"
         - "cilium connectivity test"
       correct: [3]
@@ -1509,7 +1509,7 @@ spec:
         - "Grafana's dark theme"
         - "Charts with too many colors"
         - "Too many dashboards open at once"
-        - "Exploding cardinality: labels per ephemeral pod/veth/IP"
+        - "Exploding label cardinality"
       correct: [3]
     - id: q168
       domain: Observability
@@ -1517,7 +1517,7 @@ spec:
       options:
         - "kubectl top nodes during peak hours"
         - "Adding service replicas and watching the graphs"
-        - "iperf3 between pods on the two nodes, compared with the same-node case"
+        - "iperf3 between pods on those two nodes"
         - "Reading the datacenter capacity documentation"
       correct: [2]
     - id: q169

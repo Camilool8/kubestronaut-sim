@@ -1,4 +1,4 @@
-<!-- options-digest: 456e733d9ff1 -->
+<!-- options-digest: ee114c7d3422 -->
 
 ## Question
 
@@ -8,7 +8,7 @@
 
 - TXT يحتوي YAML الخاص بـ Service
 - SRV بالصيغة _port._proto.service.ns.svc.cluster.local
-- MX لكل منفذ مسمى
+- MX بالصيغة _port._proto.service.ns.mail.cluster.local
 - NS لكل namespace
 
 ## Solution

@@ -1,4 +1,4 @@
-**ClusterSetIP provides a single VIP balancing across clusters** is correct: It mirrors single-cluster behavior: `ClusterSetIP` gives a VIP for balanced consumption; `Headless` exposes each backend with its own records — needed when the client must talk to specific instances across clusters.
+**ClusterSetIP gets one VIP; Headless does not** is correct: It mirrors single-cluster behavior: `ClusterSetIP` gives a VIP for balanced consumption; `Headless` exposes each backend with its own records — needed when the client must talk to specific instances across clusters.
 
 Why the others are wrong:
 

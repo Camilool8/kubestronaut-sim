@@ -1,4 +1,4 @@
-**A short window for compromised certificates, no reliance on revocation** is correct: Short life = short exposure: a leaked certificate is worth hours, not years, and revocation (historically broken) becomes unnecessary. istio-agent/SPIRE renew SVIDs automatically before expiry, without restarting workloads.
+**It limits how long a stolen cert works** is correct: Short life = short exposure: a leaked certificate is worth hours, not years, and revocation (historically broken) becomes unnecessary. istio-agent/SPIRE renew SVIDs automatically before expiry, without restarting workloads.
 
 Why the others are wrong:
 

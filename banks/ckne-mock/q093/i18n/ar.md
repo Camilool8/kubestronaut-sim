@@ -1,4 +1,4 @@
-<!-- options-digest: 8d2a60d61277 -->
+<!-- options-digest: a7bd25504644 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- ClusterSetIP يوفر VIP واحداً يوازن عبر clusters
+- ClusterSetIP له VIP واحد وHeadless لا
 - لا فرق
 - ClusterSetIP لـ IPv4 فقط وHeadless لـ IPv6 فقط
 - Headless أسرع دائماً
 
 ## Solution
 
-**ClusterSetIP يوفر VIP واحداً يوازن عبر clusters** هي الإجابة الصحيحة: يشبه السلوك داخل cluster واحدة: يوفر `ClusterSetIP` VIP للاستهلاك المتوازن، بينما يعرض `Headless` كل backend بسجل مستقل عندما يحتاج العميل إلى instance محددة عبر clusters.
+**ClusterSetIP له VIP واحد وHeadless لا** هي الإجابة الصحيحة: يشبه السلوك داخل cluster واحدة: يوفر `ClusterSetIP` VIP للاستهلاك المتوازن، بينما يعرض `Headless` كل backend بسجل مستقل عندما يحتاج العميل إلى instance محددة عبر clusters.

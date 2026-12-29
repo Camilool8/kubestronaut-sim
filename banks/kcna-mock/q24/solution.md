@@ -1,4 +1,4 @@
-**A new resource type is added to the Kubernetes API, so users can create custom objects with kubectl** is correct: a CRD extends the API server with a new kind under its own API group, and the server immediately starts serving CRUD endpoints for it. Users can then `kubectl get`, `create`, and `delete` objects of the new kind like any built-in resource. Typically an operator — a custom controller — watches those objects and acts on them, since the CRD alone only stores data.
+**A new resource type is served by the Kubernetes API server** is correct: a CRD extends the API server with a new kind under its own API group, and the server immediately starts serving CRUD endpoints for it. Users can then `kubectl get`, `create`, and `delete` objects of the new kind like any built-in resource. Typically an operator — a custom controller — watches those objects and acts on them, since the CRD alone only stores data.
 
 Why the others are wrong:
 

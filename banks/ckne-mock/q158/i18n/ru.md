@@ -1,4 +1,4 @@
-<!-- options-digest: 8e7f8f1aa26d -->
+<!-- options-digest: a63039b7d450 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- Пустой namespaceSelector: {} выбирает ВСЕ namespaces кластера
+- Пустой selector выбирает ВСЕ namespaces
 - Пустой selector не выбирает ни одного namespace
 - Пустой selector недопустим
 - Ничем
 
 ## Solution
 
-**Пустой namespaceSelector: {} выбирает ВСЕ namespaces кластера** — правильный ответ: В Kubernetes пустой selector означает «выбрать всё». Поэтому `namespaceSelector: {}` открывает доступ из всего кластера — противоположно интуиции «пусто значит ничего».
+**Пустой selector выбирает ВСЕ namespaces** — правильный ответ: В Kubernetes пустой selector означает «выбрать всё». Поэтому `namespaceSelector: {}` открывает доступ из всего кластера — противоположно интуиции «пусто значит ничего».

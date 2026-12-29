@@ -1,4 +1,4 @@
-<!-- options-digest: 45bf5ef70e4e -->
+<!-- options-digest: e764116526cf -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- TCPRoute, подключённый к TCP listener Gateway
+- TCPRoute
 - UDPRoute
 - HTTPRoute с path match /postgres
 - GRPCRoute
 
 ## Solution
 
-**TCPRoute, подключённый к TCP listener Gateway** — правильный ответ: `TCPRoute` маршрутизирует произвольные TCP-соединения от listener к backendRefs без HTTP-семантики. Также существуют `UDPRoute`, `TLSRoute` по SNI и `GRPCRoute`. Для баз данных, queues и proprietary protocols применяется TCPRoute.
+**TCPRoute** — правильный ответ: `TCPRoute`, подключённый к TCP listener Gateway, маршрутизирует произвольные TCP-соединения к backendRefs без HTTP-семантики. Также существуют `UDPRoute`, `TLSRoute` по SNI и `GRPCRoute`. Для баз данных, queues и proprietary protocols применяется TCPRoute.

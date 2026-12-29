@@ -1,4 +1,4 @@
-<!-- options-digest: 1abd171b2219 -->
+<!-- options-digest: 4935aab6705e -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- Service без selector + вручную созданный EndpointSlice с внешними IP
+- Service без selector + ручной EndpointSlice
 - Установить базу данных в кластере как StatefulSet
 - Это невозможно без переписывания kube-proxy
 - Использовать hostNetwork
 
 ## Solution
 
-**Service без selector + вручную созданный EndpointSlice с внешними IP** — правильный ответ: Service без `selector` не создаёт endpoints автоматически; вручную создайте `EndpointSlice` с label kubernetes.io/service-name и внешними IP. В отличие от ExternalName/CNAME здесь есть реальный VIP и балансировка.
+**Service без selector + ручной EndpointSlice** — правильный ответ: Service без `selector` не создаёт endpoints автоматически; вручную создайте `EndpointSlice` с label kubernetes.io/service-name и внешними IP. В отличие от ExternalName/CNAME здесь есть реальный VIP и балансировка.

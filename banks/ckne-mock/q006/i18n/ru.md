@@ -1,4 +1,4 @@
-<!-- options-digest: 2de98712ce92 -->
+<!-- options-digest: 083d2b15f743 -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - Создать два Services, указывающих на один pod
-- Multus CNI с NetworkAttachmentDefinition и annotation k8s.v1.cni.cncf.io/networks у pod
+- Multus CNI с NetworkAttachmentDefinition
 - Включить hostNetwork: true у pod
 - kubectl expose с --interfaces=2 для создания управляемой второй NIC
 
 ## Solution
 
-**Multus CNI с NetworkAttachmentDefinition и annotation k8s.v1.cni.cncf.io/networks у pod** — правильный ответ: `Multus` работает как метаплагин CNI: сохраняет сеть по умолчанию и добавляет дополнительные интерфейсы (net1, net2…), определённые CRD `NetworkAttachmentDefinition` (macvlan, SR-IOV, bridge и т. д.), которые выбираются annotation у pod.
+**Multus CNI с NetworkAttachmentDefinition** — правильный ответ: `Multus` работает как метаплагин CNI: сохраняет сеть по умолчанию и добавляет дополнительные интерфейсы (net1, net2…), определённые CRD `NetworkAttachmentDefinition` (macvlan, SR-IOV, bridge и т. д.), которые выбираются annotation `k8s.v1.cni.cncf.io/networks` у pod.

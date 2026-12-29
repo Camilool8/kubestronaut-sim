@@ -1,4 +1,4 @@
-<!-- options-digest: 1abd171b2219 -->
+<!-- options-digest: 4935aab6705e -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- Un Service sin selector + un EndpointSlice manual con las IP externas
+- Un Service sin selector + un EndpointSlice manual
 - Instalar la base de datos dentro del cluster como StatefulSet
 - Es imposible sin reescribir kube-proxy
 - Utilizar hostNetwork
 
 ## Solution
 
-**Un Service sin selector + un EndpointSlice manual con las IP externas** es la respuesta correcta: Un Service sin `selector` no genera endpoints automáticos; se crea manualmente el `EndpointSlice` (con la label kubernetes.io/service-name) usando las IP externas. A diferencia de ExternalName (CNAME), aquí se obtiene un VIP real y balanceo.
+**Un Service sin selector + un EndpointSlice manual** es la respuesta correcta: Un Service sin `selector` no genera endpoints automáticos; se crea manualmente el `EndpointSlice` (con la label kubernetes.io/service-name) usando las IP externas. A diferencia de ExternalName (CNAME), aquí se obtiene un VIP real y balanceo.

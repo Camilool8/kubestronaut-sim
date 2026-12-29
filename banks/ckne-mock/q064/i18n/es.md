@@ -1,4 +1,4 @@
-<!-- options-digest: a034ead62a6b -->
+<!-- options-digest: 82c60d40123d -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Un nodo recién añadido permanece NotReady con la condición "container runtime
 
 - Si etcd está compactado y sin alarmas de espacio
 - Si el nodo tiene una GPU
-- Si el DaemonSet del CNI se ejecuta en el nodo y existe una configuración en /etc/cni/net.d/
+- Si el CNI está en ejecución y configurado allí
 - Si kube-scheduler está en el nodo
 
 ## Solution
 
-**Si el DaemonSet del CNI se ejecuta en el nodo y existe una configuración en /etc/cni/net.d/** es la respuesta correcta: Esa condición significa que kubelet no encontró un CNI funcional: normalmente el pod del CNI (DaemonSet) no arrancó en el nodo por taints o image pull, o no escribió la configuración. Sin CNI, solo pueden ejecutarse pods hostNetwork.
+**Si el CNI está en ejecución y configurado allí** es la respuesta correcta: Esa condición significa que kubelet no encontró un CNI funcional: normalmente el pod del CNI (DaemonSet) no arrancó en el nodo por taints o image pull, o no escribió la configuración. Sin CNI, solo pueden ejecutarse pods hostNetwork.

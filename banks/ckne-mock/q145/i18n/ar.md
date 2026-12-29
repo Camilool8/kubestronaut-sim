@@ -1,4 +1,4 @@
-<!-- options-digest: 565fe6f3e9fd -->
+<!-- options-digest: db1ce0e8f19e -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - لا شيء لأن matches إلزامي
-- كل الحركة المتوافقة مع hostname أو listener
+- كل الحركة، مثل PathPrefix /
 - GET / فقط
 - HTTPS فقط
 
 ## Solution
 
-**كل الحركة المتوافقة مع hostname أو listener** هي الإجابة الصحيحة: عند غياب matches يُفترض `PathPrefix /`. ومع قواعد الأولوية قد يعمل كـ catch-all، لذلك يمكن لroute موضوعة في المكان الخطأ أن تخدم طلبات غير متوقعة.
+**كل الحركة، مثل PathPrefix /** هي الإجابة الصحيحة: عند غياب matches يُفترض `PathPrefix /` على hostname أو listener المطابق. ومع قواعد الأولوية قد يعمل كـ catch-all، لذلك يمكن لroute موضوعة في المكان الخطأ أن تخدم طلبات غير متوقعة.

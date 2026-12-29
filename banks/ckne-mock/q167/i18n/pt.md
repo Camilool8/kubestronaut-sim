@@ -1,4 +1,4 @@
-<!-- options-digest: 07307218a0e7 -->
+<!-- options-digest: 67baf2266c8c -->
 
 ## Question
 
@@ -9,8 +9,8 @@ Seu Grafana de rede por pod tem milhões de séries e o Prometheus consome dezen
 - O tema escuro do Grafana
 - Gráficos com cores demais
 - Excesso de dashboards abertos ao mesmo tempo
-- Cardinalidade explosiva: labels por pod/veth/IP efêmeros
+- Cardinalidade explosiva de labels
 
 ## Solution
 
-**Cardinalidade explosiva: labels por pod/veth/IP efêmeros** é a resposta correta: Séries por entidade efêmera (pod hash, veth, IP) acumulam para sempre. Regra de ouro de observabilidade de rede: rotule pelo ESTÁVEL (namespace/workload), não pelo efêmero.
+**Cardinalidade explosiva de labels** é a resposta correta: Séries por entidade efêmera (pod hash, veth, IP) acumulam para sempre. Regra de ouro de observabilidade de rede: rotule pelo ESTÁVEL (namespace/workload), não pelo efêmero.

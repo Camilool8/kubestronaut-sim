@@ -4,4 +4,4 @@ Why the others are wrong:
 
 - **node_boot_time_seconds** — the boot timestamp of the node never changes while it runs; it says nothing about rule programming.
 - **container_fs_usage_bytes** — container filesystem usage is storage, unrelated to Service rules.
-- **kubeproxy_dns_latency_seconds_total** — kube-proxy exposes no DNS latency metric; DNS is CoreDNS's domain.
+- **kubeproxy_dns_resolution_latency_seconds_total** — kube-proxy exposes no DNS latency metric; DNS is CoreDNS's domain.

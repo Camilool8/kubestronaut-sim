@@ -1,4 +1,4 @@
-**Cluster scope, priority and Accept/Deny/Pass actions** is correct: its Admin tier gives administrators non-overridable guardrails (e.g., "never allow egress to cloud metadata") and its Baseline tier sets the cluster default when no NetworkPolicy selects the pod. Order: Admin → NetworkPolicy → Baseline. It replaces the earlier AdminNetworkPolicy and BaselineAdminNetworkPolicy.
+**Cluster scope, priority and Deny/Pass** is correct: Its Admin tier gives administrators non-overridable guardrails (e.g., "never allow egress to cloud metadata") and its Baseline tier sets the cluster default when no NetworkPolicy selects the pod. Order: Admin → NetworkPolicy → Baseline. Its rules take the actions `Accept`, `Deny` and `Pass`. It replaces the earlier AdminNetworkPolicy and BaselineAdminNetworkPolicy.
 
 Why the others are wrong:
 

@@ -1,4 +1,4 @@
-<!-- options-digest: 5ea9fc69958a -->
+<!-- options-digest: 8f3c9e89de94 -->
 
 ## Question
 
@@ -6,11 +6,11 @@ Dans l'Inference Extension, comment l'HTTPRoute envoie-t-elle le trafic vers un 
 
 ## Options
 
-- backendRefs référence l'InferencePool par group/kind
+- Une entrée backendRefs de kind InferencePool
 - Via une annotation inference=true
 - En remplaçant le Gateway par un DaemonSet
 - Impossible ; backendRefs n'accepte que Service
 
 ## Solution
 
-**backendRefs référence l'InferencePool par group/kind** est la bonne réponse : `backendRefs` est extensible par group/kind (inference.networking.x-k8s.io, kind: InferencePool). En pointant le pool, la décision finale d'endpoint quitte le balancing classique pour l'EPP (métriques queue/KV-cache/LoRA).
+**Une entrée backendRefs de kind InferencePool** est la bonne réponse : `backendRefs` est extensible par group/kind (inference.networking.x-k8s.io, kind: InferencePool). En pointant le pool, la décision finale d'endpoint quitte le balancing classique pour l'EPP (métriques queue/KV-cache/LoRA).

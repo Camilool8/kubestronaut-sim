@@ -1,4 +1,4 @@
-<!-- options-digest: 2b0b3ad75d26 -->
+<!-- options-digest: 79553ba3020d -->
 
 ## Question
 
@@ -8,9 +8,9 @@ kubectl get svc muestra el Service, pero `kubectl get endpointslices -l kubernet
 
 - El ClusterIP está siendo utilizado por otro Service
 - CoreDNS necesita reiniciarse
-- El selector del Service no coincide con las labels de los pods
+- El selector del Service no coincide con ningún pod
 - Al Service le falta la annotation de endpoints
 
 ## Solution
 
-**El selector del Service no coincide con las labels de los pods** es la respuesta correcta: Un Service sin endpoints casi siempre indica una discrepancia entre `spec.selector` y las labels de los pods, pods en otro namespace o ningún pod ready. Compare con `kubectl get pods --show-labels`.
+**El selector del Service no coincide con ningún pod** es la respuesta correcta: Un Service sin endpoints casi siempre indica una discrepancia entre `spec.selector` y las labels de los pods, pods en otro namespace o ningún pod ready. Compare con `kubectl get pods --show-labels`.

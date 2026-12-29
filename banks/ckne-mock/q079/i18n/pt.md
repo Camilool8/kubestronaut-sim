@@ -1,4 +1,4 @@
-<!-- options-digest: a9b6859995e5 -->
+<!-- options-digest: 77c69b826b8e -->
 
 ## Question
 
@@ -9,8 +9,8 @@ Qual filtro do HTTPRoute permite adicionar um header (ex.: X-Env: prod) a todas 
 - requestHeaderModifier
 - corsPolicy
 - urlRewrite
-- requestMirror
+- responseHeaderModifier
 
 ## Solution
 
-**requestHeaderModifier** é a resposta correta: O filtro `RequestHeaderModifier` adiciona/define/remove headers no caminho da requisição (há também ResponseHeaderModifier). `URLRewrite` altera hostname/path; `RequestMirror` espelha tráfego para outro backend.
+**requestHeaderModifier** é a resposta correta: O filtro `RequestHeaderModifier` adiciona/define/remove headers no caminho da requisição (já o `ResponseHeaderModifier` altera os headers da resposta que volta ao cliente, não os da requisição enviada ao backend). `URLRewrite` altera hostname/path; `RequestMirror` espelha tráfego para outro backend.

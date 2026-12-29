@@ -1,4 +1,4 @@
-<!-- options-digest: 1abd171b2219 -->
+<!-- options-digest: 4935aab6705e -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- Service بلا selector مع EndpointSlice يدوي يحتوي عناوين IP الخارجية
+- Service بلا selector مع EndpointSlice يدوي
 - تشغيل قاعدة البيانات داخل StatefulSet
 - هذا مستحيل دون إعادة كتابة kube-proxy
 - استخدام hostNetwork
 
 ## Solution
 
-**Service بلا selector مع EndpointSlice يدوي يحتوي عناوين IP الخارجية** هي الإجابة الصحيحة: لا تنشئ Service بلا `selector` endpoints تلقائية؛ أنشئ `EndpointSlice` يدوياً مع label ‏kubernetes.io/service-name والعناوين الخارجية. بخلاف ExternalName تحصل هنا على VIP وموازنة فعلية.
+**Service بلا selector مع EndpointSlice يدوي** هي الإجابة الصحيحة: لا تنشئ Service بلا `selector` endpoints تلقائية؛ أنشئ `EndpointSlice` يدوياً مع label ‏kubernetes.io/service-name والعناوين الخارجية. بخلاف ExternalName تحصل هنا على VIP وموازنة فعلية.

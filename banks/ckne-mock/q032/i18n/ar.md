@@ -1,4 +1,4 @@
-<!-- options-digest: cb8739a5ced2 -->
+<!-- options-digest: 0e02fbfa3084 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- زيادة request وidle timeouts في Gateway أو HTTPRoute
+- رفع Gateway/HTTPRoute timeout
 - تعطيل TLS لتقليل handshake
 - خفض keepalive في kernel
 - تغيير Service إلى UDP
 
 ## Solution
 
-**زيادة request وidle timeouts في Gateway أو HTTPRoute** هي الإجابة الصحيحة: تضع proxies timeouts افتراضية بين 30 و60 ثانية. يحتاج token streaming إلى رفع `timeouts.request` و`backendRequest` أو ما يعادلهما، مع تعطيل buffering لـ SSE.
+**رفع Gateway/HTTPRoute timeout** هي الإجابة الصحيحة: تضع proxies timeouts افتراضية بين 30 و60 ثانية. يحتاج token streaming إلى رفع `timeouts.request` و`backendRequest` أو ما يعادلهما، مع تعطيل buffering لـ SSE.

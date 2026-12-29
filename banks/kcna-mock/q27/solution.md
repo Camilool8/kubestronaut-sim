@@ -1,4 +1,4 @@
-**Automatically replacing containers that fail so the actual state matches the declared desired state** and **Scaling the number of running replicas up or down in response to demand** are correct: an orchestrator continuously reconciles the cluster's actual state toward the desired state you declare, which is what enables self-healing (restarting or replacing failed containers) and scaling (adjusting replica counts as demand changes). These reconciliation loops are the core value of orchestration compared to running containers by hand.
+**Replacing failed containers to keep the actual state at the desired state** and **Scaling the number of running replicas up or down in response to demand** are correct: an orchestrator continuously reconciles the cluster's actual state toward the desired state you declare, which is what enables self-healing (restarting or replacing failed containers) and scaling (adjusting replica counts as demand changes). These reconciliation loops are the core value of orchestration compared to running containers by hand.
 
 Why the others are wrong:
 

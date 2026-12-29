@@ -1,4 +1,4 @@
-<!-- options-digest: bc5abbdf20f2 -->
+<!-- options-digest: 645fa61f16e6 -->
 
 ## Question
 
@@ -7,7 +7,7 @@ Quelle API standardise la découverte de services multi-clusters (Multi-Cluster 
 ## Options
 
 - ExternalDNS, avec external.local
-- ClusterFederation v1, avec federated.local
+- L'API ClusterFederation v1, avec federated.local
 - ServiceExport/ServiceImport, avec clusterset.local
 - NodePort partagé, avec nodes.local
 

@@ -1,4 +1,4 @@
-<!-- options-digest: a823c5e922ad -->
+<!-- options-digest: 0280091954dd -->
 
 ## Question
 
@@ -7,7 +7,7 @@
 ## Options
 
 - Broker وGateway nodes وLighthouse
-- Hub وSpoke وWheel
+- Hub cluster وSpoke nodes وWheel DNS
 - Master وWorker وEtcd
 - Ingress وEgress وMidgress
 

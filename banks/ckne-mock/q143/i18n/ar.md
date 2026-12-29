@@ -1,4 +1,4 @@
-<!-- options-digest: 454d5399a39a -->
+<!-- options-digest: c745b551ab03 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- تفحص probe شيئاً سطحياً قبل أن يجهز التطبيق فعلياً
+- تنجح probe قبل أن يجهز التطبيق
 - kube-proxy بطيء دائماً
 - لدى EndpointSlice تأخير إلزامي 3 ثوان
 - أخطاء 502 طبيعية أثناء rollout
 
 ## Solution
 
-**تفحص probe شيئاً سطحياً قبل أن يجهز التطبيق فعلياً** هي الإجابة الصحيحة: تعتمد جاهزية endpoint على صدق probe. قد ينجح TCP check لأن socket مفتوح بينما التطبيق لم يكتمل warm-up. بمجرد ready يدخل pod الموازنة فوراً؛ readinessProbe هي عقد الجاهزية.
+**تنجح probe قبل أن يجهز التطبيق** هي الإجابة الصحيحة: تعتمد جاهزية endpoint على صدق probe. قد ينجح TCP check لأن socket مفتوح بينما التطبيق لم يكتمل warm-up. بمجرد ready يدخل pod الموازنة فوراً؛ readinessProbe هي عقد الجاهزية.

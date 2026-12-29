@@ -1,4 +1,4 @@
-<!-- options-digest: ba445d4aeaed -->
+<!-- options-digest: e4582c57a92c -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - free -m
 - lsof -i
 - systemctl status conntrack
-- conntrack -L | grep `<pod-IP>`
+- conntrack -L
 
 ## Solution
 
-**conntrack -L | grep `<pod-IP>`** — правильный ответ: `conntrack -L` выводит таблицу connection tracking ядра: исходный tuple (pod→ClusterIP) и преобразованный tuple (pod→endpoint) после DNAT kube-proxy. Это необходимо для подтверждения, что NAT Service выполняется.
+**conntrack -L** — правильный ответ: `conntrack -L` выводит таблицу connection tracking ядра (отфильтруйте её через `grep <pod-IP>`): исходный tuple (pod→ClusterIP) и преобразованный tuple (pod→endpoint) после DNAT kube-proxy. Это необходимо для подтверждения, что NAT Service выполняется.

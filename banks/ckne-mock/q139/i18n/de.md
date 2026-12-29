@@ -1,4 +1,4 @@
-<!-- options-digest: f03adc8265a0 -->
+<!-- options-digest: 545e7f70342c -->
 
 ## Question
 
@@ -6,11 +6,11 @@ Beim Debugging funktioniert `kubectl port-forward svc/my-api 8080:80`, aber in P
 
 ## Options
 
-- Direkter Tunnel zu EINEM Pod via Apiserver, am Service-Pfad vorbei
+- port-forward tunnelt via Apiserver zu EINEM Pod
 - Produktion nutzt immer einen anderen Cluster und ein anderes Image
 - port-forward nutzt UDP
 - port-forward ist langsamer
 
 ## Solution
 
-**Direkter Tunnel zu EINEM Pod via Apiserver, am Service-Pfad vorbei** ist die richtige Antwort: Der Tunnel läuft über Apiserver/Kubelet an kube-proxy, ClusterIP, DNS und NetworkPolicies vorbei. Er kann mit kaputtem DNS, blockierenden Policies und totem kube-proxy funktionieren. Den echten Pfad testet man aus einem Pod HERAUS.
+**port-forward tunnelt via Apiserver zu EINEM Pod** ist die richtige Antwort: Der Tunnel läuft über Apiserver/Kubelet zu einem einzelnen Pod, an kube-proxy, ClusterIP, DNS und NetworkPolicies vorbei. Er kann mit kaputtem DNS, blockierenden Policies und totem kube-proxy funktionieren. Den echten Pfad testet man aus einem Pod HERAUS.

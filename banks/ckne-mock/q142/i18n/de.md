@@ -1,4 +1,4 @@
-<!-- options-digest: 680442628fde -->
+<!-- options-digest: d03ac7007a7b -->
 
 ## Question
 
@@ -6,7 +6,7 @@ Welchen DNS-Record erzeugt Kubernetes für einen einzelnen POD (ohne Service), u
 
 ## Options
 
-- pod-name.cluster.local
+- Der Pod-Name: my-web-pod.default.pod.cluster.local
 - Die IP mit Bindestrichen: 10-244-1-5.default.pod.cluster.local
 - pods.default.svc
 - Für Pods wird nie ein Record erzeugt

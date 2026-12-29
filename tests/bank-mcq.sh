@@ -303,6 +303,21 @@ for exam_path in sorted(glob.glob("banks/*/exam.yaml")):
             fail(bank, f"option index {idx} is the answer to {counts[idx]} of "
                        f"{len(singles)} single-answer questions — degenerate key")
 
+    # Nor may its length give it away. By chance the answer is the longest of
+    # four options one time in four; the first two banks were at two in three,
+    # where picking the longest option was close to a passing score.
+    longest = []
+    for q in singles:
+        opts, c = parse_options(q["options"]) or [], parse_correct(q["correct"])
+        if c and len(c) == 1 and c[0] < len(opts):
+            size = [len(scalar(o)) for o in opts]
+            key = size.pop(c[0])
+            if key > max(size, default=0):
+                longest.append(q["id"])
+    if len(singles) >= 20 and len(longest) * 3 > len(singles):
+        fail(bank, f"the answer is the longest option in {len(longest)} of {len(singles)} "
+                   f"single-answer questions, want a third at most: {' '.join(longest)}")
+
     weights = domain_weights(text)
     grand = sum(points.values())
     if weights is None:
