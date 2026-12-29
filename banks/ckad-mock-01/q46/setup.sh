@@ -71,8 +71,7 @@ kubectl -n "$NS" delete pod --all --wait >/dev/null
 
 # The refusal is the clue, so the attempt starts once it is there to be read.
 for _ in $(seq 30); do
-  kubectl -n "$NS" get events --field-selector reason=FailedCreate -o name 2>/dev/null \
-    | grep -q . && exit 0
+  [ -z "$(kubectl -n "$NS" get events --field-selector reason=FailedCreate -o name 2>/dev/null)" ] || exit 0
   sleep 1
 done
 echo "q46 setup: the ReplicaSet of intake was not refused in Namespace ${NS}" >&2

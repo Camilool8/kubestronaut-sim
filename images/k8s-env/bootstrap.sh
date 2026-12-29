@@ -238,9 +238,11 @@ mkdir -p "${etcd_dir}"
 
 phase create-cluster "Creating the Kubernetes cluster" 3
 
-# Read to the end before searching: `grep -q` in a pipe can kill kind while it
-# still writes, and pipefail then says that a cluster which is there is not.
-sim_exists() { grep -qx sim <<< "$(kind get clusters 2>/dev/null)"; }
+# Asked once, and a kind that cannot answer stops the boot: taken for "there is
+# no cluster", it would empty the etcd directory of one that is there. Not a pipe
+# into `grep -q` either, which can end kind while it still writes.
+clusters=$(kind get clusters)
+sim_exists() { grep -qx sim <<< "$clusters"; }
 
 # A cluster created before the data dir moved kept its etcd on a tmpfs that
 # went with the last k8s-env container. Resuming it would start the control
@@ -252,6 +254,7 @@ if sim_exists \
   echo "the existing cluster's etcd did not outlive the last container; rebuilding the cluster"
   detail "rebuilding the cluster: its etcd data was not kept"
   kind delete cluster --name sim
+  clusters=''
 fi
 
 created=0

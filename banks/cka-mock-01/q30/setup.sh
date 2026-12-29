@@ -16,7 +16,7 @@ big=${BOX[$(( RANDOM % ${#BOX[@]} ))]}
 # measuring itself, and the node its Pods run on.
 kubectl apply -f /opt/sim/metrics-server.yaml >/dev/null
 kubectl -n kube-system rollout status deploy/metrics-server --timeout=60s >/dev/null
-kubectl uncordon "$NODE" >/dev/null
+kubectl patch node "$NODE" -p '{"spec": {"unschedulable": null, "taints": null}}' >/dev/null
 
 kubectl delete ns circinus triangulum --ignore-not-found --wait --timeout=60s >/dev/null
 kubectl create ns circinus

@@ -116,5 +116,15 @@ ok "no such cluster: nothing to do"  "$(keep $'sim\n' true down; grep -c '^delet
 ok "nobody stops reading kind halfway" \
   "$(grep -rnE 'kind get [a-z]+[^|]*\| *(grep -[a-zA-Z]*q|head)' banks images | grep -cv ':[0-9]*: *#')" "0"
 
+# The boot's own question about its cluster, up to the line that empties the etcd
+# directory for a new one. When kind cannot answer, that line must not be reached.
+printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/kind"
+mkdir "$tmp/etcd"; echo data > "$tmp/etcd/member"
+{ sed -n '/^clusters=/,/^  find .*-delete$/p' images/k8s-env/bootstrap.sh; echo fi; } > "$tmp/boot.sh"
+PATH="$tmp/bin:$PATH" etcd_dir="$tmp/etcd" bash -c \
+  'set -Eeuo pipefail; trap "echo stopped" ERR; detail() { :; }; . "$0"' "$tmp/boot.sh" > "$tmp/out" 2>&1
+ok "kind cannot answer: the boot stops"   "$(cat "$tmp/out")" "stopped"
+ok "kind cannot answer: the data is kept" "$(ls "$tmp/etcd")" "member"
+
 echo "aux-cluster: ${PASS} passed, ${FAIL} failed"
 [ "$FAIL" -eq 0 ]
