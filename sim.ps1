@@ -928,9 +928,11 @@ function Invoke-Doctor {
 
   $mem = Invoke-DockerSafe info --format '{{.MemTotal}}'
   if ($LASTEXITCODE -ne 0 -or -not $mem) { $mem = 0 }
-  $memgb = [math]::Floor([int64]$mem / 1GB)
-  if ($memgb -lt 8) {
-    Write-Host ("RAM to docker     : {0}GB   << LOW: raise it in %UserProfile%\.wslconfig (memory=10GB), then wsl --shutdown" -f $memgb)
+  $memgb = [math]::Floor(([int64]$mem + 512MB) / 1GB)
+  if ($memgb -lt 4) {
+    Write-Host ("RAM to docker     : {0}GB   << LOW: raise it in %UserProfile%\.wslconfig (memory=4GB, or 8GB for CKA), then wsl --shutdown" -f $memgb)
+  } elseif ($memgb -lt 8) {
+    Write-Host ("RAM to docker     : {0}GB   ok, but CKA needs 8GB" -f $memgb)
   } else {
     Write-Host ("RAM to docker     : {0}GB   ok" -f $memgb)
   }
@@ -973,7 +975,9 @@ function Invoke-Doctor {
   #     use "-not $var" for the same reason and were never at risk.
   if ($avail -ne '?' -and -not ($avail -match '^\d+$')) { $avail = '?' }
   if ($avail -ne '?' -and [int]$avail -lt 25) {
-    Write-Host ("disk for images   : {0}GB   << LOW: images alone are ~10GB" -f $avail)
+    Write-Host ("disk for images   : {0}GB   << LOW: CKAD needs 25GB, and CKA 40GB" -f $avail)
+  } elseif ($avail -ne '?' -and [int]$avail -lt 40) {
+    Write-Host ("disk for images   : {0}GB   ok, but CKA needs 40GB" -f $avail)
   } else {
     Write-Host ("disk for images   : {0}GB   ok" -f $avail)
   }

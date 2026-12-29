@@ -82,7 +82,10 @@ export function ResultsBanner({ results, mode, endReason }: ResultsBannerProps) 
         </div>
         <div className="results-meter-scale">
           <span>{strings.score.meterFloor}</span>
-          <span className="results-meter-pass">
+          <span
+            className="results-meter-pass"
+            style={{ left: `${clampPct(results.passingScore)}%` }}
+          >
             {strings.score.meterPass(results.passingScore)}
           </span>
           <span>{strings.score.meterCeiling}</span>

@@ -48,6 +48,7 @@ case "$*" in
   "info --format {{.MemTotal}}") is docker down && { echo 0; exit 1; }
     is docker denied && { echo 0; echo "permission denied while trying to connect to the Docker daemon socket" >&2; exit 1; }
     cat "$T/mem" ;;
+  "run --rm"*) cat "$T/disk" 2>/dev/null || echo 99 ;;
   "image inspect"*) is images here || exit 1
     shift 4; for i in "$@"; do echo "sha256:$i"; done ;;
   "image ls"*) cat "$T/old-images" 2>/dev/null ;;
@@ -434,6 +435,30 @@ scenarios() {
   begin "little memory" images=here mem=4000000000
   launch up
   exits 0; says "4 GB of memory"
+
+  # What Docker reports is a little under the size it was given.
+  begin "doctor: too little memory" mem=3100000000
+  launch doctor
+  says "RAM to docker     : 3GB   << LOW"
+  begin "doctor: enough, but not for CKA" mem=4100000000
+  launch doctor
+  says "RAM to docker     : 4GB   ok, but CKA needs 8GB"
+  begin "doctor: enough for all of them" mem=8220000000
+  launch doctor
+  says "RAM to docker     : 8GB   ok"; silent "CKA needs"
+
+  begin "doctor: too little disk"
+  echo 24 >"$T/disk"
+  launch doctor
+  says "disk for images   : 24GB   << LOW"
+  begin "doctor: enough disk, but not for CKA"
+  echo 39 >"$T/disk"
+  launch doctor
+  says "disk for images   : 39GB   ok, but CKA needs 40GB"
+  begin "doctor: enough disk for all of them"
+  echo 40 >"$T/disk"
+  launch doctor
+  says "disk for images   : 40GB   ok"; silent "CKA needs"
 
   begin "unknown exam"
   launch up nope
