@@ -436,3 +436,39 @@ jobs:
           wait "$seven" || rc=1
           cat five.txt seven.txt
           exit "$rc"
+
+  start:
+    name: Starts for real (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    env:
+      PRELOAD: none   # when this change means building: the cluster pulls instead
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the launcher compares with the release tag
+      # Published images when their sources are untouched, built ones otherwise:
+      # what a learner's copy does too.
+      - name: A multiple-choice exam
+        run: |
+          ./sim up kcna
+          curl -fsS http://localhost:8080/api/exam | jq -e '.questions | length > 0' >/dev/null
+      - name: An exam with a cluster
+        run: |
+          ./sim up ckad
+          docker compose exec -T instance-1 su - candidate -c 'kubectl get nodes'
+      - name: Stop, and come back to the same exam
+        run: |
+          ./sim down
+          ./sim up
+          test "$(curl -fsS http://localhost:8080/api/catalog | jq -r .active)" = ckad-mock-01
+      - name: What the containers said
+        if: failure()
+        run: |
+          tail -n 60 .sim/last-run.log
+          docker compose ps -a
+          docker compose logs --tail 60

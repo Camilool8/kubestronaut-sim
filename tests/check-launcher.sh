@@ -53,6 +53,11 @@ case "$*" in
   "compose pull"*)
     echo "pulling from the registry"
     is pull unpublished && { echo "Error: manifest unknown: manifest unknown" >&2; exit 1; }
+    is pull limited && {
+      echo " Image cjoga/kubestronaut-sim-hub:$SIM_VERSION Pulling "
+      echo ' Image cjoga/kubestronaut-sim-hub: unexpected status from HEAD request: 429 Too Many Requests'
+      echo ' Image cjoga/kubestronaut-sim-conductor Interrupted '
+      echo 'Error response from daemon: unexpected status from HEAD request: 429 Too Many Requests'; exit 1; } >&2
     is pull full && { echo "write /var/lib/docker: no space left on device" >&2; exit 1; }
     ;;
   "compose build"*) echo "compiling something"; is build broken && { echo "the compiler gave up" >&2; exit 1; } ;;
@@ -213,6 +218,10 @@ scenarios() {
   begin "disk full" pull=full
   launch up
   exits 1; says "no space left on device"; says "docker system df"; says "last-run.log"; never "compose up"; never "compose build"
+
+  begin "Docker Hub's download limit" pull=limited
+  launch up
+  exits 1; says "docker login"; says "429 Too Many Requests"; silent "Interrupted"; never "compose build"
 
   begin "build fails" build=broken
   launch up --build

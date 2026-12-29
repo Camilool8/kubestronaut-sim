@@ -238,7 +238,7 @@ function Show-Advice {
     Write-Host 'Stop it, or move the exam page to another port:  $env:SIM_PORT=8090; .\sim.ps1 up'
   } elseif ($text -match 'no space left on device') {
     Write-Host 'Docker has run out of disk space. See what uses it with:  docker system df'
-  } elseif ($text -match 'toomanyrequests|rate limit') {
+  } elseif ($text -match 'toomanyrequests|too many requests|rate limit') {
     Write-Host "Docker Hub limits downloads without an account. Run 'docker login', or try again later."
   } elseif ($text -match 'cannot connect to the docker daemon|is the docker daemon running|error during connect') {
     Write-Host 'Docker stopped answering. Start it again, then run .\sim.ps1 up.'
@@ -250,9 +250,11 @@ function Show-Advice {
 function Stop-WithLog {
   if (-not $VerboseSteps) {
     Write-Host ''
-    Get-Content -LiteralPath $LOG | Where-Object { $_.Trim() } | Select-Object -Last 12 | ForEach-Object {
-      Write-Host ('    ' + $(if ($_.Length -gt 200) { $_.Substring(0, 200) } else { $_ }))
-    }
+    # The lines that say what went wrong, or the last ones when none does.
+    $all = @(Get-Content -LiteralPath $LOG | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $lines = @($all | Where-Object { $_ -match 'error|failed|denied|no space|429' } | Select-Object -Last 4)
+    if ($lines.Count -eq 0) { $lines = @($all | Select-Object -Last 12) }
+    foreach ($line in $lines) { Write-Host ('    ' + $(if ($line.Length -gt 240) { $line.Substring(0, 240) } else { $line })) }
   }
   Write-Host ''
   Show-Advice

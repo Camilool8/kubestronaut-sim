@@ -130,7 +130,7 @@ advice() {
     echo "Stop it, or move the exam page to another port:  SIM_PORT=8090 ./sim up"
   elif grep -qiE 'no space left on device' "$LOG"; then
     echo "Docker has run out of disk space. See what uses it with:  docker system df"
-  elif grep -qiE 'toomanyrequests|rate limit' "$LOG"; then
+  elif grep -qiE 'toomanyrequests|too many requests|rate limit' "$LOG"; then
     echo "Docker Hub limits downloads without an account. Run 'docker login', or try again later."
   elif grep -qiE 'cannot connect to the docker daemon|is the docker daemon running' "$LOG"; then
     echo "Docker stopped answering. Start it again, then run ./sim up."
@@ -140,9 +140,13 @@ advice() {
   fi
 }
 explain_failure() {
+  local lines
   if [ "$verbose" = 0 ]; then
     echo
-    grep -v '^[[:space:]]*$' "$LOG" | tail -n 12 | cut -c1-200 | sed 's/^/    /'
+    # The lines that say what went wrong, or the last ones when none does.
+    lines=$(grep -iE 'error|failed|denied|no space|429' "$LOG" | tail -n 4) || true
+    [ -n "$lines" ] || lines=$(grep -v '^[[:space:]]*$' "$LOG" | tail -n 12) || true
+    printf '%s\n' "$lines" | cut -c1-240 | sed 's/^[[:space:]]*/    /'
   fi
   echo
   advice
