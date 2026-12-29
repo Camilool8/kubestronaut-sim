@@ -44,6 +44,8 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # Holds RELEASE_DEPLOY_KEY and only opens for runs on main.
+    environment: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -154,7 +156,7 @@ jobs:
           # here. The deploy key is the one thing that rule lets through, and this
           # push is the only one that uses it: a tag pushed with it would start
           # release.yml a second time.
-          : "${RELEASE_KEY:?the secret RELEASE_DEPLOY_KEY is missing}"
+          : "${RELEASE_KEY:?the environment release has no secret RELEASE_DEPLOY_KEY}"
           keys=$(mktemp -d)
           trap 'rm -f "$keys/key"' EXIT
           (umask 077; printf '%s\n' "$RELEASE_KEY" > "$keys/key")
