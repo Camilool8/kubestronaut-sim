@@ -666,8 +666,8 @@ status=$(req GET /api/exam)
 [ "$status" = "200" ] || fail "mcq: /api/exam expected 200, got $status"
 [ "$(json_field name)" = "kcna-mock" ] || fail "mcq: active exam should be kcna-mock, got '$(json_field name)'"
 [ "$(json_field examType)" = "mcq" ] || fail "mcq: examType should be mcq, got '$(json_field examType)'"
-[ "$(json_field questionCount)" = "65" ] \
-  || fail "mcq: /api/exam questionCount should be 65 (the draw length), got '$(json_field questionCount)'"
+[ "$(json_field questionCount)" = "60" ] \
+  || fail "mcq: /api/exam questionCount should be 60 (the draw length), got '$(json_field questionCount)'"
 poolcount=$(RESP="$RESP" python3 -c '
 import json, os
 with open(os.environ["RESP"]) as f:
@@ -796,7 +796,7 @@ status=$(req GET /api/exam)
 [ "$status" = "200" ] || fail "mcq: /api/exam expected 200, got $status"
 current_exam_ids > /tmp/smoke-mcq-drawn-ids.txt
 drawn_count=$(wc -l < /tmp/smoke-mcq-drawn-ids.txt | tr -d ' ')
-[ "$drawn_count" = "65" ] || fail "mcq: this attempt drew ${drawn_count} questions, want 65"
+[ "$drawn_count" = "60" ] || fail "mcq: this attempt drew ${drawn_count} questions, want 60"
 fmq=$(first_multi_in_current_exam)
 
 put_bad=0
@@ -842,7 +842,7 @@ with open(os.environ["RESP"]) as f:
     data = json.load(f)
 print(len(data.get("questions", [])))
 ')
-  [ "$gcount" = "65" ] || fail "mcq: graded question count should be 65 (the drawn subset), got ${gcount}"
+  [ "$gcount" = "60" ] || fail "mcq: graded question count should be 60 (the drawn subset), got ${gcount}"
 fi
 status=$(req DELETE /api/session)
 [ "$status" = "204" ] || fail "mcq: full cleanup DELETE expected 204, got $status"

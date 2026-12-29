@@ -1,1 +1,1 @@
-What are two real limitations of native Kubernetes NetworkPolicies?
+What is a real limitation of native Kubernetes NetworkPolicies?

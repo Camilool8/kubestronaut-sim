@@ -2,7 +2,7 @@
 
 ## Question
 
-Was sind zwei reale Einschränkungen nativer Kubernetes-NetworkPolicies?
+Was ist eine reale Einschränkung nativer Kubernetes-NetworkPolicies?
 
 ## Options
 

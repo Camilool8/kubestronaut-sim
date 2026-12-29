@@ -14,4 +14,4 @@ spec:
       targetPort: 8080
 ```
 
-The running Pods are labeled only `app: web` — none carry `tier: frontend`. Requests to the `web` Service fail. What does `kubectl get endpoints web` show, and why?
+The running Pods are labeled only `app: web` — none carry `tier: frontend`. Requests to the `web` Service fail. Which addresses does `kubectl get endpointslices -l kubernetes.io/service-name=web` show, and why?

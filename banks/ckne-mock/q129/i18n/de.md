@@ -2,7 +2,7 @@
 
 ## Question
 
-Sie pingen den ClusterIP eines Service ohne Antwort, aber curl auf den Service-Port funktioniert perfekt. Warum?
+kube-proxy läuft im iptables-Modus. Sie pingen den ClusterIP eines Service ohne Antwort, aber curl auf den Service-Port funktioniert perfekt. Warum?
 
 ## Options
 
@@ -13,4 +13,4 @@ Sie pingen den ClusterIP eines Service ohne Antwort, aber curl auf den Service-P
 
 ## Solution
 
-**VIPs sind DNAT-Regeln, ohne Interface, das ICMP beantwortet** ist die richtige Antwort: Troubleshooting-Falle: Der VIP hängt an keinem Interface; iptables/nftables/eBPF übersetzen nur `VIP:port`. Services mit `nc -zv`/`curl` testen, nie mit ping.
+**VIPs sind DNAT-Regeln, ohne Interface, das ICMP beantwortet** ist die richtige Antwort: Troubleshooting-Falle: In diesem Modus hängt der VIP an keinem Interface; die iptables-Regeln übersetzen nur `VIP:port`. Im IPVS-Modus liegt der VIP auf einem Dummy-Interface und kann daher antworten. Services mit `nc -zv`/`curl` testen, nie mit ping.

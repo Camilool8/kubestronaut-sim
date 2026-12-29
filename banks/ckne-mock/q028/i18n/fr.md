@@ -1,4 +1,4 @@
-<!-- options-digest: f70cd231b9f4 -->
+<!-- options-digest: bc5abbdf20f2 -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Quelle API standardise la découverte de services multi-clusters (Multi-Cluster 
 
 - ExternalDNS, avec external.local
 - ClusterFederation v1, avec federated.local
-- ServiceExport/ServiceImport
+- ServiceExport/ServiceImport, avec clusterset.local
 - NodePort partagé, avec nodes.local
 
 ## Solution
 
-**ServiceExport/ServiceImport** est la bonne réponse : Dans la MCS API, exporter un Service via `ServiceExport` crée un `ServiceImport` dans les autres clusters, résoluble en `svc.ns.svc.clusterset.local`. Implémentations : Cilium Cluster Mesh, Submariner, GKE MCS.
+**ServiceExport/ServiceImport, avec clusterset.local** est la bonne réponse : Dans la MCS API, exporter un Service via `ServiceExport` crée un `ServiceImport` dans les autres clusters, résoluble en `svc.ns.svc.clusterset.local`. Implémentations : Cilium Cluster Mesh, Submariner, GKE MCS.

@@ -2,7 +2,7 @@
 
 ## Question
 
-ما قيدان حقيقيان في NetworkPolicies الأصلية لـ Kubernetes؟
+ما القيد الحقيقي في NetworkPolicies الأصلية لـ Kubernetes؟
 
 ## Options
 

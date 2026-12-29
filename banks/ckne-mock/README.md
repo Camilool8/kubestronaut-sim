@@ -1,9 +1,9 @@
 # CKNE Theory Practice bank
 
 168 original multiple-choice questions, of which 75 are drawn at random
-for each attempt (`spec.examLength`): 90 minutes, 66% to pass,
+for each attempt (`spec.examLength`): 90 minutes, 67% to pass,
 single-answer items, every question tagged to a curriculum domain.
-Domain weights are enforced on every draw (`exam.DrawMCQ` stratifies
+Domain weights are enforced on every draw (`exam.Draw` stratifies
 the sample so it always lands on the published blueprint: Core
 Infrastructure and CNI 15%, Service Networking and DNS 25%, Advanced
 Traffic Management 20%, Network Security and Policy 25%,
@@ -14,9 +14,10 @@ count as a pass on the Kubestronaut path. This bank drills the
 knowledge behind it — CNI, IPAM, kube-proxy, CoreDNS, Gateway API,
 NetworkPolicy, mTLS, egress and multi-cluster patterns, network
 observability — in the multiple-choice engine, and does not rehearse
-the hands-on tasks. The real exam lasts two hours; the Linux Foundation
-does not publish its passing score. The clock and the passing score
-above are this bank's own.
+the hands-on tasks. The real exam lasts two hours and takes
+[67% to pass](https://docs.linuxfoundation.org/tc-docs/certification/frequently-asked-questions-ckne).
+The passing score above is the real one; the 90-minute clock is this
+bank's own.
 
 Every question was written for this project. Nothing here reproduces
 content from the actual exam (which is confidential under the Linux
