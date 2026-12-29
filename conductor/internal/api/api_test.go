@@ -48,7 +48,7 @@ func (f *fakeOps) StartReset() (job.Job, error) {
 func post(t *testing.T, h http.Handler, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "http://conductor:9000"+path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	h.ServeHTTP(rec, req)
 	return rec
@@ -64,7 +64,7 @@ func newTestAPI(t *testing.T) (*fakeOps, http.Handler) {
 func TestHealthz(t *testing.T) {
 	_, h := newTestAPI(t)
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://conductor:9000/healthz", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("healthz = %d, want 200", rec.Code)
 	}
@@ -74,7 +74,7 @@ func TestResetAcceptedThenBusy(t *testing.T) {
 	_, h := newTestAPI(t)
 
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/control/reset", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "http://conductor:9000/api/control/reset", nil))
 	if rec.Code != http.StatusAccepted {
 		t.Fatalf("reset = %d, want 202, body=%s", rec.Code, rec.Body.String())
 	}
@@ -89,7 +89,7 @@ func TestResetAcceptedThenBusy(t *testing.T) {
 	}
 
 	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/control/reset", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "http://conductor:9000/api/control/reset", nil))
 	if rec.Code != http.StatusConflict {
 		t.Fatalf("busy reset = %d, want 409, body=%s", rec.Code, rec.Body.String())
 	}
@@ -98,7 +98,7 @@ func TestResetAcceptedThenBusy(t *testing.T) {
 func TestResetRejectsGet(t *testing.T) {
 	_, h := newTestAPI(t)
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/control/reset", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://conductor:9000/api/control/reset", nil))
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("GET reset = %d, want 405", rec.Code)
 	}
@@ -108,7 +108,7 @@ func TestStatusReportsStore(t *testing.T) {
 	ops, h := newTestAPI(t)
 
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/control/status", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://conductor:9000/api/control/status", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
@@ -123,7 +123,7 @@ func TestStatusReportsStore(t *testing.T) {
 	j, _ := ops.StartReset()
 	ops.store.StartPhase(j.ID, "verify")
 	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/control/status", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://conductor:9000/api/control/status", nil))
 	var busy job.Snapshot
 	if err := json.Unmarshal(rec.Body.Bytes(), &busy); err != nil {
 		t.Fatalf("decode: %v", err)
@@ -150,7 +150,7 @@ func TestBanksEndpoint(t *testing.T) {
 	ops.banks = []string{"ckad-mock-01", "cka-mock-01"}
 
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/control/banks", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://conductor:9000/api/control/banks", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("banks = %d, want 200", rec.Code)
 	}
@@ -185,7 +185,7 @@ func TestSwitchEndpointStatusMapping(t *testing.T) {
 			ops, h := newTestAPI(t)
 			ops.switchErr = c.err
 			rec := httptest.NewRecorder()
-			req := httptest.NewRequest(http.MethodPost, "/api/control/switch", strings.NewReader(c.body))
+			req := httptest.NewRequest(http.MethodPost, "http://conductor:9000/api/control/switch", strings.NewReader(c.body))
 			h.ServeHTTP(rec, req)
 			if rec.Code != c.want {
 				t.Fatalf("switch(%s) = %d, want %d, body=%s", c.name, rec.Code, c.want, rec.Body.String())

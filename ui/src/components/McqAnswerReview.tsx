@@ -1,6 +1,6 @@
 import type { QuestionResult } from "../api";
 import { Icon } from "./Icon";
-import { InlineCode } from "./Markdown";
+import { InlineCode, Markdown } from "./Markdown";
 import { strings } from "../strings";
 
 const LETTERS = "ABCDEF";
@@ -11,6 +11,13 @@ export function McqAnswerReview({ question }: { question: QuestionResult }) {
 
   return (
     <div className="mcq-review">
+      {question.prompt && (
+        <div className="mcq-review-prompt" lang={question.language}>
+          <Markdown copyable={false} headingLevel={3}>
+            {question.prompt}
+          </Markdown>
+        </div>
+      )}
       <p className="mcq-review-summary">
         <span className="mcq-review-label">{strings.mcq.yourAnswer}:</span>{" "}
         {selected.size > 0
@@ -45,7 +52,7 @@ export function McqAnswerReview({ question }: { question: QuestionResult }) {
               <span className="mcq-option-letter" aria-hidden="true">
                 {LETTERS[i]}
               </span>
-              <span className="mcq-option-text">
+              <span className="mcq-option-text" lang={question.language}>
                 <span className="sr-only">{LETTERS[i]}. </span>
                 <InlineCode text={text} />
               </span>

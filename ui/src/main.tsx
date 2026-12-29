@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { reloadOnStaleChunk } from "./lib/staleChunk";
 
 // Latin only, matching the four faces site/build.sh vendors for the landing
 // page. The whole-family entrypoints pull cyrillic, cyrillic-ext, greek,
@@ -19,6 +20,8 @@ import "@fontsource/ibm-plex-mono/latin-600.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./theme.css";
+
+reloadOnStaleChunk();
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {

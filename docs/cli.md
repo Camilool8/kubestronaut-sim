@@ -102,8 +102,8 @@ Runs `git pull --ff-only`, starts the new version, and then removes the
 downloaded images of earlier versions. It refuses while an attempt is in
 progress. Attempts and their history stay.
 
-Copies up to v0.16.0 built their images under other names, which nothing
-uses any more. See what is there, then remove it:
+Copies from before `./sim update` existed built their images under other names,
+which nothing uses any more. See what is there, then remove it:
 
 ```bash
 docker image ls 'kubestronaut-sim-*'
@@ -158,6 +158,7 @@ machine pulls that image.
 |---|---|---|---|
 | `SIM_BIND` | `127.0.0.1` | `up -Bind <address>` | Host interface every published port binds to |
 | `SIM_PORT` | `8080` | — | Port of the exam page. `up` remembers it for every later command. `SIM_PORT=8080 ./sim up` goes back |
+| `SIM_ALLOWED_HOSTS` | unset | — | Extra host names the UI on `8080` answers to |
 | `SIM_BUILD` | unset | — | `1` is the same as `--build` |
 | `SIM_VERBOSE` | unset | — | `1` is the same as `--verbose` |
 | `SIM_BOOT_BUDGET` | `3600` | `up <exam> -BootBudget <seconds>` | Seconds `up` waits for an exam's environment |
@@ -189,6 +190,24 @@ What that default is defending, and what you take on by changing it, is
 [SECURITY.md](../SECURITY.md#sim_bind). Read it before `0.0.0.0`: there
 is no authentication anywhere in this stack, and your host firewall does
 not cover a published port.
+
+The UI answers to IP addresses, `localhost`, `.localhost` and `.local`
+names, and names without a dot. Reaching it by any other name,
+`host.docker.internal` included, returns
+`421` until you list the name in `SIM_ALLOWED_HOSTS`, comma separated,
+with a leading `*.` for subdomains
+([why](../SECURITY.md)). Write host names only, with no scheme or path.
+A reverse proxy in front must keep the `Host` header: over plain http every
+write is refused otherwise. Listing the exact name you open only lets the
+desktop connect.
+
+```bash
+SIM_BIND=0.0.0.0 SIM_ALLOWED_HOSTS=sim.home.arpa ./sim up
+```
+
+```powershell
+$env:SIM_ALLOWED_HOSTS = 'sim.home.arpa'; .\sim.ps1 up -Bind 0.0.0.0
+```
 
 ### SIM_BOOT_BUDGET
 

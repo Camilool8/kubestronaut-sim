@@ -8,6 +8,12 @@ import (
 
 const prefix = "/desktop"
 
+// Origin is what the facilitator calls itself to the desktop, whose websockify
+// (images/desktop/entrypoint.sh) refuses every other one. On Linux a browser
+// can reach a container's own address, but it cannot send an origin it is not
+// on, so no web page can open the desktop directly.
+const Origin = "http://simulator"
+
 func New(target string, unlocked func() bool) http.Handler {
 	proxy := &httputil.ReverseProxy{
 		FlushInterval: -1,
@@ -17,6 +23,7 @@ func New(target string, unlocked func() bool) http.Handler {
 			pr.Out.URL.Path = stripPrefix(pr.In.URL.Path)
 			pr.Out.URL.RawPath = ""
 			pr.Out.Host = ""
+			pr.Out.Header.Set("Origin", Origin)
 		},
 	}
 

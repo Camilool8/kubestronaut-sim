@@ -27,11 +27,12 @@ import { Dialog } from "../components/Dialog";
 import { NavMenuItem } from "../components/NavMenu";
 import { KeyboardSettings } from "../components/KeyboardSettings";
 import { ShortcutHelp } from "../components/ShortcutHelp";
-import { SubmitReview } from "../components/SubmitReview";
+import { SubmitReview, type SubmitReviewGroup } from "../components/SubmitReview";
 import { ClipboardPanel } from "../components/ClipboardPanel";
 import { CheckList } from "../components/CheckList";
 import { ErrorBoundary, PaneFallback } from "../components/ErrorBoundary";
 import { Icon } from "../components/Icon";
+import { ErrorDetails } from "../components/ErrorDetails";
 import { clipboardSync } from "../lib/clipboardSync";
 import { ExamIntro, introSeen, markIntroSeen } from "../components/ExamIntro";
 import { PanelResizer } from "../components/PanelResizer";
@@ -66,6 +67,8 @@ interface ExamProps {
 export function ExamGateControls({ session, fetchedAt, onSessionChange }: ExamProps) {
   const [ending, setEnding] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const closeConfirm = useCallback(() => setConfirmOpen(false), []);
 
   const { remaining, elapsed, untimed } = useExamClock(session, fetchedAt);
 
@@ -75,6 +78,7 @@ export function ExamGateControls({ session, fetchedAt, onSessionChange }: ExamPr
     try {
       const result = await endSession();
       if (result.ok) {
+        setConfirmOpen(false);
         onSessionChange(result.session);
       } else {
         setEndError(strings.exam.endFailed(result.error));
@@ -94,15 +98,68 @@ export function ExamGateControls({ session, fetchedAt, onSessionChange }: ExamPr
         </span>
       </p>
       <p>{untimed ? strings.mobile.sessionRunningUntimed : strings.mobile.sessionRunning}</p>
-      {endError && (
+      {endError && !confirmOpen && (
         <p className="error-text" role="alert">
           {endError}
         </p>
       )}
-      <button className="btn btn-danger" onClick={end} disabled={ending}>
-        {ending ? strings.exam.ending : strings.exam.endAttempt(session.mode)}
+      <button className="btn btn-danger" onClick={() => setConfirmOpen(true)}>
+        {strings.exam.endAttempt(session.mode)}
       </button>
+      {confirmOpen && (
+        <SubmitConfirm
+          session={session}
+          fetchedAt={fetchedAt}
+          ending={ending}
+          error={endError}
+          onCancel={closeConfirm}
+          onConfirm={() => void end()}
+        />
+      )}
     </div>
+  );
+}
+
+interface SubmitConfirmProps {
+  session: SessionSnapshot;
+  fetchedAt: number;
+  groups?: SubmitReviewGroup[];
+  onJump?: (id: string) => void;
+  ending: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+function SubmitConfirm({
+  session,
+  fetchedAt,
+  groups = [],
+  onJump = () => {},
+  ending,
+  error,
+  onCancel,
+  onConfirm,
+}: SubmitConfirmProps) {
+  return (
+    <Dialog title={strings.exam.confirmTitle(session.mode)} onClose={onCancel}>
+      <p>{strings.exam.confirmBody(session.mode)}</p>
+
+      <SubmitReview session={session} fetchedAt={fetchedAt} groups={groups} onJump={onJump} />
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="confirm-actions">
+        <button className="btn" onClick={onCancel} disabled={ending}>
+          {strings.exam.cancel}
+        </button>
+        <button className="btn btn-danger" onClick={onConfirm} disabled={ending}>
+          {ending ? strings.exam.ending : strings.exam.endAttempt(session.mode)}
+        </button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -277,7 +334,11 @@ export function Exam({ session, fetchedAt, onSessionChange }: ExamProps) {
     () =>
       examStatus === "error" ? (
         <div className="pane-error" role="alert">
-          <p className="error-text">{strings.exam.questionsFailed(examError ?? "", hosted)}</p>
+          <p className="error-text">
+            {strings.exam.questionsFailed(hosted)}
+            {!hosted && <> <code>{strings.app.composeStatus}</code></>}
+          </p>
+          <ErrorDetails detail={examError} />
           <button className="btn" onClick={reloadExam}>
             {strings.questionPanel.retry}
           </button>
@@ -389,36 +450,27 @@ export function Exam({ session, fetchedAt, onSessionChange }: ExamProps) {
       </div>
 
       {confirmOpen && (
-        <Dialog title={strings.exam.confirmTitle(session.mode)} onClose={closeConfirm}>
-          <p>{strings.exam.confirmBody(session.mode)}</p>
-
-          <SubmitReview
-            session={session}
-            fetchedAt={fetchedAt}
-            groups={[
-              {
-                key: "marked",
-                heading: strings.exam.reviewMarked(reviewMarked.length),
-                items: reviewMarked,
-              },
-              {
-                key: "unseen",
-                heading: strings.exam.reviewUnseen(reviewUnseen.length),
-                items: reviewUnseen,
-              },
-            ]}
-            onJump={jumpToTask}
-          />
-          {endError && <p className="error-text">{endError}</p>}
-          <div className="confirm-actions">
-            <button className="btn" onClick={closeConfirm} disabled={ending}>
-              {strings.exam.cancel}
-            </button>
-            <button className="btn btn-danger" onClick={handleConfirmEnd} disabled={ending}>
-              {ending ? strings.exam.ending : strings.exam.endAttempt(session.mode)}
-            </button>
-          </div>
-        </Dialog>
+        <SubmitConfirm
+          session={session}
+          fetchedAt={fetchedAt}
+          groups={[
+            {
+              key: "marked",
+              heading: strings.exam.reviewMarked(reviewMarked.length),
+              items: reviewMarked,
+            },
+            {
+              key: "unseen",
+              heading: strings.exam.reviewUnseen(reviewUnseen.length),
+              items: reviewUnseen,
+            },
+          ]}
+          onJump={jumpToTask}
+          ending={ending}
+          error={endError}
+          onCancel={closeConfirm}
+          onConfirm={() => void handleConfirmEnd()}
+        />
       )}
 
       {clipboardOpen && <ClipboardPanel onClose={() => setClipboardOpen(false)} />}

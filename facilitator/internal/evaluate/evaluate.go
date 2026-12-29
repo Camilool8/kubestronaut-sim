@@ -193,6 +193,11 @@ type QuestionResult struct {
 	Options  []string `json:"options,omitempty"`
 	Multi    bool     `json:"multi,omitempty"`
 
+	// The question's markdown and the language it and the options are in.
+	// Multiple choice only: a hands-on review reads from its checks.
+	Prompt   string `json:"prompt,omitempty"`
+	Language string `json:"language,omitempty"`
+
 	Solution string `json:"solution,omitempty"`
 	Docs     []Doc  `json:"docs,omitempty"`
 }

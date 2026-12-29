@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
@@ -245,5 +246,33 @@ func TestUpgradeRejectedWhileLocked(t *testing.T) {
 	}
 	if hit {
 		t.Error("backend was contacted while locked")
+	}
+}
+
+// The desktop accepts a connection only with this origin. A browser always
+// sends the origin of the page it is on, so a page that finds the desktop's
+// own address cannot open one.
+func TestSpeaksToTheDesktopAsTheSimulator(t *testing.T) {
+	var got string
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Get("Origin")
+	}))
+	defer target.Close()
+
+	h := desktop.New(hostPort(target), alwaysUnlocked)
+	req := httptest.NewRequest(http.MethodGet, "/desktop/websockify", nil)
+	req.Header.Set("Origin", "http://localhost:8080")
+	h.ServeHTTP(httptest.NewRecorder(), req)
+
+	if got != "http://simulator" {
+		t.Errorf("Origin sent to the desktop = %q, want http://simulator", got)
+	}
+
+	entrypoint, err := os.ReadFile("../../../images/desktop/entrypoint.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(entrypoint), "--auth-plugin ExpectOrigin --auth-source "+desktop.Origin+" ") {
+		t.Errorf("images/desktop/entrypoint.sh does not expect %s", desktop.Origin)
 	}
 }

@@ -223,6 +223,10 @@ export interface QuestionResult {
   options?: string[];
   multi?: boolean;
 
+  // Multiple choice only, and absent from results graded before it was kept.
+  prompt?: string;
+  language?: string;
+
   solution?: string;
   docs?: SolutionDoc[];
 }
@@ -426,7 +430,7 @@ export type StartSessionResponse =
   | { ok: true; session: SessionSnapshot; poolChanged: boolean }
 
   | { ok: true; preparing: PreparingAttempt; poolChanged: boolean }
-  | { ok: false; error: string };
+  | { ok: false; error: string; code?: string };
 
 export async function startSession(
   options: StartOptions | Exclude<SessionMode, ""> = "exam",
@@ -440,7 +444,12 @@ export async function startSession(
     signal,
   });
   if (res.status === 409) {
-    return { ok: false, error: await readError(res) };
+    const code = await res
+      .clone()
+      .json()
+      .then((b: { code?: string }) => b.code)
+      .catch(() => undefined);
+    return { ok: false, error: await readError(res), code };
   }
   if (!res.ok) {
     throw await apiError(res);
@@ -503,6 +512,13 @@ export async function beginSession(signal?: AbortSignal): Promise<SessionActionR
     throw await apiError(res);
   }
   return { ok: true, session: (await res.json()) as SessionSnapshot };
+}
+
+export async function cancelSession(signal?: AbortSignal): Promise<void> {
+  const res = await request("/api/session", { method: "DELETE", signal });
+  if (!res.ok) {
+    throw await apiError(res);
+  }
 }
 
 export async function endSession(signal?: AbortSignal): Promise<SessionActionResponse> {

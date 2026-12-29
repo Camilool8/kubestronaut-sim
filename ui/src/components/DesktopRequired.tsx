@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useMediaQuery, NARROW_QUERY } from "../lib/useMediaQuery";
 import { TOUCH_ONLY_QUERY } from "../lib/deviceCapability";
 import { strings } from "../strings";
@@ -23,21 +23,39 @@ export function gateOverridden(): boolean {
   return localStorage.getItem(OVERRIDE_KEY) === "1";
 }
 
+const overrideListeners = new Set<() => void>();
+
+function subscribeOverride(listener: () => void) {
+  overrideListeners.add(listener);
+  return () => overrideListeners.delete(listener);
+}
+
+/** Re-renders the caller the moment "Continue anyway" is pressed. */
+export function useGateOverridden(): boolean {
+  return useSyncExternalStore(subscribeOverride, gateOverridden);
+}
+
 interface DesktopRequiredProps {
   verdict: GateVerdict;
 
   children?: React.ReactNode;
 
   headingLevel?: 1 | 2;
+
+  /** Buttons that belong under the explanation rather than inside it. */
+  actions?: React.ReactNode;
 }
 
-export function DesktopRequired({ verdict, children, headingLevel = 1 }: DesktopRequiredProps) {
+export function DesktopRequired({
+  verdict,
+  children,
+  headingLevel = 1,
+  actions,
+}: DesktopRequiredProps) {
   const Heading = headingLevel === 2 ? "h2" : "h1";
-  const [, force] = useState(0);
-
   const continueAnyway = () => {
     localStorage.setItem(OVERRIDE_KEY, "1");
-    force((n) => n + 1);
+    for (const listener of overrideListeners) listener();
   };
 
   return (
@@ -59,6 +77,7 @@ export function DesktopRequired({ verdict, children, headingLevel = 1 }: Desktop
             {strings.mobile.continueAnyway}
           </button>
         )}
+        {actions}
       </div>
     </div>
   );

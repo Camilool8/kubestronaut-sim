@@ -583,7 +583,7 @@ test("a Pod replacement raises no outage toast", async () => {
   await vi.advanceTimersByTimeAsync(0);
 
   await waitFor(() => {
-    expect(screen.queryByText(/can.t reach the exam services/i)).toBeNull();
+    expect(screen.queryByText(/can.t reach the simulator/i)).toBeNull();
   });
 });
 
@@ -595,7 +595,7 @@ test("a real failure still raises the toast", async () => {
   localStubs["/api/session"] = "boom";
   window.dispatchEvent(new Event("focus"));
 
-  expect(await screen.findByText(/can.t reach the exam services/i)).toBeInTheDocument();
+  expect(await screen.findByText(/can.t reach the simulator/i)).toBeInTheDocument();
 });
 
 test("a rebuild says so, and a first boot still reads as a first boot", async () => {

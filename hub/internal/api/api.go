@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"net/http/httputil"
+	"sync"
 	"time"
 
 	"kubestronaut-sim/hub/internal/auth"
@@ -35,6 +36,9 @@ type Server struct {
 	Logf func(string, ...any)
 
 	proxy *httputil.ReverseProxy
+
+	shellOnce sync.Once
+	shell     http.Handler
 }
 
 func (s *Server) logf(format string, args ...any) {
@@ -86,7 +90,11 @@ func (s *Server) Handler() http.Handler {
 		mux.HandleFunc("/", s.handleProxy)
 	}
 
-	return mux
+	h := crossOriginGate(mux, s.BaseURL)
+	if s.Auth.Mode == auth.ModeNone {
+		return localHostGate(h, s.BaseURL)
+	}
+	return h
 }
 
 type me struct {

@@ -91,6 +91,11 @@ func newBootingTestServer(t *testing.T) *testServer {
 }
 
 var fakeControl = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	// Every rebuild it accepts has finished well by the time anyone asks.
+	if r.URL.Path == "/api/control/status" {
+		w.Write([]byte(`{"busy":false,"lastJob":{"id":"job-r","op":"reset"}}`))
+		return
+	}
 	w.WriteHeader(http.StatusAccepted)
 	w.Write([]byte("control:" + r.URL.Path))
 })

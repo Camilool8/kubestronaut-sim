@@ -100,13 +100,13 @@ func New(ops Ops, store *job.Store) http.Handler {
 		writeJSON(w, http.StatusAccepted, map[string]any{"job": j})
 	})
 
-	return mux
+	return guard(mux)
 }
 
 func writeOpError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, job.ErrBusy):
-		writeError(w, http.StatusConflict, "another control operation is in flight")
+		writeError(w, http.StatusConflict, "The environment is busy with another change. Try again when it finishes.")
 	case errors.Is(err, control.ErrSessionRunning):
 		writeError(w, http.StatusConflict, "a session is running — end the exam first")
 	case errors.Is(err, control.ErrInvalidBank):

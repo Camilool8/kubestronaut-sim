@@ -3,7 +3,9 @@ const detailNote = (detail: string) => (detail ? ` (${detail})` : "");
 export const strings = {
   app: {
     loading: "Loading…",
-    cannotReach: (err: string) => `Can't reach the exam services. Still trying.${detailNote(err)}`,
+    details: "Details",
+    cannotReach: "Can't reach the simulator. Retrying. Check that it is still running.",
+    composeStatus: "docker compose ps",
     working: "Loading…",
   },
 
@@ -34,16 +36,16 @@ export const strings = {
 
     trailLabel: "Where you are",
 
-    backTo: (parent: string) => `Back to ${parent}`,
+    backTo: (here: string, parent: string) => `${here}, back to ${parent}`,
   },
 
   exams: {
     title: "Exams",
-    lead: "Pick a certification to practise. One exam is loaded at a time: the loaded one opens straight away, and loading another rebuilds the environment first.",
+    lead: "Pick an exam. Switching exams takes a few minutes.",
 
     coverageLabel: "Kubestronaut path",
     coverage: (passed: number, available: number) => `${passed} of ${available} passed`,
-    coverageSoon: (soon: number) => `${soon} without a full bank yet`,
+    coverageSoon: (soon: number) => `${soon} without a full exam yet`,
     loaded: "Loaded",
     soon: "Coming soon",
     unavailable: "Unavailable",
@@ -81,7 +83,7 @@ export const strings = {
 
     choose: "Choose a mode",
     load: (name: string, mcq: boolean) =>
-      mcq ? `Load ${name} (a few seconds)` : `Load ${name} (about 3 min)`,
+      mcq ? `Load ${name} (a few seconds)` : `Load ${name} (about 3 minutes)`,
 
     certNames: {
       CKAD: "Certified Kubernetes Application Developer",
@@ -92,28 +94,29 @@ export const strings = {
       CKNE: "Certified Kubernetes Network Engineer",
     } as Record<string, string>,
     catalogErrorTitle: "Couldn't load the exam list",
-    catalogErrorBody: (detail: string, hosted: boolean) =>
+    catalogErrorBody: (hosted: boolean) =>
       hosted
-        ? `The exam services did not answer. Retry in a moment; your history is not affected.${detailNote(detail)}`
-        : `The exam services did not answer. Retry in a moment. This list comes from the conductor container; if it keeps failing, check it with \`docker compose ps conductor\`.${detailNote(detail)}`,
+        ? "The exam list did not load. Retry in a moment; your history is not affected."
+        : "The exam list did not load. Retry. Still failing? Run:",
     catalogRetry: "Retry",
 
     empty: (hosted: boolean) =>
       hosted
         ? "No exams are available in this session. Reload the page in a moment."
-        : "No exams are installed. Check that the banks directory mounted into the conductor is not empty.",
+        : "No exams are installed. Check that the `banks` folder mounted into the conductor is not empty.",
   },
 
   mode: {
     theoryBlurb: {
       training: () =>
         "No clock. Hints unlock on request, and every answer is explained one click away. The real exam is hands-on.",
-      speed: (mins: number) =>
-        `${mins} minutes, a shorter clock to answer faster. This is theory practice. The real exam is hands-on.`,
-      exam: (mins: number) =>
-        `${mins} minutes, one attempt at the clock. No hints, and nothing is graded until you submit. The real exam is hands-on.`,
+      speed: (span: string) =>
+        `${span}, a shorter clock to answer faster. This is theory practice. The real exam is hands-on.`,
+      exam: (span: string) =>
+        `${span}, one attempt at the clock. No hints, and nothing is graded until you submit. The real exam is hands-on.`,
     },
     title: "How do you want to sit it?",
+    rebuild: "Rebuild the environment",
     lead: "Every mode uses the same tasks and the same grader. What changes is the clock and what you're allowed to lean on.",
 
     untimed: "No limit",
@@ -136,32 +139,32 @@ export const strings = {
     // the attempt begins, which is minutes of waiting after the button is
     // pressed. Saying so here is worth more than any amount of spinner.
     seedNotice: (drawn: number) =>
-      `Starting draws ${drawn} tasks and sets them up on the cluster first, which takes a few minutes. Nothing is timed while that runs: the clock starts when you press Start the clock on the next screen.`,
+      `Starting picks ${drawn} tasks and sets them up on the cluster first, which takes a few minutes. Nothing is timed while that runs: the clock starts when you press Start the clock on the next screen.`,
 
     drawTitle: "What you'll be asked",
     drawPooled: (drawn: number, pool: number) =>
-      `${drawn} drawn at random from ${pool}, weighted to the published domain split. A different set every attempt.`,
+      `${drawn} picked at random from ${pool}, weighted to the published domain split. A different set every attempt.`,
     drawPooledMixed: (drawn: number, pool: number) =>
-      `${drawn} drawn at random from ${pool}, weighted to the published domain split and mixed across three levels, so an attempt is not a wall of long tasks. A different set every attempt.`,
+      `${drawn} picked at random from ${pool}, weighted to the published domain split and mixed across three levels, so an attempt is not a wall of long tasks. A different set every attempt.`,
     drawAll: (n: number) =>
       `All ${n}, every attempt. This exam has no larger set behind it yet, so the questions do not change between sessions.`,
 
     drawNarrowed: (drawn: number, pool: number, domains: number) =>
       `${drawn} of ${pool}, from the ${domains === 1 ? "domain" : `${domains} domains`} you picked.`,
 
-    chipsTitle: "Narrow the draw",
-    chipsLabel: "Curriculum domains to draw from",
+    chipsTitle: "Choose domains",
+    chipsLabel: "Curriculum domains to include",
     allDomains: "All domains",
 
     filteredNote: (chosen: number, total: number) =>
-      `Drawing from ${chosen} of ${total} domains. A narrowed draw is practice, not a full exam: it is graded and kept in your history, but it is never reported as a pass and it does not count toward your Kubestronaut path.`,
+      `Using ${chosen} of ${total} domains. A narrowed set is practice, not a full exam: it is graded and kept in your history, but it is never reported as a pass and it does not count toward your Kubestronaut path.`,
 
-    domainsPool: "Domains it draws from",
+    domainsPool: "Domains the questions come from",
     domainsExam: "Domains in this exam",
-    examFailed: (detail: string, hosted: boolean) =>
+    examFailed: (hosted: boolean) =>
       hosted
-        ? `This exam did not load. The exam services may still be starting; retry in a few seconds.${detailNote(detail)}`
-        : `This exam did not load. The facilitator may still be starting; retry in a few seconds, or check it with \`docker compose ps facilitator\`.${detailNote(detail)}`,
+        ? "This exam did not load. Retry in a few seconds."
+        : "This exam did not load. Retry in a few seconds. Still failing? Run:",
 
     languageTitle: "Sit it in your language",
     languageLabel: "Language to sit the exam in",
@@ -210,10 +213,10 @@ export const strings = {
     fallbackTitle: "Exam",
     loadingQuestions: "Loading the questions…",
 
-    questionsFailed: (detail: string, hosted: boolean) =>
+    questionsFailed: (hosted: boolean) =>
       hosted
-        ? `The question list did not load. Your clock keeps running and nothing you have done is lost. Retry; if it keeps failing, reload the page.${detailNote(detail)}`
-        : `The question list did not load. Your clock keeps running and nothing you have done is lost. Retry; if it keeps failing, check the facilitator with \`docker compose ps facilitator\`.${detailNote(detail)}`,
+        ? "The question list did not load. Your clock keeps running and nothing you have done is lost. Retry; if it keeps failing, reload the page."
+        : "The question list did not load. Your clock keeps running and nothing you have done is lost. Retry. Still failing? Run:",
 
     endAttempt: (mode: string) => (mode === "training" ? "Submit session" : "Submit exam"),
     endAttemptShort: "Submit",
@@ -434,8 +437,8 @@ export const strings = {
       [
         "Question pool",
 
-        "Some exams draw a fresh subset from a larger pool; the rest ask every question they hold",
-        "Drawn from a much larger pool",
+        "Some exams pick a new set from a larger pool; the rest ask every question they hold",
+        "Picked from a much larger pool",
       ],
       ["Retakes", "Reset and retry as often as you like", "Limited, paid retakes"],
     ] as [string, string, string][],
@@ -453,7 +456,7 @@ export const strings = {
     authorCredit: "Created and maintained by",
     licenses: [
       "Simulator code: Apache License 2.0",
-      "Question banks: Creative Commons BY-SA 4.0",
+      "Exam questions: Creative Commons BY-SA 4.0",
       "Typefaces: IBM Plex Sans and IBM Plex Mono in the app, JetBrains Mono on the exam desktop (SIL Open Font License)",
       "Desktop client: built on noVNC (MPL 2.0)",
     ],
@@ -525,14 +528,14 @@ export const strings = {
     speed: {
       label: "Mastery",
       badge: "SPEED",
-      blurb: (mins: number) =>
-        `${mins} minutes, a shorter clock than the real exam, with everything else as on the day. Clear the tasks at this pace and the real thing will feel slow.`,
+      blurb: (span: string) =>
+        `${span}, a shorter clock than the real exam, with everything else as on the day. Clear the tasks at this pace and the real thing will feel slow.`,
     },
     exam: {
       label: "Exam",
       badge: "REAL",
-      blurb: (mins: number) =>
-        `${mins} minutes, one attempt at the clock. No hints, and nothing is graded until you submit, the same as the day itself.`,
+      blurb: (span: string) =>
+        `${span}, one attempt at the clock. No hints, and nothing is graded until you submit, the same as the day itself.`,
     },
   },
 
@@ -559,10 +562,12 @@ export const strings = {
 
   mcq: {
     regionLabel: "Question",
+    skipToQuestion: "Skip to the question",
     selectOne: "Select one answer",
     selectAll: "Select all that apply",
 
     questionNumber: (n: number) => `Q${n}`,
+    reviewName: (n: number) => `Question ${n}`,
 
     saveFailed: (detail: string) =>
       `Couldn't save that answer (${detail}). It is not recorded; pick it again to retry.`,
@@ -700,7 +705,8 @@ export const strings = {
     failedHint: (hosted: boolean) =>
       hosted
         ? "Nothing was lost: no attempt had started. Try building again; if it fails twice, end the session from the menu and start a new one."
-        : "Nothing was lost: no attempt had started. Try building again. The full output is in `docker compose logs k8s-env`.",
+        : "Nothing was lost: no attempt had started. Try building again. For the full output, run:",
+    failedCommand: "docker compose logs k8s-env",
     retry: "Try building again",
 
     unreachable: "Waiting for the exam services to start…",
@@ -744,7 +750,7 @@ export const strings = {
     hintFast: "Restarting the exam services. Usually a few seconds.",
 
     hintSeed:
-      "Preparing the cluster for the tasks in this draw. Your clock has not started: when this finishes you start it yourself, so you can leave this tab and come back.",
+      "You start the clock yourself when this finishes, so you can leave this tab and come back.",
     stepOf: (step: number, total: number, label: string) =>
       `Step ${step} of ${total}: ${label}`,
     elapsed: (span: string) => `Elapsed ${span}`,
@@ -769,16 +775,47 @@ export const strings = {
     newAttempt: "New attempt",
     newAttemptHint:
       "Wipes all cluster and instance state and returns you to the lobby, where you can retry this exam or pick a different one.",
+    newAttemptTitle: "Start a new attempt?",
+    newAttemptLosesReview:
+      "Your score stays in Progress. The answers and explanations for this attempt go away, and you cannot get them back.",
+    newAttemptLosesTraining:
+      "Training attempts are not saved in Progress. This score, your answers and the explanations go away, and you cannot get them back.",
+    newAttemptConfirm: "Start new attempt",
 
     prepareFailed: (detail: string) =>
       `The exam environment couldn't be set up, so the attempt never started and no time was used (${detail}). Try starting it again.`,
   },
 
+  cancelAttempt: {
+    button: "Cancel",
+    title: "Cancel this attempt?",
+    bodyReady: "Nothing has been timed. You go back to choosing a mode.",
+    bodyRebuild:
+      "Nothing has been timed. Your tasks are already set up, so cancelling rebuilds the environment. That takes a few minutes, and you can start again when it finishes.",
+    keep: "Keep it",
+    confirm: "Cancel attempt",
+    cancelling: "Cancelling…",
+    failed: "We couldn't cancel. Try again.",
+  },
+
+  rebuild: {
+    refusedTitle: "The environment was not rebuilt",
+    refusedBody:
+      "Your attempt is cancelled. You cannot start a new one until the environment is rebuilt.",
+    later: "Not now",
+    retry: "Try again",
+  },
+
   preparing: {
     body: (tasks: number) =>
       tasks === 1
-        ? "Setting up the 1 task in this draw on the cluster."
-        : `Setting up the ${tasks} tasks in this draw on the cluster.`,
+        ? "Preparing your 1 task. Your clock has not started."
+        : `Preparing your ${tasks} tasks. Your clock has not started.`,
+    position: (n: number, total: number) => `Task ${n} of ${total}`,
+    progressLabel: "Task setup progress",
+    notify: "Notify me when it is ready",
+    notifyGranted: "You will get a notification when it is ready.",
+    notifyDenied: "Notifications are blocked. The tab title will change when it is ready instead.",
 
     elapsed: (span: string) => `Elapsed ${span}`,
   },
@@ -786,7 +823,8 @@ export const strings = {
   ready: {
     title: (tasks: number) =>
       tasks === 1 ? "Your task is ready" : `Your ${tasks} tasks are ready`,
-    lead: "The cluster is set up for this draw. Nothing is timed yet.",
+    lead: "Your tasks are set up. Nothing is timed yet.",
+    gated: "Your tasks are ready and the clock has not started. Start it from a desktop.",
     factsLabel: "This attempt",
     factExam: "Certification",
     factMode: "Mode",
@@ -825,7 +863,7 @@ export const strings = {
     requirements: [
       "A desktop or laptop browser",
       "A physical keyboard",
-      "A window at least 1024px wide",
+      "A window at least 768px wide",
     ],
     stillAvailable: "You can still browse the exam catalog and read past scores here.",
     continueAnyway: "Continue anyway",
@@ -846,45 +884,47 @@ export const strings = {
     gradingTitle: "Grading…",
 
     gradingBody:
-      "Evaluating your exam over SSH. A full bank usually finishes in well under a minute; leave this tab open.",
-    gradingFailedTitle: "Grading failed",
+      "Evaluating your exam. This usually takes well under a minute; leave this tab open.",
+    gradingFailedTitle: "We couldn't grade this attempt",
     retry: "Retry",
 
     pollFailed: (detail: string) =>
       `Still trying to reach the grader. Retrying every few seconds; leave this tab open.${detailNote(detail)}`,
 
-    retryFailed: (detail: string, hosted: boolean) =>
-      hosted
-        ? `Grading could not be started again. Your submitted work is still there; retry in a moment.${detailNote(detail)}`
-        : `Grading could not be started again. Your submitted work is still there; retry, and if it keeps failing, check the stack with \`docker compose ps\`.${detailNote(detail)}`,
+    gradingFailedBody: "Your work is saved. Try grading again.",
 
-    gradingTimedOut: (detail: string, hosted: boolean) =>
+    retryFailed: (hosted: boolean) =>
       hosted
-        ? `Grading is taking far longer than it should. Your submitted work is still there; retry to ask again.${detailNote(detail)}`
-        : `Grading is taking far longer than it should. Your submitted work is still there; retry, and if it keeps failing, check the stack with \`docker compose ps\`.${detailNote(detail)}`,
+        ? "Grading could not be started again. Your submitted work is still there; retry in a moment."
+        : "Grading could not be started again. Your submitted work is still there; retry, and if it keeps failing, check the stack with `docker compose ps`.",
+
+    gradingTimedOut: (hosted: boolean) =>
+      hosted
+        ? "Grading is taking far longer than it should. Your submitted work is still there; retry to ask again."
+        : "Grading is taking far longer than it should. Your submitted work is still there; retry, and if it keeps failing, check the stack with `docker compose ps`.",
 
     eyebrowSeparator: " · ",
     listSeparator: ", ",
     runLabel: (mode: string) => `${mode} run`,
 
-    drawSeedLabel: "draw seed",
+    questionSetLabel: "question set code",
 
     headlinePass: (percent: number, passing: number) =>
       `Passed: ${percent}% against a ${passing}% threshold`,
     headlineFail: (percent: number, passing: number) =>
       `Not passed: ${percent}% against a ${passing}% threshold`,
 
-    headlineFiltered: (percent: number) => `${percent}% on a filtered draw`,
+    headlineFiltered: (percent: number) => `${percent}% on selected domains`,
     filteredNote: (domains: string) =>
-      `This run drew only from ${domains}. It measures those domains, not the certification, so there is no pass or fail here.`,
+      `This run only used questions from ${domains}. It measures those domains, not the certification, so there is no pass or fail here.`,
 
-    summaryTasks: (correct: number, partial: number, total: number) =>
-      partial > 0
-        ? `${correct} of ${total} tasks fully correct, ${partial} partially credited.`
-        : `${correct} of ${total} tasks fully correct.`,
+    summaryTasks: (correct: number, partial: number, total: number, mcq: boolean) => {
+      const counted = `${correct} of ${total} ${mcq ? "questions" : "tasks"} fully correct`;
+      return partial > 0 ? `${counted}, ${partial} partially credited.` : `${counted}.`;
+    },
     summaryTimeLeft: (left: string, clock: string) =>
-      `You finished with ${left} left on a ${clock} clock.`,
-    summaryTimeAll: (clock: string) => `You used the whole ${clock}.`,
+      `You finished with ${left} left out of ${clock}.`,
+    summaryTimeAll: (clock: string) => `You used the whole time limit of ${clock}.`,
     summaryUntimed: "This attempt ran without a clock.",
     summaryWeakOne: (domain: string, passing: number) =>
       `${domain} is the only domain below ${passing}%.`,
@@ -914,23 +954,25 @@ export const strings = {
 
     domainHintUnweighted:
       "Weakest first, by points. This is where the next hour of study pays most.",
-    domainMeta: (count: number, total: number, earned: number, points: number) =>
-      `${count} of ${total} tasks · ${earned}/${points} pts`,
+    domainMeta: (count: number, total: number, earned: number, points: number, mcq: boolean) =>
+      `${count} of ${total} ${mcq ? "questions" : "tasks"} · ${earned}/${points} pts`,
     domainMetaWeighted: (
       weight: number,
       count: number,
       total: number,
       earned: number,
       points: number,
-    ) => `${weight}% of exam · ${count} of ${total} tasks · ${earned}/${points} pts`,
+      mcq: boolean,
+    ) =>
+      `${weight}% of exam · ${count} of ${total} ${mcq ? "questions" : "tasks"} · ${earned}/${points} pts`,
 
     levelTitle: "By task length",
     levelHint:
       "The same attempt cut by how long each task was meant to take. Levels are time bands, not a judgement of how clever a task is.",
     levelNames: {
-      quick: "Quick · up to 4 min",
-      core: "Core · 4 to 9 min",
-      deep: "Deep · 9 to 14 min",
+      quick: "Quick · up to 4 minutes",
+      core: "Core · 4 to 9 minutes",
+      deep: "Deep · 9 to 14 minutes",
     } as Record<string, string>,
     levelMeta: (count: number, earned: number, points: number) =>
       `${count} ${count === 1 ? "task" : "tasks"} · ${earned}/${points} pts`,
@@ -945,8 +987,8 @@ export const strings = {
 
     nextTitle: "Next session",
     nextWeak: (domains: string) =>
-      `Put the next study hour into ${domains}, then draw a fresh set.`,
-    nextSolid: "Nothing fell below the threshold. Draw a fresh set and hold this pace.",
+      `Put the next study hour into ${domains}, then try a new set of questions.`,
+    nextSolid: "Nothing fell below the threshold. Try a new set of questions and hold this pace.",
     nextDrill: "Drill these domains",
 
     nextDrillHint:
@@ -956,6 +998,13 @@ export const strings = {
 
     verdictsHint:
       "Open a row to read the grader's checks against each other. Open a task in full for its reference solution and whatever state its checks captured.",
+
+    mcqVerdictsTitle: "Question verdicts",
+    mcqVerdictsHint:
+      "Open a row to see the question and your answer. Open a question in full for its explanation.",
+    mcqFilterLabel: "Filter question verdicts",
+    mcqColTask: "Question",
+    mcqOpenExplain: (n: number) => `Open question ${n}'s full explanation`,
 
     openExplain: (n: number) => `Open task ${n}'s full explanation`,
     filterLabel: "Filter task verdicts",
@@ -975,7 +1024,7 @@ export const strings = {
     srWeight: "Weight",
 
     srTime: "Time this task was open on screen",
-    srOverTarget: (over: string, target: string) => `${over} over the ${target} target`,
+    srOverTarget: (over: string, target: string) => `${over} over the target of ${target}`,
     overTarget: (over: string) => `+${over}`,
     verdictCorrect: "CORRECT",
     verdictPartial: "PARTIAL",
@@ -1000,7 +1049,7 @@ export const strings = {
     checkFailed: "Failed:",
     checkSkipped: "Skipped:",
 
-    checkSkippedMessage: "Not graded: this check's points header is malformed in the bank.",
+    checkSkippedMessage: "Not graded: this check's points header is malformed in this exam.",
 
   },
 
@@ -1022,6 +1071,13 @@ export const strings = {
     nextLabel: "Next task",
     navLabel: "Step between tasks",
     backToResults: "All task verdicts",
+
+    mcqTaskLabel: (n: number, total: number) => `Question ${n} of ${total}`,
+    mcqPrevLabel: "Previous question",
+    mcqNextLabel: "Next question",
+    mcqNavLabel: "Step between questions",
+    mcqBackToResults: "All question verdicts",
+    mcqUnknown: "That question isn't part of this attempt.",
 
     checksTitle: "Grader checks",
 
@@ -1141,7 +1197,7 @@ export const strings = {
 
     uncounted: "drill",
 
-    uncountedTitle: "A drill: a filtered or short draw. It shows here but does not count toward your Kubestronaut path.",
+    uncountedTitle: "A drill: a filtered or short set. It shows here but does not count toward your Kubestronaut path.",
     untimed: "untimed",
 
     weakTitle: "Weakest domains across all attempts",
@@ -1241,11 +1297,11 @@ export const strings = {
         !pooled && tasks && tasks > 0
           ? `, the exam images and ${tasks} tasks' worth of setup`
           : " and the exam images";
-      const then = pooled ? " Your tasks are drawn and set up when you start an attempt." : "";
+      const then = pooled ? " Your tasks are picked and set up when you start an attempt." : "";
       return `${cluster}${setup}. Nothing is lost if you close this tab.${then}`;
     },
     bootStartingBodyMcq:
-      "No cluster to build for a multiple-choice exam: just the question bank and the marker. This takes a few seconds.",
+      "No cluster to build for a multiple-choice exam: just the exam questions and the grader. This takes a few seconds.",
     bootElapsed: (elapsed: string) => `${elapsed} so far`,
 
     bootReassure: (elapsedMs: number) => {

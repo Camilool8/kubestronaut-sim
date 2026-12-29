@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"kubestronaut-sim/facilitator/internal/exam"
@@ -102,5 +103,31 @@ func TestEnrichingIsANoOpWithoutABank(t *testing.T) {
 	}
 	if got := withSolutions(nil, recorderExam(), "/nope", quiet); got != nil {
 		t.Errorf("withSolutions(nil) = %+v, want nil", got)
+	}
+}
+
+// A review whose question is in a translation must not explain it in another language.
+func TestStoredSolutionFollowsTheQuestionLanguage(t *testing.T) {
+	dir := bankWithSolutions(t, "q01", "q02")
+	if err := os.MkdirAll(filepath.Join(dir, "q01", "i18n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := "## Question\n\nPergunta\n\n## Solution\n\nResposta\n"
+	if err := os.WriteFile(filepath.Join(dir, "q01", "i18n", "pt.md"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ex := recorderExam()
+	ex.Translations = []string{"pt"}
+	res := gradedResults()
+	res.Questions[0].Language = "pt"
+	res.Questions[1].Language = "pt" // no translation file, so the bank's own
+
+	got := withSolutions(res, ex, dir, quiet)
+
+	if got.Questions[0].Solution != "Resposta" {
+		t.Errorf("q01 solution = %q, want the pt one", got.Questions[0].Solution)
+	}
+	if !strings.HasPrefix(got.Questions[1].Solution, "# q02") {
+		t.Errorf("q02 solution = %q, want the fallback", got.Questions[1].Solution)
 	}
 }

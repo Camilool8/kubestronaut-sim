@@ -224,6 +224,10 @@ Set `hub.state.existingClaim` if you want the record to survive a
 | `header` | Trusts a header set by the proxy in front — for a deployment that already has SSO |
 | `none` | No identity. Everyone is the same user and shares one history. For trying the chart, not for people |
 
+In `none` mode the hub answers only to an IP address, a local name, or
+the host in `hub.baseURL`. If you reach it by any other name, set
+`hub.baseURL` to that address.
+
 > **`header` mode fails silently if the hub is reachable directly** —
 > anyone can claim any identity by setting one header. The hub says so
 > loudly at boot.

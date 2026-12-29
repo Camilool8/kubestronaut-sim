@@ -203,8 +203,8 @@ On Windows:
 ```
 
 It gets the new version, downloads only the images that changed, and starts it.
-A copy of v0.16.0 or older does not have this command yet: run `git pull`, then
-`./sim up`.
+If your copy answers with `usage:` instead, it is from before this command: run
+`git pull`, then `./sim up`.
 
 `./sim down` then `./sim up` keeps attempt history and an in-progress
 attempt, as [Session behaviour](../README.md#session-behaviour) describes.
