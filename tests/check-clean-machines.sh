@@ -40,6 +40,7 @@ machine() { # entrypoint: a machine somebody has worked on
   echo answer > "$work/m/home/candidate/.config/kept"
   echo answer > "$work/m/root/.bash_history"
   echo answer > "$work/m/tmp/pod.yaml"
+  echo 77 > "$work/m/tmp/.X1-lock"
   relocate "$1" "$work/entrypoint.sh"
 }
 start() { # runs the entrypoint until it waits, then stops it
@@ -71,13 +72,17 @@ for name in instance desktop; do
   ok "$name, new attempt: the mark is gone"   "$(has etc/sim/new-attempt)" "no"
 done
 
+machine images/desktop/entrypoint.sh
+start >/dev/null
+ok "desktop, restarted: the display's old lock is gone" "$(has tmp/.X1-lock)" "no"
+
 machine images/instance/entrypoint.sh
 : > "$work/m/etc/sim/new-attempt"
 start >/dev/null
 ok "instance, new attempt: root's history too" "$(has root/.bash_history)$(cat "$work/m/root/.bashrc")" "noclean"
 
 for name in instance desktop; do
-  ok "$name: the image keeps a clean home" "$(grep -c '/usr/share/sim/clean' "images/$name/Dockerfile")" "1"
+  ok "$name: the image keeps a clean home" "$(grep -cE '^[^#]*cp -a --parents /home/candidate .*/usr/share/sim/clean/$' "images/$name/Dockerfile")" "1"
 done
 
 echo "clean machines: $PASS passed, $FAIL failed"

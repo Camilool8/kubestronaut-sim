@@ -13,6 +13,9 @@ if [ -e "$mark" ]; then
   rm -f "$mark"
 fi
 
+# After a restart the display still looks taken, and Xvnc would refuse to start.
+rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
+
 echo "waiting for shared ssh key..."
 until [ -s /shared/ssh/id_ed25519 ]; do sleep 2; done
 install -d -m 700 -o candidate -g candidate /home/candidate/.ssh

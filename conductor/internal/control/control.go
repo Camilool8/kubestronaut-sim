@@ -56,15 +56,15 @@ type Controller struct {
 
 // newAttemptMark asks a machine for clean home folders. Its entrypoint puts
 // them back the next time it starts, when nothing of the last attempt runs
-// that could write to them again.
+// that could write to them again. It is left right before the restart: a mark
+// that outlives a failed job would wipe the work of the attempt after it.
 const newAttemptMark = "mkdir -p /etc/sim && touch /etc/sim/new-attempt"
 
 var (
 	wipeCmd = []string{"sh", "-c",
 		"find /opt/course -mindepth 1 -delete; " +
 			"podman rm -af >/dev/null 2>&1 || true; " +
-			"podman rmi -af >/dev/null 2>&1 || true; " +
-			newAttemptMark}
+			"podman rmi -af >/dev/null 2>&1 || true"}
 	newAttemptCmd   = []string{"sh", "-c", newAttemptMark}
 	registryWipeCmd = []string{"sh", "-c",
 		"rm -rf /var/lib/registry/docker/registry/v2/repositories/* 2>/dev/null || true"}
@@ -79,29 +79,31 @@ func (c *Controller) wipeCandidateState(ctx context.Context, jobID string) error
 			return err
 		}
 	}
-	if c.Registry != "" {
-		if err := c.execChecked(ctx, jobID, "wipe-instances", c.Registry, registryWipeCmd); err != nil {
-			return err
-		}
-	}
-	if c.Desktop == "" {
+	if c.Registry == "" {
 		return nil
 	}
-	return c.execChecked(ctx, jobID, "wipe-instances", c.Desktop, newAttemptCmd)
+	return c.execChecked(ctx, jobID, "wipe-instances", c.Registry, registryWipeCmd)
 }
 
 // restartMachines restarts what the candidate works on, once the cluster is
-// there: the desktop too, whose terminal greets with the exam's name.
-func (c *Controller) restartMachines(ctx context.Context) error {
-	for _, inst := range c.Instances {
-		if err := c.restart(ctx, inst); err != nil {
+// there: the desktop too, whose terminal greets with the exam's name. With
+// clean, their home folders start again as the image made them.
+func (c *Controller) restartMachines(ctx context.Context, jobID string, clean bool) error {
+	machines := append([]string(nil), c.Instances...)
+	if c.Desktop != "" {
+		machines = append(machines, c.Desktop)
+	}
+	for _, machine := range machines {
+		if clean {
+			if err := c.execChecked(ctx, jobID, "restart-instances", machine, newAttemptCmd); err != nil {
+				return err
+			}
+		}
+		if err := c.restart(ctx, machine); err != nil {
 			return err
 		}
 	}
-	if c.Desktop == "" {
-		return nil
-	}
-	return c.restart(ctx, c.Desktop)
+	return nil
 }
 
 func (c *Controller) bankIsMCQ(bank string) bool {
@@ -176,7 +178,7 @@ func (c *Controller) runReset(jobID string, mcq bool) {
 		}
 
 		c.Store.StartPhase(jobID, "restart-instances")
-		if err := c.restartMachines(ctx); err != nil {
+		if err := c.restartMachines(ctx, jobID, true); err != nil {
 			c.Store.Fail(jobID, err.Error())
 			return
 		}
@@ -298,7 +300,7 @@ func (c *Controller) runSwitch(jobID, bank string, mcq, provision, oldCluster bo
 		}
 
 		c.Store.StartPhase(jobID, "restart-instances")
-		if err := c.restartMachines(ctx); err != nil {
+		if err := c.restartMachines(ctx, jobID, !provision); err != nil {
 			c.Store.Fail(jobID, err.Error())
 			return
 		}

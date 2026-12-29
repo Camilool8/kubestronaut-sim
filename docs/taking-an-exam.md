@@ -74,9 +74,9 @@ The score screen shows your percentage, pass or fail, a breakdown by domain
 with the weakest first, and a verdict for every question. Open a verdict to see
 what the grader checked and to read the full solution.
 
-**New attempt** wipes the cluster, the exam instances and the desktop, and takes
-you back to the exam list. Files you saved on them are gone, so copy out what
-you want to keep.
+**New attempt** takes you back to the exam list. After a hands-on exam it first
+wipes the cluster, the exam instances and the desktop. Files you saved on them
+are gone, so copy out what you want to keep.
 
 ## Modes
 

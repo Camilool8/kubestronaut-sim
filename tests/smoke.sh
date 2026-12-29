@@ -500,7 +500,14 @@ status=$(req GET /api/session)
 state=$(json_field state)
 [ "$state" = "idle" ] || fail "session should be idle right after DELETE, got $state"
 
+for machine in instance-1 desktop; do
+  docker compose exec "$machine" su - candidate -c 'echo mine > ~/kept.txt; echo mine > /tmp/kept.txt'
+done
 ./sim reset
+for machine in instance-1 desktop; do
+  docker compose exec "$machine" sh -c '! ls /home/candidate/kept.txt /tmp/kept.txt 2>/dev/null' \
+    || fail "reset should leave ${machine} without the last attempt's files"
+done
 ./sim grade | tee /tmp/grade3.txt
 read -r _ e3 _ _ < <(grep '^RESULT ' /tmp/grade3.txt)
 [ "$e3" = "0" ] || fail "reset env should score 0, got ${e3}"

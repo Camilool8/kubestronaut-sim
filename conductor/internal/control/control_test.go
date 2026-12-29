@@ -172,14 +172,18 @@ func TestResetRunsFullSequenceInOrder(t *testing.T) {
 		"exec:instance-2:" + wipeShell,
 		"find:kubestronaut-sim/registry",
 		"exec:registry:" + registryShell,
-		"find:kubestronaut-sim/desktop",
-		"exec:desktop:" + markShell,
 		"find:kubestronaut-sim/k8s-env",
 		"exec:k8s-env:bash -c . /banks/_lib/aux-cluster.sh && aux_delete_all || true; kind delete cluster --name sim || true; /opt/sim/bootstrap.sh",
 		"find:kubestronaut-sim/instance-1",
+		"exec:instance-1:" + markShell,
+		"find:kubestronaut-sim/instance-1",
 		"restart:instance-1",
 		"find:kubestronaut-sim/instance-2",
+		"exec:instance-2:" + markShell,
+		"find:kubestronaut-sim/instance-2",
 		"restart:instance-2",
+		"find:kubestronaut-sim/desktop",
+		"exec:desktop:" + markShell,
 		"find:kubestronaut-sim/desktop",
 		"restart:desktop",
 	}
@@ -821,10 +825,31 @@ func TestBanksReportsActiveFileAndCatalog(t *testing.T) {
 	}
 }
 
-// The instances are marked with the same command, or their homes would keep
-// the last attempt's files.
-func TestWipingAnInstanceMarksItForANewAttempt(t *testing.T) {
-	if !strings.HasSuffix(wipeShell, newAttemptMark) {
-		t.Errorf("wipe command %q does not end with %q", wipeShell, newAttemptMark)
+// A mark that outlives a failed job would wipe the work of the attempt after
+// it, the next time the machine starts for any other reason.
+func TestAFailedResetLeavesNoMark(t *testing.T) {
+	for _, service := range []string{"instance-2", "registry", "k8s-env"} {
+		facilitator := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodDelete {
+				w.WriteHeader(http.StatusNoContent)
+			}
+		}))
+		eng := &fakeEngine{execExit: map[string]int{service: 1}}
+		c := newTestController(t, eng, facilitator.URL)
+		if _, err := c.StartReset(); err != nil {
+			t.Fatalf("StartReset: %v", err)
+		}
+		snap := waitIdle(t, c.Store)
+		facilitator.Close()
+		if snap.LastJob == nil || snap.LastJob.Error == "" {
+			t.Fatalf("reset with a failing %s = %+v, want an error", service, snap.LastJob)
+		}
+		calls := strings.Join(eng.recorded(), "\n")
+		if !strings.Contains(calls, "exec:"+service+":") {
+			t.Fatalf("the reset stopped before %s: %s", service, snap.LastJob.Error)
+		}
+		if strings.Contains(calls, "new-attempt") {
+			t.Errorf("a reset that failed on %s left a mark:\n%s", service, calls)
+		}
 	}
 }
