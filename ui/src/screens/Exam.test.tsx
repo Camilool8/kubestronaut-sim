@@ -278,6 +278,28 @@ describe("Exam topbar and focus reporting", () => {
     });
   });
 
+  test("a reload comes back to the task that was open", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    const first = render(<Exam session={idleSession} fetchedAt={0} onSessionChange={() => {}} />);
+    await screen.findByText("Namespaces & quotas");
+    await user.keyboard("]");
+    await screen.findByRole("heading", { level: 2, name: "Expose a Deployment" });
+    first.unmount();
+
+    render(<Exam session={idleSession} fetchedAt={0} onSessionChange={() => {}} />);
+    expect(await screen.findByRole("heading", { level: 2, name: "Expose a Deployment" })).toBeInTheDocument();
+  });
+
+  test("a remembered task that this attempt does not have opens the first one", async () => {
+    stubFetch();
+    marksStore.setScope(idleSession.startedAt);
+    marksStore.setPlace("q99");
+
+    render(<Exam session={idleSession} fetchedAt={0} onSessionChange={() => {}} />);
+    expect(await screen.findByText("Namespaces & quotas")).toBeInTheDocument();
+  });
+
   test("a facilitator with no focus route changes nothing on screen", async () => {
     stubFetch(404);
     render(<Exam session={idleSession} fetchedAt={Date.now()} onSessionChange={() => {}} />);

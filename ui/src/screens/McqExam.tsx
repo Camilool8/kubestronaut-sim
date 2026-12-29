@@ -63,7 +63,7 @@ function optionForKey(key: string, count: number): number | null {
 }
 
 export function McqExam({ session, fetchedAt, onSessionChange }: McqExamProps) {
-  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState(() => marksStore.placeIn(session.startedAt));
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
@@ -104,7 +104,7 @@ export function McqExam({ session, fetchedAt, onSessionChange }: McqExamProps) {
   }, [session.startedAt]);
 
   const questions = useMemo(() => exam?.questions ?? [], [exam]);
-  const selectedId = pickedId ?? questions[0]?.id ?? null;
+  const selectedId = (questions.find((q) => q.id === pickedId) ?? questions[0])?.id ?? null;
   const index = questions.findIndex((q) => q.id === selectedId);
   const selected = index === -1 ? undefined : questions[index];
   const prev = index > 0 ? questions[index - 1] : undefined;
@@ -131,7 +131,9 @@ export function McqExam({ session, fetchedAt, onSessionChange }: McqExamProps) {
   }, [selectedId]);
 
   useEffect(() => {
-    if (selectedId) marksStore.markViewed(selectedId);
+    if (!selectedId) return;
+    marksStore.markViewed(selectedId);
+    marksStore.setPlace(selectedId);
   }, [selectedId]);
 
   useEffect(() => {

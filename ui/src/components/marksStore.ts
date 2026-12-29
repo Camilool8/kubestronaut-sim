@@ -3,12 +3,15 @@ const KEY_PREFIX = "sim.marks.";
 interface Persisted {
   viewed: string[];
   marked: string[];
+  /** The question on screen, so a reload comes back to it. */
+  place?: string;
 }
 
 export class MarksStore {
   private storageKey: string | null = null;
   private viewed = new Set<string>();
   private marked = new Set<string>();
+  private place: string | undefined;
   private listeners = new Set<() => void>();
   private watching = false;
 
@@ -39,6 +42,20 @@ export class MarksStore {
 
   isMarked = (id: string): boolean => this.marked.has(id);
 
+  /**
+   * The question that was open in this attempt, or null. Read from storage and
+   * not from the store: another tab moving on must not move this one.
+   */
+  placeIn(scope: string): string | null {
+    return (scope && read(KEY_PREFIX + scope)?.place) || null;
+  }
+
+  setPlace(id: string): void {
+    if (this.place === id) return;
+    this.place = id;
+    this.persist();
+  }
+
   markViewed(id: string): void {
     if (this.viewed.has(id)) return;
     this.viewed.add(id);
@@ -57,12 +74,14 @@ export class MarksStore {
     this.storageKey = null;
     this.viewed = new Set();
     this.marked = new Set();
+    this.place = undefined;
     this.notify();
   }
 
   private load(raw: Persisted | null): void {
     this.viewed = new Set(raw?.viewed ?? []);
     this.marked = new Set(raw?.marked ?? []);
+    this.place = raw?.place;
   }
 
   private watch(): void {
@@ -82,6 +101,7 @@ export class MarksStore {
     write(this.storageKey, {
       viewed: [...this.viewed],
       marked: [...this.marked],
+      place: this.place,
     });
   }
 
@@ -98,6 +118,7 @@ function parse(raw: string | null): Persisted | null {
     return {
       viewed: Array.isArray(parsed.viewed) ? parsed.viewed : [],
       marked: Array.isArray(parsed.marked) ? parsed.marked : [],
+      place: typeof parsed.place === "string" ? parsed.place : undefined,
     };
   } catch {
     return null;

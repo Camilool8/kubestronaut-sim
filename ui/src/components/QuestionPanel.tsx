@@ -67,6 +67,7 @@ function QuestionPanelBody({
   useEffect(() => {
     if (!selectedId) return;
     marksStore.markViewed(selectedId);
+    marksStore.setPlace(selectedId);
     if (paneRef.current) paneRef.current.scrollTop = 0;
   }, [selectedId]);
 
