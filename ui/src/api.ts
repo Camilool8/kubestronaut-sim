@@ -223,6 +223,10 @@ export interface QuestionResult {
   options?: string[];
   multi?: boolean;
 
+  // Multiple choice only, and absent from results graded before it was kept.
+  prompt?: string;
+  language?: string;
+
   solution?: string;
   docs?: SolutionDoc[];
 }
@@ -503,6 +507,13 @@ export async function beginSession(signal?: AbortSignal): Promise<SessionActionR
     throw await apiError(res);
   }
   return { ok: true, session: (await res.json()) as SessionSnapshot };
+}
+
+export async function cancelSession(signal?: AbortSignal): Promise<void> {
+  const res = await request("/api/session", { method: "DELETE", signal });
+  if (!res.ok) {
+    throw await apiError(res);
+  }
 }
 
 export async function endSession(signal?: AbortSignal): Promise<SessionActionResponse> {

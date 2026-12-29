@@ -17,6 +17,7 @@ import {
 import { languageName } from "../lib/language";
 import { Async } from "../components/Async";
 import { DesktopRequired, useDesktopGate } from "../components/DesktopRequired";
+import { ErrorDetails } from "../components/ErrorDetails";
 import { ExamIntro, markIntroSeen } from "../components/ExamIntro";
 import { ExamTips } from "../components/ExamTips";
 import { Icon } from "../components/Icon";
@@ -81,7 +82,7 @@ interface ModeCardProps {
 
 function ModeCard({ mode, fullSeconds, starting, disabled, filtered, theory, onStart }: ModeCardProps) {
   const copy = strings.modes[mode.id];
-  const minutes = Math.round(mode.durationSeconds / 60);
+  const span = formatDuration(mode.durationSeconds);
   const shortened = !mode.untimed && fullSeconds > 0 && mode.durationSeconds < fullSeconds;
 
   return (
@@ -103,7 +104,7 @@ function ModeCard({ mode, fullSeconds, starting, disabled, filtered, theory, onS
             )}
           </p>
 
-          <p className="mode-blurb">{theory ? strings.mode.theoryBlurb[mode.id](minutes) : copy.blurb(minutes)}</p>
+          <p className="mode-blurb">{theory ? strings.mode.theoryBlurb[mode.id](span) : copy.blurb(span)}</p>
 
           <ul className="mode-caps" aria-label={strings.mode.capListLabel}>
             <Capability on={mode.helpAllowed} label={strings.mode.capHelp} />
@@ -454,6 +455,7 @@ export function Mode({
   if (lookingUp) {
     return (
       <div className="page mode-screen">
+        <h1 className="sr-only">{strings.mode.title}</h1>
         <p className="page-loading">{strings.app.working}</p>
       </div>
     );
@@ -493,7 +495,11 @@ export function Mode({
         loading={<p className="page-loading">{strings.app.working}</p>}
         error={(message, reload) => (
           <div className="catalog-error" role="alert">
-            <p className="catalog-error-body">{strings.mode.examFailed(message, hosted)}</p>
+            <p className="catalog-error-body">
+              {strings.mode.examFailed(hosted)}
+              {!hosted && <> <code>{strings.app.composeStatus}</code></>}
+            </p>
+            <ErrorDetails detail={message} />
             <button type="button" className="btn" onClick={reload}>
               {strings.exams.catalogRetry}
             </button>

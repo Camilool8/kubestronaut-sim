@@ -207,3 +207,32 @@ func TestMutatingRoutesRefusedCrossOrigin(t *testing.T) {
 		}
 	}
 }
+
+// A WebSocket handshake is a GET, so the method-based gate lets it through,
+// and a browser applies no same-origin rule to it: without this any tab could
+// drive the exam desktop.
+func TestWebSocketUpgradeRefusedCrossOrigin(t *testing.T) {
+	cases := []struct {
+		name    string
+		headers map[string]string
+		want    int
+	}{
+		{"same origin", map[string]string{"Origin": sameOrigin}, http.StatusTeapot},
+		{"no Origin (curl)", nil, http.StatusTeapot},
+		{"other origin", map[string]string{"Origin": otherOrigin}, http.StatusForbidden},
+		{"null origin", map[string]string{"Origin": "null"}, http.StatusForbidden},
+		{"other port, same host", map[string]string{"Origin": sameOrigin + ":3000"}, http.StatusForbidden},
+		{"cross-site metadata", map[string]string{"Sec-Fetch-Site": "cross-site", "Origin": otherOrigin}, http.StatusForbidden},
+	}
+	ts := newTestServer(t)
+	for _, tc := range cases {
+		headers := map[string]string{"Connection": "Upgrade", "Upgrade": "websocket"}
+		for k, v := range tc.headers {
+			headers[k] = v
+		}
+		rec := ts.doWithHeaders(t, http.MethodGet, "/desktop/websockify", headers)
+		if rec.Code != tc.want {
+			t.Errorf("%s: status = %d, want %d", tc.name, rec.Code, tc.want)
+		}
+	}
+}

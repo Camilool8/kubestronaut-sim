@@ -51,11 +51,16 @@ describe("ExamGateControls submit failures", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Submit exam" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Submit exam" }),
+    );
 
     expect(await screen.findByText(/couldn't submit the exam/i)).toBeInTheDocument();
     expect(onSessionChange).not.toHaveBeenCalled();
 
-    expect(screen.getByRole("button", { name: "Submit exam" })).not.toBeDisabled();
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Submit exam" }),
+    ).not.toBeDisabled();
   });
 
   test("says why when the facilitator refuses the submit", async () => {
@@ -79,6 +84,9 @@ describe("ExamGateControls submit failures", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Submit exam" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Submit exam" }),
+    );
 
     expect(await screen.findByText(/no session is running/)).toBeInTheDocument();
   });
@@ -372,5 +380,49 @@ describe("Exam first-time walkthrough", () => {
     render(<Exam session={quietSession} fetchedAt={Date.now()} onSessionChange={() => {}} />);
 
     expect(screen.queryByRole("dialog", { name: strings.intro.title })).toBeNull();
+  });
+});
+
+describe("ExamGateControls confirmation", () => {
+  function stubFetch() {
+    const fetch = vi.fn(async () => {
+      return new Response(JSON.stringify({ ...runningSession, state: "ended" }), { status: 202 });
+    });
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  }
+
+  test("one tap on a phone does not end the attempt", async () => {
+    const fetch = stubFetch();
+    const user = userEvent.setup();
+    render(
+      <ExamGateControls session={runningSession} fetchedAt={Date.now()} onSessionChange={() => {}} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Submit exam" }));
+
+    const dialog = screen.getByRole("dialog", { name: strings.exam.confirmTitle("exam") });
+    expect(within(dialog).getByText(strings.exam.confirmBody("exam"))).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole("button", { name: strings.exam.cancel }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test("confirming ends it", async () => {
+    stubFetch();
+    const onSessionChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ExamGateControls session={runningSession} fetchedAt={Date.now()} onSessionChange={onSessionChange} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Submit exam" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Submit exam" }),
+    );
+
+    await waitFor(() => expect(onSessionChange).toHaveBeenCalled());
   });
 });

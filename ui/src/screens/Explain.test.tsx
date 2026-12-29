@@ -115,7 +115,7 @@ describe("Explain header", () => {
     render(<Explain results={attempt([withEvidence])} questionId="q19" />);
     const timing = document.querySelector(".explain-timing");
     expect(timing).toHaveTextContent("8m 41s");
-    expect(timing).toHaveTextContent("target 6m");
+    expect(timing).toHaveTextContent("target 6 minutes");
     expect(timing?.textContent).not.toMatch(/spent|worked/i);
   });
 
@@ -550,6 +550,22 @@ describe("Explain for a multiple-choice question", () => {
     expect(screen.queryByText(strings.explain.noEvidenceTitle)).toBeNull();
     expect(screen.queryByText(strings.explain.checksTitle)).toBeNull();
     expect(panes()).toHaveLength(0);
+  });
+
+  test("calls it a question, by number, not a task or an id", () => {
+    const untitled = (id: string) => ({ ...mcq, id, title: undefined });
+    render(
+      <Explain
+        results={attempt([untitled("q01"), untitled("q02"), untitled("q03")])}
+        questionId="q02"
+      />,
+    );
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Question 2");
+    expect(screen.getByRole("link", { name: /Previous question/ })).toHaveTextContent("Question 1");
+    expect(screen.getByRole("link", { name: /Next question/ })).toHaveTextContent("Question 3");
+    expect(screen.getByRole("link", { name: "All question verdicts" })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/q02|\btask/i);
   });
 });
 

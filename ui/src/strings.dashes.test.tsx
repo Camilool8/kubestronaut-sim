@@ -63,3 +63,25 @@ describe("visible copy uses no em dashes", () => {
     expect(baseElement.textContent).not.toContain(EM_DASH);
   });
 });
+
+describe("visible copy avoids the simulator's own jargon", () => {
+  const JARGON = /\b(draws?|drew|drawn|drawing|banks?|seed(s|ed|ing)?)\b/i;
+
+  // Function bodies are searched through their literals, not their parameter names or keys.
+  const literals = (source: string) =>
+    (source.match(/`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g) ?? [])
+      .map((l) => l.replace(/\$\{[^}]*\}/g, ""))
+      .filter((l) => !/^["'](seed)["']$/.test(l));
+
+  test("no string says draw, bank or seed", () => {
+    const offenders = leaves(strings)
+      .filter((l) =>
+        l.kind === "string"
+          ? JARGON.test(l.value.replace("`banks`", ""))
+          : literals(l.value).some((t) => JARGON.test(t.replace(/\\?`banks\\?`/, ""))),
+      )
+      .map((l) => l.path);
+
+    expect(offenders).toEqual([]);
+  });
+});

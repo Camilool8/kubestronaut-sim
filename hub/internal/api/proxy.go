@@ -78,6 +78,19 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A browser lets any page open a WebSocket, and Host is rewritten below, so
+	// this is the last place its Origin can be compared with it. Removed once
+	// checked, or the Pod would compare it with its own address and refuse.
+	if r.Header.Get("Upgrade") != "" {
+		write := r.Clone(r.Context())
+		write.Method = http.MethodPost
+		if err := http.NewCrossOriginProtection().Check(write); err != nil {
+			writeError(w, http.StatusForbidden, err.Error())
+			return
+		}
+		r.Header.Del("Origin")
+	}
+
 	s.Sessions.Touch(sess.UserID)
 	target := &url.URL{Scheme: "http", Host: live.Addr()}
 	s.proxy.ServeHTTP(w, r.WithContext(withTarget(r, target)))

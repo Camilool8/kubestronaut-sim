@@ -230,15 +230,15 @@ describe("the mode cards", () => {
     await screen.findByRole("heading", { name: "Training" });
 
     expect(within(cardFor("Training")).getByText("No limit")).toBeInTheDocument();
-    expect(within(cardFor("Mastery")).getByText("1h")).toBeInTheDocument();
-    expect(within(cardFor("Exam")).getByText("2h")).toBeInTheDocument();
+    expect(within(cardFor("Mastery")).getByText("1 hour")).toBeInTheDocument();
+    expect(within(cardFor("Exam")).getByText("2 hours")).toBeInTheDocument();
   });
 
   test("a shortened clock names the real one; a full one does not", async () => {
     renderMode();
     await screen.findByRole("heading", { name: "Mastery" });
 
-    expect(within(cardFor("Mastery")).getByText("2h in Exam mode")).toBeInTheDocument();
+    expect(within(cardFor("Mastery")).getByText("2 hours in Exam mode")).toBeInTheDocument();
     expect(within(cardFor("Exam")).queryByText(/in Exam mode/)).not.toBeInTheDocument();
   });
 
@@ -346,7 +346,7 @@ describe("what the exam will ask", () => {
   test("a pooled bank names the draw and the pool it comes from", async () => {
     exam = { ...ckad, questionCount: 2 };
     renderMode();
-    expect(await screen.findByText(/2 drawn at random from 3/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 picked at random from 3/)).toBeInTheDocument();
   });
 
   test("a level-mixed bank says so, and one without a mix does not claim it", async () => {
@@ -357,7 +357,7 @@ describe("what the exam will ask", () => {
 
     exam = { ...ckad, questionCount: 2 };
     renderMode();
-    expect(await screen.findByText(/2 drawn at random from 3/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 picked at random from 3/)).toBeInTheDocument();
     expect(screen.queryByText(/mixed across three levels/)).not.toBeInTheDocument();
   });
 

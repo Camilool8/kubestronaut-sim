@@ -30,6 +30,13 @@ there. One value per side describes either shape — `LISTEN` and
 
 Host ports are in [cli.md](cli.md).
 
+The facilitator checks `Host` on every route, against DNS rebinding. It
+accepts an IP address, `localhost`, a name ending in `.localhost` or
+`.local`, a name without a dot, and the names in `SIM_ALLOWED_HOSTS`
+(comma separated, `*.` for subdomains). The port and case are ignored.
+Anything else is `421`, as JSON under `/api/` and as plain text
+elsewhere (`facilitator/internal/api/host.go`).
+
 Errors are `{"error":"..."}` as `application/json`
 (`facilitator/internal/api/api.go`,
 `conductor/internal/api/api.go`). Both `/healthz` endpoints answer
@@ -1056,7 +1063,7 @@ attempt replaying an old seed and is not an error at all.
 An mcq attempt is graded from the session's stored answers
 (`facilitator/internal/mcqgrade/mcqgrade.go`), all-or-nothing per
 question, into the same schema: each question carries one synthetic
-`answer` check plus four mcq-only review fields —
+`answer` check plus six mcq-only review fields —
 
 ```json
 {
@@ -1073,9 +1080,17 @@ question, into the same schema: each question carries one synthetic
   "selected": [0],
   "correct": [0, 3],
   "options": ["...", "...", "...", "..."],
-  "multi": true
+  "multi": true,
+  "prompt": "Which of these are container runtime interfaces?",
+  "language": "en"
 }
 ```
+
+`prompt` is the question's markdown, and `language` is the language it
+and `options` are written in: the attempt's translation, or the bank's
+own when there is none or it cannot be read. Both are absent from a
+result graded before they existed, so a client must show the review
+without them.
 
 `selected` is absent when the question was never answered. This is the
 only place the answer key ever reaches the client
@@ -1366,6 +1381,11 @@ fronts `:8080`.
 While locked the backend is never dialled at all. While unlocked every
 request is proxied, including noVNC's WebSocket upgrade.
 
+A browser lets any page open a WebSocket, so an upgrade request is held to
+the same cross-origin rule as a write: an `Origin` naming another host is a
+403. In a hosted deployment the hub makes that comparison and drops the
+header, because it rewrites `Host` on the way to the Pod.
+
 ### /api/control/
 
 Proxied to the conductor with the path unstripped — the conductor's own
@@ -1377,6 +1397,17 @@ Any path that is not `/api/*` or `/desktop*` serves the embedded UI:
 the real file when one exists, otherwise `index.html`. An unmatched path
 under `/api/` is a JSON 404, never `index.html`
 (`facilitator/internal/api/api.go`).
+
+| Header | Value |
+|---|---|
+| `Cache-Control` | `public, max-age=31536000, immutable` for files under `assets/`, whose names carry a content hash. `no-cache` with an `ETag` for everything else, answering 304 on a match. |
+| `Content-Encoding` | `gzip` for HTML, CSS, JavaScript, JSON and SVG when the client accepts it, never for a `Range` request. |
+| `Content-Security-Policy` | Only what the build ships may load, and only this origin may frame it (`facilitator/internal/web/serve.go`). |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+
+The hub serves its copy of the UI the same way. API answers and the desktop
+proxy are neither compressed nor given these headers.
 
 The UI routes on the fragment (`ui/src/lib/useHashRoute.ts`), so its own
 routes never reach here — `#/results/q01` is a plain `GET /`. The
@@ -1580,6 +1611,12 @@ history, admission and the control operations that replace a Pod —
 everything whose truth outlives one session — and **proxies** everything
 else to the candidate's own session Pod, where the facilitator described
 above is unchanged and unaware any of this exists.
+
+With `AUTH_MODE=none` no cookie ties a request to the hub's name, so the
+hub checks `Host` the same way the facilitator does, with the host in
+`HUB_BASE_URL` as its one listed name, and answers `421` otherwise
+(`hub/internal/api/host.go`). The hub sends the Pod's own address as
+`Host`, so a session Pod needs no `SIM_ALLOWED_HOSTS`.
 
 Every route below except `/healthz`, `GET /api/me`, `GET /hub/exams` and
 the OAuth pair requires a signed session cookie and answers `401

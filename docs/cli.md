@@ -119,6 +119,7 @@ machine pulls that image.
 | Variable | Default | `sim.ps1` flag | Purpose |
 |---|---|---|---|
 | `SIM_BIND` | `127.0.0.1` | `up -Bind <address>` | Host interface every published port binds to |
+| `SIM_ALLOWED_HOSTS` | unset | — | Extra host names the UI on `8080` answers to |
 | `SIM_BOOT_BUDGET` | `3600` | `up <bank> -BootBudget <seconds>` | Seconds `./sim up <bank>` waits for an environment |
 | `SIM_SHELL_BUDGET` | `300` | `up -ShellBudget <seconds>` | Seconds a bare `./sim up` waits for the shell |
 | `BANK` | unset | `up <bank>` | Bank to activate, first boot only |
@@ -151,6 +152,20 @@ What that default is defending, and what you take on by changing it, is
 [SECURITY.md](../SECURITY.md#sim_bind). Read it before `0.0.0.0`: there
 is no authentication anywhere in this stack, and your host firewall does
 not cover a published port.
+
+The UI answers to IP addresses, `localhost`, `.localhost` and `.local`
+names, and names without a dot. Reaching it by any other name returns
+`421` until you list the name in `SIM_ALLOWED_HOSTS`, comma separated,
+with a leading `*.` for subdomains
+([why](../SECURITY.md)):
+
+```bash
+SIM_BIND=0.0.0.0 SIM_ALLOWED_HOSTS=sim.home.arpa ./sim up
+```
+
+```powershell
+$env:SIM_ALLOWED_HOSTS = 'sim.home.arpa'; .\sim.ps1 up -Bind 0.0.0.0
+```
 
 ### SIM_BOOT_BUDGET
 

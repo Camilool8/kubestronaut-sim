@@ -46,6 +46,25 @@ authentication:
   sending neither header is allowed — that is `curl`, `./sim` and
   `tests/smoke.sh`, none of which a browser can impersonate.
 
+  The desktop's WebSocket is held to the same rule, since a browser lets any
+  page open one and it takes keystrokes.
+
+- **A host name check on every route.** A hostile site can re-point its
+  own name at `127.0.0.1` (DNS rebinding). The browser then treats it as
+  the same origin as the simulator, so the origin check passes and the
+  page can read as well as write. The facilitator therefore answers only
+  to an IP address, `localhost`, a name ending in `.localhost` or
+  `.local`, or a name without a dot. Any other `Host` gets `421`. To use
+  another name, such as a Tailscale or router-assigned one, or one your
+  own reverse proxy forwards, list it in `SIM_ALLOWED_HOSTS`:
+
+  ```bash
+  SIM_ALLOWED_HOSTS='sim.example.com,*.tail1234.ts.net' ./sim up
+  ```
+
+  Names are comma separated, case and port are ignored, and a leading
+  `*.` matches subdomains.
+
 The second exists because the first does not address the attacker who
 matters here. A page in another tab can send a `POST` to `:8080` from
 the candidate's own browser: the request originates on the machine
@@ -85,6 +104,11 @@ The default lives in exactly one place — `${SIM_BIND:-127.0.0.1}` on
 every published port in [docker-compose.yaml](docker-compose.yaml).
 Neither launcher sets it, so a direct `docker compose up` gets the same
 default as `./sim up`.
+
+On your LAN, open the UI by IP address or `.local` name. Any other name
+with a dot in it must be listed in `SIM_ALLOWED_HOSTS` (see the host
+name check above). That check covers `8080` only, not the cluster's
+ingress or NodePorts.
 
 **Your host firewall does not cover a published port.** Traffic to one
 is forwarded to the container rather than delivered to the host, so it

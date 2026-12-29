@@ -209,6 +209,7 @@ describe("App control failures", () => {
     render(<App />);
     const button = await screen.findByRole("button", { name: "New attempt" });
     await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Start new attempt" }));
 
     const alert = await screen.findByText(/control plane/i);
     expect(alert).toBeInTheDocument();
@@ -239,6 +240,7 @@ describe("App control failures", () => {
     render(<App />);
     const button = await screen.findByRole("button", { name: "New attempt" });
     await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Start new attempt" }));
 
     const alert = await screen.findByText(/control plane/i);
     expect(alert).toBeInTheDocument();
@@ -266,8 +268,9 @@ describe("App control failures", () => {
     );
 
     render(<App />);
-    await screen.findByText("Exams", { selector: "h1" });
-    const card = screen.getByRole("heading", { name: "CKA Mock Exam 01" }).closest("article") as HTMLElement;
+    const card = (await screen.findByRole("heading", { name: "CKA Mock Exam 01" })).closest(
+      "article",
+    ) as HTMLElement;
     await user.click(within(card).getByRole("button", { name: /^Load CKA Mock Exam 01 / }));
     await user.click(screen.getByRole("button", { name: "Load CKA Mock Exam 01" }));
 
@@ -317,6 +320,8 @@ describe("App leaving the results screen", () => {
     await user.click(screen.getByRole("button", { name: "Menu" }));
     const menu = screen.getByRole("group", { name: "Menu" });
     await user.click(within(menu).getByRole("button", { name: "New attempt" }));
+    expect(reset).toBe(0);
+    await user.click(screen.getByRole("button", { name: "Start new attempt" }));
 
     await waitFor(() => expect(reset).toBe(1));
   });
@@ -346,6 +351,8 @@ describe("App leaving the results screen", () => {
     await user.click(screen.getByRole("button", { name: "Menu" }));
     const menu = screen.getByRole("group", { name: "Menu" });
     await user.click(within(menu).getByRole("button", { name: "New attempt" }));
+    expect(reset).toBe(0);
+    await user.click(screen.getByRole("button", { name: "Start new attempt" }));
 
     await waitFor(() => expect(reset).toBe(1));
     expect(window.location.hash).toBe("#/exams");
@@ -441,12 +448,12 @@ describe("App session polling", () => {
     sessionDown = true;
     window.dispatchEvent(new Event("focus"));
 
-    expect(await screen.findByText(/can.t reach the exam services/i)).toBeInTheDocument();
+    expect(await screen.findByText(/can.t reach the simulator/i)).toBeInTheDocument();
 
     sessionDown = false;
     window.dispatchEvent(new Event("focus"));
     await waitFor(() =>
-      expect(screen.queryByText(/can.t reach the exam services/i)).toBeNull(),
+      expect(screen.queryByText(/can.t reach the simulator/i)).toBeNull(),
     );
   });
 });
@@ -586,7 +593,7 @@ describe("App boot gate", () => {
 
     await screen.findByText("The exam environment failed to start");
 
-    expect(screen.getByText(/calico\.yaml/)).toHaveClass("error-text");
+    expect(screen.getByText(/calico\.yaml/).closest("details.error-details")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Try building again" })).toBeInTheDocument();
   });
 });
@@ -801,7 +808,7 @@ describe("an attempt whose tasks are still being set up", () => {
     render(<App />);
 
     expect(
-      await screen.findByText("Setting up the 17 tasks in this draw on the cluster."),
+      await screen.findByText("Preparing your 17 tasks. Your clock has not started."),
     ).toBeInTheDocument();
     expect(screen.getByText(/clock has not started/i)).toBeInTheDocument();
   });

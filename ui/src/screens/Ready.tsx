@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { beginSession, getSession, type PreparingAttempt, type SessionSnapshot } from "../api";
+import { CancelAttempt } from "../components/CancelAttempt";
+import { DesktopRequired, useDesktopGate, useGateOverridden } from "../components/DesktopRequired";
 import { ExamIntro, introSeen, markIntroSeen } from "../components/ExamIntro";
 import { formatDuration } from "../lib/format";
 import { strings } from "../strings";
@@ -7,6 +9,8 @@ import { strings } from "../strings";
 interface ReadyProps {
   preparing: PreparingAttempt;
   examLabel: string;
+  /** A hands-on exam needs a desktop before its clock may start. */
+  handsOn?: boolean;
   onSessionChange: (session: SessionSnapshot) => void;
 }
 
@@ -29,7 +33,10 @@ function useReadyNotice(jobId: string, title: string, body: string) {
   }, [jobId, title, body]);
 }
 
-export function Ready({ preparing, examLabel, onSessionChange }: ReadyProps) {
+export function Ready({ preparing, examLabel, handsOn, onSessionChange }: ReadyProps) {
+  const verdict = useDesktopGate();
+  const overridden = useGateOverridden();
+  const gated = handsOn && (verdict === "blocked" || (verdict === "narrow" && !overridden));
   const titleId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [introOpen, setIntroOpen] = useState(() => !introSeen());
@@ -75,6 +82,18 @@ export function Ready({ preparing, examLabel, onSessionChange }: ReadyProps) {
     setStarting(false);
   };
 
+  const cancel = (
+    <CancelAttempt body={strings.cancelAttempt.bodyReady} onSessionChange={onSessionChange} />
+  );
+
+  if (gated) {
+    return (
+      <DesktopRequired verdict={verdict} actions={cancel}>
+        <p>{strings.ready.gated}</p>
+      </DesktopRequired>
+    );
+  }
+
   return (
     <div className="boot-screen">
       <div className="boot-panel ready-panel" role="group" aria-labelledby={titleId}>
@@ -117,6 +136,7 @@ export function Ready({ preparing, examLabel, onSessionChange }: ReadyProps) {
         )}
 
         <div className="ready-actions">
+          {cancel}
           <button type="button" className="btn" onClick={() => setIntroOpen(true)}>
             {strings.intro.open}
           </button>

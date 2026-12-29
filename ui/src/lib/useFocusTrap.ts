@@ -57,7 +57,8 @@ export function useFocusTrap(
       container.focus({ preventScroll: true });
     };
 
-    const initial = focusablesIn(container)[0];
+    const initial =
+      container.querySelector<HTMLElement>("[data-autofocus]") ?? focusablesIn(container)[0];
     initial?.focus({ preventScroll: true });
     if (!initial || document.activeElement !== initial) focusContainer();
 

@@ -47,6 +47,8 @@ export function TaskVerdicts({
   const weighted = rows.some((r) => r.question.weightPct !== undefined);
   const timed = rows.some((r) => r.question.timeSpentSeconds !== undefined);
 
+  const isMcq = questions.some((q) => q.options !== undefined);
+
   const visible = rows.filter((r) =>
     filter === "all"
       ? true
@@ -62,9 +64,13 @@ export function TaskVerdicts({
   return (
     <section className="task-verdicts">
       <div className="task-verdicts-head">
-        <h2>{strings.score.verdictsTitle}</h2>
+        <h2>{isMcq ? strings.score.mcqVerdictsTitle : strings.score.verdictsTitle}</h2>
 
-        <div className="tv-filters" role="group" aria-label={strings.score.filterLabel}>
+        <div
+          className="tv-filters"
+          role="group"
+          aria-label={isMcq ? strings.score.mcqFilterLabel : strings.score.filterLabel}
+        >
           <Chip on={filter === "all"} count={counts.all} onPick={() => setFilter("all")}>
             {strings.score.filterAll}
           </Chip>
@@ -104,7 +110,7 @@ export function TaskVerdicts({
 
         <div className="tv-head" aria-hidden="true">
           <span>{strings.score.colNum}</span>
-          <span>{strings.score.colTask}</span>
+          <span>{isMcq ? strings.score.mcqColTask : strings.score.colTask}</span>
 
           {weighted && <span className="tv-head-figure">{strings.score.colWeight}</span>}
           {timed && <span className="tv-head-figure">{strings.score.colTime}</span>}
@@ -121,7 +127,9 @@ export function TaskVerdicts({
         ))}
         {visible.length === 0 && <p className="tv-empty">{strings.score.filterEmpty}</p>}
       </div>
-      <p className="tv-hint">{strings.score.verdictsHint}</p>
+      <p className="tv-hint">
+        {isMcq ? strings.score.mcqVerdictsHint : strings.score.verdictsHint}
+      </p>
     </section>
   );
 }
@@ -162,7 +170,7 @@ function TaskRow({
 
   const isMcq = question.options !== undefined;
 
-  const name = question.title || (isMcq ? strings.mcq.questionNumber(n) : question.id);
+  const name = question.title || (isMcq ? strings.mcq.reviewName(n) : question.id);
   const trailingId = !isMcq && question.title ? question.id : null;
 
   return (
@@ -215,7 +223,7 @@ function TaskRow({
 
         <p className="tv-more">
           <a className="tv-open" href={`#${basePath}/${question.id}`}>
-            {strings.score.openExplain(n)}
+            {isMcq ? strings.score.mcqOpenExplain(n) : strings.score.openExplain(n)}
             <Icon name="chevron-right" />
           </a>
         </p>

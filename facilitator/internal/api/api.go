@@ -18,6 +18,7 @@ import (
 	"kubestronaut-sim/facilitator/internal/exam"
 	"kubestronaut-sim/facilitator/internal/history"
 	"kubestronaut-sim/facilitator/internal/session"
+	"kubestronaut-sim/facilitator/internal/web"
 )
 
 type Grader func()
@@ -102,7 +103,14 @@ func New(ex *exam.Exam, bankDir string, mgr *session.Manager, grade Grader, desk
 	mux.Handle("/desktop", desktop)
 	mux.Handle("/desktop/", desktop)
 
-	mux.HandleFunc("/", s.handleSPA)
+	shell := web.Handler(s.ui)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			writeJSONError(w, http.StatusNotFound, "not found")
+			return
+		}
+		shell.ServeHTTP(w, r)
+	})
 
 	return crossOriginGate(mux)
 }
@@ -131,8 +139,23 @@ func New(ex *exam.Exam, bankDir string, mgr *session.Manager, grade Grader, desk
 // the Origin-against-Host fallback could not match there — but the browser's
 // Sec-Fetch-Site: same-origin is forwarded verbatim through the hub's reverse
 // proxy and settles the request before that fallback is reached.
+//
+// A WebSocket handshake is the exception to "GET is safe": the browser lets any
+// page open one, and the desktop's takes keystrokes. It is checked as a write.
 func crossOriginGate(h http.Handler) http.Handler {
-	return http.NewCrossOriginProtection().Handler(h)
+	protection := http.NewCrossOriginProtection()
+	gated := protection.Handler(h)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Upgrade") != "" {
+			write := r.Clone(r.Context())
+			write.Method = http.MethodPost
+			if err := protection.Check(write); err != nil {
+				http.Error(w, err.Error(), http.StatusForbidden)
+				return
+			}
+		}
+		gated.ServeHTTP(w, r)
+	})
 }
 
 func handleHealthz(w http.ResponseWriter, r *http.Request) {
@@ -941,32 +964,6 @@ func (s *server) handleResults(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	w.Write(results)
-}
-
-func (s *server) handleSPA(w http.ResponseWriter, r *http.Request) {
-	if strings.HasPrefix(r.URL.Path, "/api/") {
-		writeJSONError(w, http.StatusNotFound, "not found")
-		return
-	}
-
-	upath := strings.TrimPrefix(r.URL.Path, "/")
-	if upath == "" {
-		upath = "index.html"
-	}
-	if f, err := s.ui.Open(upath); err == nil {
-		f.Close()
-		http.FileServer(http.FS(s.ui)).ServeHTTP(w, r)
-		return
-	}
-
-	index, err := fs.ReadFile(s.ui, "index.html")
-	if err != nil {
-		http.Error(w, "index.html not found", http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	w.Write(index)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

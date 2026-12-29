@@ -199,7 +199,7 @@ func runServer() error {
 
 	srv := &http.Server{
 		Addr:              listen,
-		Handler:           handler,
+		Handler:           api.HostGate(handler, os.Getenv("SIM_ALLOWED_HOSTS")),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	log.Printf("facilitator listening on %s", listen)

@@ -6,6 +6,9 @@ import { Ready } from "./Ready";
 import type { PreparingAttempt, SessionSnapshot } from "../api";
 import { introSeen, markIntroSeen, resetIntroSeen } from "../components/ExamIntro";
 import { strings } from "../strings";
+import { NARROW_QUERY } from "../lib/useMediaQuery";
+import { TOUCH_ONLY_QUERY } from "../lib/deviceCapability";
+import { matchMediaMock } from "../test/setup";
 
 const ready = (over: Partial<PreparingAttempt> = {}): PreparingAttempt => ({
   jobId: "job-ready",
@@ -72,7 +75,7 @@ describe("Ready", () => {
     const facts = screen.getByLabelText(strings.ready.factsLabel);
     expect(within(facts).getByText("CKA")).toBeTruthy();
     expect(within(facts).getByText("Exam")).toBeTruthy();
-    expect(within(facts).getByText("2h")).toBeTruthy();
+    expect(within(facts).getByText("2 hours")).toBeTruthy();
     expect(within(facts).getByText("16")).toBeTruthy();
     expect(screen.getByText(strings.ready.clockNote)).toBeTruthy();
   });
@@ -238,5 +241,53 @@ describe("Ready in a background tab", () => {
     render(<Ready preparing={ready({ jobId: "job-visible" })} examLabel="CKA" onSessionChange={() => {}} />);
 
     expect(constructed).not.toHaveBeenCalled();
+  });
+});
+
+describe("Ready on a device that cannot sit a hands-on exam", () => {
+  afterEach(() => {
+    matchMediaMock([]);
+    localStorage.removeItem("sim.desktopGateOverride");
+  });
+
+  const start = () => screen.queryByRole("button", { name: "Start the clock" });
+
+  test("a phone cannot start the clock, but can cancel", () => {
+    matchMediaMock([NARROW_QUERY, TOUCH_ONLY_QUERY]);
+    render(<Ready handsOn preparing={ready()} examLabel="CKA" onSessionChange={() => {}} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: strings.mobile.title })).toBeTruthy();
+    expect(start()).toBeNull();
+    expect(screen.getByText(strings.ready.gated)).toBeTruthy();
+    expect(screen.getByRole("button", { name: strings.cancelAttempt.button })).toBeTruthy();
+  });
+
+  test("a narrow desktop window can continue anyway, straight away", async () => {
+    matchMediaMock([NARROW_QUERY]);
+    const user = userEvent.setup();
+    render(<Ready handsOn preparing={ready()} examLabel="CKA" onSessionChange={() => {}} />);
+    expect(start()).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: strings.mobile.continueAnyway }));
+
+    expect(start()).not.toBeNull();
+  });
+
+  test("multiple choice is never gated", () => {
+    matchMediaMock([NARROW_QUERY, TOUCH_ONLY_QUERY]);
+    render(<Ready preparing={ready()} examLabel="KCNA" onSessionChange={() => {}} />);
+
+    expect(start()).not.toBeNull();
+  });
+});
+
+describe("Ready cancel", () => {
+  test("offers a cancel behind a confirm dialog", async () => {
+    const user = userEvent.setup();
+    render(<Ready preparing={ready()} examLabel="CKA" onSessionChange={() => {}} />);
+
+    await user.click(screen.getByRole("button", { name: strings.cancelAttempt.button }));
+
+    expect(screen.getByRole("dialog", { name: strings.cancelAttempt.title })).toBeTruthy();
   });
 });

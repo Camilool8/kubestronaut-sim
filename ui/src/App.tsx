@@ -23,11 +23,13 @@ import { Exam, ExamGateControls } from "./screens/Exam";
 import { McqExam } from "./screens/McqExam";
 import { Progress } from "./screens/Progress";
 import { Score } from "./screens/Score";
-import { DesktopRequired, gateOverridden, useDesktopGate } from "./components/DesktopRequired";
+import { DesktopRequired, useDesktopGate, useGateOverridden } from "./components/DesktopRequired";
 import { NavBar, type Crumb, type NavItem } from "./components/NavBar";
 import { NavMenuItem, NavMenuSection } from "./components/NavMenu";
 import { BackgroundJobChip } from "./components/BackgroundJobChip";
+import { NewAttemptDialog, newAttemptLosesReview } from "./components/NewAttemptDialog";
 import { ControlProgress } from "./components/ControlProgress";
+import { LoadingScreen } from "./components/LoadingScreen";
 import { ToastLayer } from "./components/Toast";
 import { TopProgress } from "./components/TopProgress";
 import { ScreenTransition } from "./components/ScreenTransition";
@@ -78,9 +80,7 @@ export default function App() {
     return (
       <>
         <TopProgress />
-        <div className="loading-screen" role="status">
-          {state.error ? strings.app.cannotReach(state.error) : strings.app.loading}
-        </div>
+        <LoadingScreen error={state.error} />
       </>
     );
   }
@@ -175,8 +175,10 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
 
   const gateVerdict = useDesktopGate();
 
+  const gateOverride = useGateOverridden();
+
   const gateBlocked =
-    gateVerdict === "blocked" || (gateVerdict === "narrow" && !gateOverridden());
+    gateVerdict === "blocked" || (gateVerdict === "narrow" && !gateOverride);
 
   const [exam, setExam] = useState<ExamInfo | null>(null);
 
@@ -212,7 +214,7 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
     if (isEnvironmentStarting(err) || wasBusy.current) return;
     pollToastId.current = toastStore.push({
       kind: "warning",
-      message: strings.app.cannotReach(String(err)),
+      message: strings.app.cannotReach,
       dedupeKey: "session-poll",
     });
   }, []);
@@ -323,6 +325,14 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
     () => runControlAction(startControlReset),
     [runControlAction],
   );
+  const [askNewAttempt, setAskNewAttempt] = useState(false);
+  // From the menu: clears a stale #/results/<qid> so the reset lands on the
+  // exam list rather than a solutions URL.
+  const leaveResults = () => {
+    setAskNewAttempt(false);
+    navigate("/exams");
+    handleNewAttempt();
+  };
 
   const handleRetry = useCallback(
     (op: string, bank: string) =>
@@ -440,9 +450,7 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
     screen = <BootProgress boot={boot} onRetry={handleNewAttempt} />;
   } else if (!session) {
     screen = (
-      <div className="loading-screen" role="status">
-        {pollError ? strings.app.cannotReach(pollError) : strings.app.loading}
-      </div>
+      <LoadingScreen error={pollError} />
     );
   } else {
     switch (session.state) {
@@ -451,10 +459,15 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
           <Ready
             preparing={session.preparing}
             examLabel={examLabel}
+            handsOn={!isMcq}
             onSessionChange={applySession}
           />
         ) : session.preparing ? (
-          <Preparing preparing={session.preparing} detail={seedDetail} />
+          <Preparing
+            preparing={session.preparing}
+            detail={seedDetail}
+            onSessionChange={applySession}
+          />
         ) : onProgress ? (
           <Progress catalogVersion={catalogVersion} hosted={hosted !== undefined} />
         ) : modeBankId ? (
@@ -531,10 +544,8 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
                   icon="grid"
                   label={strings.control.newAttempt}
                   onSelect={() => {
-                    // Clears a stale #/results/<qid> so the reset lands on the
-                    // exam list rather than a solutions URL.
-                    navigate("/exams");
-                    handleNewAttempt();
+                    if (newAttemptLosesReview(session.mode)) setAskNewAttempt(true);
+                    else leaveResults();
                   }}
                 />
               </NavMenuSection>
@@ -579,6 +590,13 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
         </ScreenTransition>
       </main>
       <ToastLayer />
+      {askNewAttempt && session?.state === "ended" && (
+        <NewAttemptDialog
+          mode={session.mode}
+          onConfirm={leaveResults}
+          onClose={() => setAskNewAttempt(false)}
+        />
+      )}
       {session?.state === "running" && pageTitle === null && (
         <ExamTabTitle session={session} fetchedAt={fetchedAt} label={examLabel} />
       )}
