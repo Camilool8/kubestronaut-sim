@@ -43,6 +43,7 @@ type Controller struct {
 	Instances      []string
 	HTTPClient     *http.Client
 	VerifyBudget   time.Duration
+	RemoveBudget   time.Duration
 	VerifyInterval time.Duration
 
 	Catalog      *catalog.Catalog
@@ -59,7 +60,9 @@ var (
 			"podman rmi -af >/dev/null 2>&1 || true"}
 	registryWipeCmd = []string{"sh", "-c",
 		"rm -rf /var/lib/registry/docker/registry/v2/repositories/* 2>/dev/null || true"}
-	bootstrapCmd = []string{"bash", "-c", ". /banks/_lib/aux-cluster.sh && aux_delete_all || true; kind delete cluster --name sim || true; /opt/sim/bootstrap.sh"}
+	removeClusters = ". /banks/_lib/aux-cluster.sh && aux_delete_all || true; kind delete cluster --name sim"
+	removeCmd      = []string{"bash", "-c", removeClusters}
+	bootstrapCmd   = []string{"bash", "-c", removeClusters + " || true; /opt/sim/bootstrap.sh"}
 )
 
 func (c *Controller) wipeCandidateState(ctx context.Context, jobID string) error {
@@ -163,7 +166,7 @@ func (c *Controller) runReset(jobID string, mcq bool) {
 	c.Store.Complete(jobID)
 }
 
-func switchPhases(mcq, provision bool) []job.PhaseSpec {
+func switchPhases(mcq, provision, oldCluster bool) []job.PhaseSpec {
 	if provision {
 		phases := []job.PhaseSpec{{ID: "write-bank", Label: "Select the exam"}}
 		if !mcq {
@@ -178,13 +181,17 @@ func switchPhases(mcq, provision bool) []job.PhaseSpec {
 		)
 	}
 	if mcq {
-		return []job.PhaseSpec{
+		phases := []job.PhaseSpec{
 			{ID: "end-session", Label: "End session and lock desktop"},
 			{ID: "wipe-instances", Label: "Wipe instance work directories"},
 			{ID: "write-bank", Label: "Activate the new exam bank"},
 			{ID: "restart-facilitator", Label: "Restart exam services"},
 			{ID: "verify", Label: "Verify the new exam is live"},
 		}
+		if oldCluster {
+			phases = append(phases, job.PhaseSpec{ID: "remove-cluster", Label: "Remove the previous exam's cluster"})
+		}
+		return phases
 	}
 	return []job.PhaseSpec{
 		{ID: "end-session", Label: "End session and lock desktop"},
@@ -207,7 +214,9 @@ func (c *Controller) StartSwitch(bank string) (job.Job, error) {
 	}
 	mcq := c.bankIsMCQ(bank)
 
-	provision := c.activeBank() == ""
+	outgoing := c.activeBank()
+	provision := outgoing == ""
+	oldCluster := mcq && !provision && !c.bankIsMCQ(outgoing)
 
 	if (!mcq || len(c.RestartExtra) > 0) && !c.canRestart() {
 		return job.Job{}, ErrRestartUnavailable
@@ -225,15 +234,15 @@ func (c *Controller) StartSwitch(bank string) (job.Job, error) {
 	if provision {
 		op = "provision"
 	}
-	j, err := c.Store.Begin(op, bank, switchPhases(mcq, provision))
+	j, err := c.Store.Begin(op, bank, switchPhases(mcq, provision, oldCluster))
 	if err != nil {
 		return job.Job{}, err
 	}
-	go c.runSwitch(j.ID, bank, mcq, provision)
+	go c.runSwitch(j.ID, bank, mcq, provision, oldCluster)
 	return j, nil
 }
 
-func (c *Controller) runSwitch(jobID, bank string, mcq, provision bool) {
+func (c *Controller) runSwitch(jobID, bank string, mcq, provision, oldCluster bool) {
 	ctx := context.Background()
 
 	if !provision {
@@ -288,6 +297,18 @@ func (c *Controller) runSwitch(jobID, bank string, mcq, provision bool) {
 	if err := c.verifyExamName(ctx, bank); err != nil {
 		c.Store.Fail(jobID, err.Error())
 		return
+	}
+
+	if oldCluster {
+		// Switching back builds a new cluster, so all this one can do is hold
+		// gigabytes of memory. The new exam runs without it, so a removal that
+		// fails or hangs is not worth failing the switch for.
+		c.Store.StartPhase(jobID, "remove-cluster")
+		removing, cancel := context.WithTimeout(ctx, c.RemoveBudget)
+		defer cancel()
+		if err := c.execChecked(removing, jobID, "remove-cluster", "k8s-env", removeCmd); err != nil {
+			c.Store.AppendLog(jobID, "the previous exam's cluster was not removed: "+err.Error())
+		}
 	}
 
 	c.Store.Complete(jobID)

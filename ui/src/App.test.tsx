@@ -938,7 +938,7 @@ describe("App start gate and tab titles", () => {
         { timeout: 4000 },
       ),
     ).toBeInTheDocument();
-    expect(document.title).toBe("Ready to start · CKA");
+    await waitFor(() => expect(document.title).toBe("Ready to start · CKA"));
     expect(screen.queryByRole("timer")).toBeNull();
     expect(begins).toBe(0);
   });

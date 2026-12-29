@@ -160,51 +160,24 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Not under the version yet: that has to wait for the signature.
       - name: One tag for both processor types
         run: |
           set -euo pipefail
           for image in $(jq -r '.[]' <<<"$BUILT"); do
-            docker buildx imagetools create -t "$REPO$image:$VERSION" \
+            docker buildx imagetools create -t "$REPO$image:$VERSION-index" \
               "$REPO$image:$VERSION-amd64" "$REPO$image:$VERSION-arm64"
           done
-          jq -r '.[] | "\(.image) \(.from)"' <<<"$REUSE" | while read -r image from; do
-            docker buildx imagetools create -t "$REPO$image:$VERSION" "$REPO$image:$from"
-          done
 
-      - name: Every image is there for both
-        run: |
-          set -euo pipefail
-          : > built.txt
-          for image in $(jq -r '.[]' <<<"$BUILT") $(jq -r '.[].image' <<<"$REUSE"); do
-            ref="$REPO$image:$VERSION"
-            docker buildx imagetools inspect "$ref" --format '{{json .Manifest}}' > manifest.json
-            for arch in amd64 arm64; do
-              jq -e --arg a "$arch" 'any(.manifests[]; .platform.architecture == $a)' manifest.json >/dev/null \
-                || { echo "$ref has no $arch image" >&2; exit 1; }
-            done
-            digest=$(jq -r .digest manifest.json)
-            echo "$ref $digest"
-            if jq -e --arg i "$image" 'index($i)' <<<"$BUILT" >/dev/null; then
-              echo "${digest#sha256:}  $REPO$image" >> built.txt
-            fi
-          done
-
-      # Last, and only once all of them are published: `latest` never points at
-      # half a release. Publishing an older version again leaves it alone.
-      - name: Move latest
+      - name: List what was built
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          newest=$(gh api "repos/$GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name' \
-            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-          if [ "$newest" != "$VERSION" ]; then
-            echo "$VERSION is not the newest release ($newest is), so latest stays"
-            exit 0
-          fi
-          for image in $(jq -r '.[]' <<<"$BUILT") $(jq -r '.[].image' <<<"$REUSE"); do
-            docker buildx imagetools create -t "$REPO$image:latest" "$REPO$image:$VERSION"
-          done
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: python3 .github/scripts/image-tags.py built
 
       # Lets anyone check that an image was built here:
       #   gh attestation verify oci://docker.io/cjoga/kubestronaut-sim-hub:<version> -R <this repository>
@@ -213,3 +186,26 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: built.txt
+
+      - name: Every image gets the version
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: python3 .github/scripts/image-tags.py version
+
+      # Last, and only once all of them are published and signed: `latest` never
+      # points at half a release. Publishing an older version again leaves it alone.
+      - name: Move latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          if [ "$newest" != "$VERSION" ]; then
+            echo "$VERSION is not the newest release ($newest is), so latest stays"
+            exit 0
+          fi
+          python3 .github/scripts/image-tags.py latest

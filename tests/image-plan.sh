@@ -22,9 +22,11 @@ mkdir -p "$tmp/bin" "$tmp/repo"
 # words. $REGISTRY_ERROR answers every question with that error instead.
 export REG="$tmp/registry"
 mkdir -p "$REG"
+export ASKED="$tmp/asked"
 cat > "$tmp/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 [ "$1 $2 $3" = "buildx imagetools inspect" ] || { echo "unexpected: $*" >&2; exit 2; }
+echo "$4" >> "$ASKED"
 if [ -n "${REGISTRY_ERROR:-}" ]; then echo "ERROR: $REGISTRY_ERROR" >&2; exit 1; fi
 name=${4#docker.io/cjoga/kubestronaut-sim-}
 [ -f "$REG/$name" ] || { echo "ERROR: $4: not found" >&2; exit 1; }
@@ -70,6 +72,8 @@ git tag v0.1.1
 kept="banks@v0.1.0 desktop@v0.1.0 docs-proxy@v0.1.0 instance@v0.1.0 k8s-env@v0.1.0"
 ok "what changed is built, and what shows the version" "$(built v0.1.1)" "conductor facilitator hub"
 ok "the rest is carried over from the last release" "$(reused v0.1.1)" "$kept"
+: > "$ASKED"; run v0.1.1 > /dev/null
+ok "the registry is not asked about an image that is built anyway" "$(grep -cE 'conductor|facilitator|hub' "$ASKED")" "0"
 ok "every built image gets both processor types" \
   "$(field matrix v0.1.1 | jq -r '.include | map("\(.image)/\(.arch)/\(.runner)") | map(select(startswith("hub"))) | join(" ")')" \
   "hub/amd64/ubuntu-latest hub/arm64/ubuntu-24.04-arm"

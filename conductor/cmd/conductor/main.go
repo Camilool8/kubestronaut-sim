@@ -46,6 +46,7 @@ func main() {
 		Registry:       envOr("REGISTRY_SERVICE", "registry"),
 		HTTPClient:     &http.Client{Timeout: 15 * time.Second},
 		VerifyBudget:   90 * time.Second,
+		RemoveBudget:   3 * time.Minute,
 		VerifyInterval: 2 * time.Second,
 		Catalog:        cat,
 		BankFile:       envOr("BANK_FILE", "/shared/bank"),

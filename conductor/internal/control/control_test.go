@@ -52,6 +52,17 @@ func (f *fakeEngine) Exec(_ context.Context, containerID string, cmd []string, o
 	return f.execExit[service], f.execOut[service], nil
 }
 
+// hangingEngine never answers when a cluster is removed.
+type hangingEngine struct{ fakeEngine }
+
+func (h *hangingEngine) Exec(ctx context.Context, containerID string, cmd []string, onLine func(string)) (int, string, error) {
+	if strings.Contains(strings.Join(cmd, " "), "kind delete") {
+		<-ctx.Done()
+		return 0, "", ctx.Err()
+	}
+	return h.fakeEngine.Exec(ctx, containerID, cmd, onLine)
+}
+
 func (f *fakeEngine) Restart(_ context.Context, containerID string, _ int) error {
 	f.record("restart:" + strings.TrimPrefix(containerID, "id-"))
 	return nil
@@ -81,6 +92,7 @@ func newTestController(t *testing.T, eng Engine, facilitator string) *Controller
 		HTTPClient:     &http.Client{Timeout: 2 * time.Second},
 		VerifyBudget:   500 * time.Millisecond,
 		VerifyInterval: 10 * time.Millisecond,
+		RemoveBudget:   time.Second,
 	}
 }
 
@@ -380,7 +392,7 @@ func TestSwitchToMCQBankSkipsClusterRebuild(t *testing.T) {
 	eng := &fakeEngine{}
 	c := newTestController(t, eng, facilitator.URL)
 	c.Catalog = testCatalogWithMCQ(t)
-	c.BankFile = bankFileHolding(t, "ckad-mock-01")
+	c.BankFile = bankFileHolding(t, "cka-mock-01")
 	c.RestartExtra = []string{"docs-proxy", "facilitator"}
 
 	j, err := c.StartSwitch("kcna-mock")
@@ -404,8 +416,12 @@ func TestSwitchToMCQBankSkipsClusterRebuild(t *testing.T) {
 	}
 
 	calls := strings.Join(eng.recorded(), "\n")
-	if strings.Contains(calls, "exec:k8s-env") {
+	if strings.Contains(calls, "bootstrap.sh") {
 		t.Errorf("mcq switch ran the cluster rebuild:\n%s", calls)
+	}
+	// Nothing uses the old cluster again: switching back builds a new one.
+	if !strings.Contains(calls, "kind delete cluster --name sim") || !strings.Contains(calls, "aux_delete_all") {
+		t.Errorf("mcq switch left the previous exam's clusters running:\n%s", calls)
 	}
 	if strings.Contains(calls, "restart:instance-") {
 		t.Errorf("mcq switch restarted instances:\n%s", calls)
@@ -414,6 +430,88 @@ func TestSwitchToMCQBankSkipsClusterRebuild(t *testing.T) {
 		if !strings.Contains(calls, needle) {
 			t.Errorf("engine calls missing %q:\n%s", needle, calls)
 		}
+	}
+}
+
+func TestSwitchToMCQBankKeepsTheClusterUntilTheNewExamIsLive(t *testing.T) {
+	examName := "cka-mock-01"
+	facilitator := switchFacilitator(t, "idle", &examName)
+	defer facilitator.Close()
+
+	eng := &fakeEngine{}
+	c := newTestController(t, eng, facilitator.URL)
+	c.Catalog = testCatalogWithMCQ(t)
+	c.BankFile = bankFileHolding(t, "cka-mock-01")
+
+	if _, err := c.StartSwitch("kcna-mock"); err != nil {
+		t.Fatalf("StartSwitch: %v", err)
+	}
+	if snap := waitIdle(t, c.Store); snap.LastJob == nil || snap.LastJob.Error == "" {
+		t.Fatalf("switch job = %+v, want a failure", snap.LastJob)
+	}
+	if calls := strings.Join(eng.recorded(), "\n"); strings.Contains(calls, "kind delete") {
+		t.Errorf("the old exam is still being served and lost its cluster:\n%s", calls)
+	}
+}
+
+func TestSwitchToMCQBankDoesNotWaitForeverForARemoval(t *testing.T) {
+	examName := "kcna-mock"
+	facilitator := switchFacilitator(t, "idle", &examName)
+	defer facilitator.Close()
+
+	c := newTestController(t, &hangingEngine{}, facilitator.URL)
+	c.Catalog = testCatalogWithMCQ(t)
+	c.BankFile = bankFileHolding(t, "cka-mock-01")
+	c.RemoveBudget = 20 * time.Millisecond
+
+	if _, err := c.StartSwitch("kcna-mock"); err != nil {
+		t.Fatalf("StartSwitch: %v", err)
+	}
+	if snap := waitIdle(t, c.Store); snap.LastJob == nil || snap.LastJob.Error != "" {
+		t.Fatalf("switch job = %+v, want clean completion", snap.LastJob)
+	}
+}
+
+func TestSwitchToMCQBankSurvivesAClusterThatCannotBeRemoved(t *testing.T) {
+	examName := "kcna-mock"
+	facilitator := switchFacilitator(t, "idle", &examName)
+	defer facilitator.Close()
+
+	eng := &fakeEngine{execExit: map[string]int{"k8s-env": 1}}
+	c := newTestController(t, eng, facilitator.URL)
+	c.Catalog = testCatalogWithMCQ(t)
+	c.BankFile = bankFileHolding(t, "cka-mock-01")
+
+	if _, err := c.StartSwitch("kcna-mock"); err != nil {
+		t.Fatalf("StartSwitch: %v", err)
+	}
+	if snap := waitIdle(t, c.Store); snap.LastJob == nil || snap.LastJob.Error != "" {
+		t.Fatalf("switch job = %+v, want clean completion", snap.LastJob)
+	}
+}
+
+func TestSwitchBetweenMCQBanksRemovesNoCluster(t *testing.T) {
+	examName := "kcna-mock"
+	facilitator := switchFacilitator(t, "idle", &examName)
+	defer facilitator.Close()
+
+	eng := &fakeEngine{}
+	c := newTestController(t, eng, facilitator.URL)
+	c.Catalog = testCatalogWithMCQ(t)
+	c.BankFile = bankFileHolding(t, "kcna-mock")
+
+	j, err := c.StartSwitch("kcna-mock")
+	if err != nil {
+		t.Fatalf("StartSwitch: %v", err)
+	}
+	for _, p := range j.Phases {
+		if p.ID == "remove-cluster" {
+			t.Error("the job advertises removing a cluster that is not there")
+		}
+	}
+	waitIdle(t, c.Store)
+	if calls := strings.Join(eng.recorded(), "\n"); strings.Contains(calls, "kind delete") {
+		t.Errorf("there was no cluster to remove:\n%s", calls)
 	}
 }
 
