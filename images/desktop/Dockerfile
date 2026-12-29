@@ -29,7 +29,9 @@ COPY --chown=candidate:candidate assets/autostart /home/candidate/.config/autost
 COPY --chown=candidate:candidate assets/panel /home/candidate/.config/xfce4/panel
 COPY --chown=candidate:candidate assets/xfconf /home/candidate/.config/xfce4/xfconf/xfce-perchannel-xml
 COPY --chown=candidate:candidate assets/terminalrc /home/candidate/.config/xfce4/terminal/terminalrc
-RUN chmod +x /home/candidate/Desktop/*.desktop
+# The copy is what the entrypoint puts back for a new attempt.
+RUN chmod +x /home/candidate/Desktop/*.desktop \
+    && mkdir -p /usr/share/sim/clean && cp -a --parents /home/candidate /usr/share/sim/clean/
 
 COPY --from=opener /out/sim-opener /usr/local/bin/sim-opener
 

@@ -44,6 +44,7 @@ func main() {
 		Instances:      instances,
 
 		Registry:       envOr("REGISTRY_SERVICE", "registry"),
+		Desktop:        envOr("DESKTOP_SERVICE", "desktop"),
 		HTTPClient:     &http.Client{Timeout: 15 * time.Second},
 		VerifyBudget:   90 * time.Second,
 		RemoveBudget:   3 * time.Minute,

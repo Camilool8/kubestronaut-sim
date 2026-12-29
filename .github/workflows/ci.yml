@@ -35,6 +35,8 @@ jobs:
         run: bash tests/check-dockerd-config.sh
       - name: Multiple-choice boot needs no cluster
         run: bash tests/check-mcq-boot.sh
+      - name: A new attempt starts on clean machines
+        run: bash tests/check-clean-machines.sh
       - name: Failing-check evidence
         run: bash tests/check-evidence.sh
       - name: Expected-document pairing
