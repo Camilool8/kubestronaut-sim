@@ -5,6 +5,7 @@
 set -uo pipefail
 . /banks/_lib/checks.sh
 
+AUX=/home/candidate/.kube/aux-join
 NODE=aux-join-worker
 
 # Whether a service starts at boot is written on the machine and nowhere in the
@@ -32,10 +33,12 @@ evidence() {
   exit 1
 }
 
-# An enabled kubelet with no cluster to go to brings back no node.
-[ "$joined" = true ] || {
-  echo "${NODE} has not joined a cluster, so there is no node to come back"
-  evidence "kubeadm join writes the credentials of the kubelet to /etc/kubernetes/kubelet.conf, and that file is not there."
+# An enabled kubelet brings back a node only if the machine is one, under the
+# name the task asks for.
+registered=$(kubectl --kubeconfig "$AUX" --request-timeout=5s get node "$NODE" -o name 2>/dev/null)
+[ "$joined" = true ] && [ -n "$registered" ] || {
+  echo "${NODE} is not a node of aux-join, so there is no node to come back"
+  evidence "kubeadm join writes the credentials of the kubelet to /etc/kubernetes/kubelet.conf, and the kubelet then registers the machine as a node under its own name. One of the two is missing: the pane shows the file, and 'kubectl --kubeconfig ~/.kube/aux-join get nodes' shows the names."
   exit 1
 }
 

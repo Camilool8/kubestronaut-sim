@@ -27,6 +27,5 @@ is a setting of `systemd`:
 systemctl is-enabled kubelet
 ```
 
-The label goes on the Node object, through the API of `aux-join`. The new
-machine has no admin kubeconfig, so do it from the control plane, or from this
-instance with `--kubeconfig ~/.kube/aux-join`.
+The label goes on the Node object, through the API of `aux-join`. Do it from this
+instance, with `--kubeconfig ~/.kube/aux-join`.
