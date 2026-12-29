@@ -6,7 +6,16 @@
 set -uo pipefail
 . /banks/_lib/checks.sh
 
+hash=$(kubectl get ns carina \
+  -o jsonpath='{.metadata.annotations.sim/ledger-password-sha256}' 2>/dev/null)
 dep=$(kubectl -n carina get deploy ledger -o json 2>/dev/null) || dep=''
+[ -n "$hash" ] || {
+  echo "Namespace carina is not the one this question seeded"
+  show_actual text "$(kubectl get ns carina 2>/dev/null)"
+  show_why "The password is compared with a mark on the Namespace, which is lost when the Namespace is deleted and made again. Rebuild the environment to get the question back."
+  exit 1
+}
+
 [ -n "$dep" ] || {
   echo "no Deployment named ledger in Namespace carina"
   show_why "There is no Deployment to read the password in."
@@ -18,12 +27,12 @@ dep=$(kubectl -n carina get deploy ledger -o json 2>/dev/null) || dep=''
 pod=$(
   uid=$(printf '%s' "$dep" | jq -r .metadata.uid)
   rev=$(printf '%s' "$dep" | jq -r '.metadata.annotations["deployment.kubernetes.io/revision"]')
-  hash=$(kubectl -n carina get rs -o json 2>/dev/null | jq -r --arg uid "$uid" --arg rev "$rev" '
+  rs_hash=$(kubectl -n carina get rs -o json 2>/dev/null | jq -r --arg uid "$uid" --arg rev "$rev" '
     .items[]
     | select(any(.metadata.ownerReferences[]?; .uid == $uid)
              and .metadata.annotations["deployment.kubernetes.io/revision"] == $rev)
     | .metadata.labels["pod-template-hash"]')
-  [ -n "$hash" ] && kubectl -n carina get pod -l "pod-template-hash=$hash" -o json 2>/dev/null | jq -r '
+  [ -n "$rs_hash" ] && kubectl -n carina get pod -l "pod-template-hash=$rs_hash" -o json 2>/dev/null | jq -r '
     [.items[]
      | select(.metadata.deletionTimestamp == null
               and any(.status.containerStatuses[]?; .name == "app" and .ready))
@@ -33,8 +42,6 @@ pod=$(
 in_pod() { [ -n "$pod" ] && timeout 8 kubectl -n carina exec "$pod" -c app -- "$@" 2>/dev/null; }
 
 file=/etc/ledger/db/password
-hash=$(kubectl get ns carina \
-  -o jsonpath='{.metadata.annotations.sim/ledger-password-sha256}' 2>/dev/null)
 is_password() { [ -n "$hash" ] && [ "$(sha256sum | cut -d' ' -f1)" = "$hash" ]; }
 
 mounted=$(printf '%s' "$dep" | jq -r --arg file "$file" '
@@ -53,12 +60,14 @@ in_pod cat "$file" | is_password && right=true
 options=$(in_pod cat /proc/mounts | awk -v f="$file" '
   ($2 == f || index(f, $2 "/") == 1) && length($2) >= n { n = length($2); o = $4 }
   END { print o }')
-# Every word of the template that could be the password, 16 hexadecimal digits.
+# The password is 16 hexadecimal digits. Try every place in the template where it
+# could start, so that text written right before or after it does not hide it.
 plain=0
-while read -r word; do
-  [ -n "$word" ] || continue
-  printf '%s' "$word" | is_password && plain=$((plain + 1))
-done <<< "$(printf '%s' "$dep" | jq -r '.spec.template | .. | strings' | grep -oE '[0-9a-f]{16}')"
+while read -r run; do
+  for ((i = 0; i + 16 <= ${#run}; i++)); do
+    printf '%s' "${run:i:16}" | is_password && plain=$((plain + 1))
+  done
+done <<< "$(printf '%s' "$dep" | jq -r '.spec.template | .. | strings' | grep -oE '[0-9a-f]{16,}')"
 
 read_only() { case ",$options," in *,ro,*) return 0 ;; *) return 1 ;; esac; }
 file_ok() { [ "$mounted" = true ] && [ "$right" = true ] && read_only; }

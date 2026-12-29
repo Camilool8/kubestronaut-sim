@@ -38,13 +38,13 @@ evidence() {
 }
 
 # A template tied to host names covers the nodes of today and no node that joins
-# later.
+# later. Affinity terms are alternatives, so all of them have to name hosts.
 pinned=$(printf '%s' "$ds" | jq -r '.spec.template.spec
-  | [(.nodeSelector // {} | keys[]),
-     (.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[]?
-      | (.matchExpressions[]?, .matchFields[]?)
-      | select(.operator == "In") | .key)]
-  | any(. == "kubernetes.io/hostname" or . == "metadata.name")' 2>/dev/null)
+  | def by_name: any((.matchExpressions[]?, .matchFields[]?);
+      .operator == "In" and (.key == "kubernetes.io/hostname" or .key == "metadata.name"));
+    ([.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[]?]) as $terms
+  | (.nodeSelector // {} | has("kubernetes.io/hostname"))
+    or (($terms | length) > 0 and all($terms[]; by_name))' 2>/dev/null)
 
 everywhere() {
   [ "$pinned" != true ] && [ -n "$nodes" ] && [ "$(printf '%s\n' "$covered" | grep -v '^$' | sort)" = "$(printf '%s\n' "$nodes" | grep -v '^$' | sort)" ]

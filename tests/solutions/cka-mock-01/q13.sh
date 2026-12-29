@@ -42,7 +42,11 @@ wait_api 120
 #    is the one that runs. -y answers the confirmation prompt; there is no
 #    terminal on the far end of this to answer it interactively.
 #    Takes a couple of minutes: each component is replaced and waited for.
-node_sh "/opt/packages/kubeadm upgrade apply ${TARGET} -y"
+#    SystemVerification reads the configuration of the host's kernel, which a
+#    node that is a container only finds when the kernel carries it itself, as
+#    the ones of Docker Desktop do and those of most distributions do not.
+node_sh "/opt/packages/kubeadm upgrade apply ${TARGET} -y \
+  --ignore-preflight-errors=SystemVerification"
 
 wait_api 180
 

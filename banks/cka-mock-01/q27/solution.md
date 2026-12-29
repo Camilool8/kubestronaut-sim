@@ -65,8 +65,9 @@ In the editor, make the container and the Pod spec read like this:
             secretName: ledger-db
 ```
 
-Copy the password before you edit the Deployment. After that it is only
-left in the old revisions. `--from-literal` stores it as it is; `echo`
+Copy the password before you edit the Deployment. If you forgot, an older
+revision still shows it: `k -n carina rollout history deploy/ledger
+--revision=1`. `--from-literal` stores it as it is; `echo`
 into a file would add a line break and make it a different password.
 
 Delete the `value:` line under `LEDGER_MODE` and the whole

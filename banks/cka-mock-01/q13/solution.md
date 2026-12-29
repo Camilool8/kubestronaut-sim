@@ -69,6 +69,12 @@ somewhere in the middle rather than at the start. The staged version is
 /opt/packages/kubeadm upgrade apply v1.37.1 -y
 ```
 
+If it stops with `[ERROR SystemVerification]`, run it again with
+`--ignore-preflight-errors=SystemVerification`. `kubeadm` looks for the
+configuration of the running kernel, and most Linux distributions keep that in
+a file this container does not have. On a real node the check can read it, so
+do not make a habit of the flag: it also hides real problems.
+
 Roughly two and a half minutes, and worth watching. It renews the control-plane
 certificates, records the new version in the cluster's kubeadm configuration,
 and then replaces the static Pod manifests one component at a time — etcd first,

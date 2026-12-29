@@ -10,10 +10,7 @@ kubectl -n carina create configmap ledger-config \
   --dry-run=client -o yaml | kubectl apply -f -
 password=$(kubectl -n carina get deploy ledger -o json \
   | jq -r '.spec.template.spec.containers[0].env[]
-           | select(.name == "LEDGER_PASSWORD") | .value // empty')
-# Run again after it has worked once, the Deployment no longer has the password.
-[ -n "$password" ] || password=$(kubectl -n carina get secret ledger-db -o json \
-  | jq -r '.data.password | @base64d')
+           | select(.name == "LEDGER_PASSWORD") | .value')
 kubectl -n carina create secret generic ledger-db \
   --from-literal=password="$password" \
   --dry-run=client -o yaml | kubectl apply -f -
