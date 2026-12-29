@@ -130,9 +130,10 @@ cat > "$tmp/bin/docker" <<'EOF'
 #!/usr/bin/env bash
 case "$DOCKER $1" in
   fails*) exit 1 ;;
-  "gone inspect") exit 1 ;;
+  "gone inspect"|"no-inspect inspect") exit 1 ;;
   "gone ps") ;;
-  *ps) echo c0ffee ;;
+  # Only a question that also finds a stopped control plane gets an answer.
+  *ps) [ "$*" != 'ps -aq --filter name=^sim-control-plane$' ] || echo c0ffee ;;
   "ok inspect") echo "$ETCD_DIR" ;;
   "old inspect") echo ;;
 esac
@@ -152,6 +153,7 @@ ok "boot: the data was not kept"            "$(boot ok $'sim\n' old)"      "went
 ok "boot: the control plane is gone"        "$(boot ok $'sim\n' gone)"     "went-on "
 ok "boot: kind cannot answer"               "$(boot fails $'sim\n' ok)"    "stopped member"
 ok "boot: docker cannot answer"             "$(boot ok $'sim\n' fails)"    "stopped member"
+ok "boot: docker cannot say where the data is" "$(boot ok $'sim\n' no-inspect)" "stopped member"
 
 echo "aux-cluster: ${PASS} passed, ${FAIL} failed"
 [ "$FAIL" -eq 0 ]
