@@ -30,8 +30,9 @@ kubectl get ns ara --show-labels
 # pod-security.kubernetes.io/enforce=restricted
 ```
 
-A Deployment is not a Pod, so `enforce` never refuses it. This one was also there
-before the rule. That is why it looks healthy and only its ReplicaSet complains.
+`enforce` looks at a Pod only when the Pod is created. The old Pods kept running
+after the rule came, and nothing looked wrong until they had to be replaced. A
+Deployment is not a Pod, so it is never refused: only its ReplicaSet complains.
 
 ## Give the Pods what the level asks for
 
@@ -78,11 +79,21 @@ and then stays in `CreateContainerConfigError`, because the image starts as root
 
 ```bash
 kubectl label ns ara-legacy pod-security.kubernetes.io/warn=baseline
-# Warning: existing pods in namespace "ara-legacy" violate the new PodSecurity ...
+# namespace/ara-legacy labeled
 ```
 
-That warning is the label at work. There is one label per mode, and each one
-takes a level (`privileged`, `baseline` or `restricted`):
+The label says nothing yet. It speaks when somebody sends a Pod, or an object
+that makes Pods. Try it with a Pod that is sent and not stored:
+
+```bash
+kubectl -n ara-legacy run test --image=busybox:1.37 --dry-run=server \
+  --overrides='{"spec": {"hostPID": true}}'
+# Warning: would violate PodSecurity "baseline:latest": host namespaces (hostPID=true)
+# pod/test created (server dry run)
+```
+
+There is one label per mode, and each one takes a level (`privileged`, `baseline`
+or `restricted`):
 
 | Label | A Pod that breaks the level |
 |---|---|
@@ -96,4 +107,7 @@ server without changing anything:
 ```bash
 kubectl label --dry-run=server --overwrite ns ara-legacy \
   pod-security.kubernetes.io/enforce=baseline
+# Warning: existing pods in namespace "ara-legacy" violate the new PodSecurity
+#   enforce level "baseline:latest"
+# Warning: scanner-...: host namespaces
 ```

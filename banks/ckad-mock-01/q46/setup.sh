@@ -10,7 +10,6 @@ kubectl delete ns "$NS" "$LEGACY" --ignore-not-found --wait --timeout=120s >/dev
 
 kubectl create ns "$NS"
 kubectl create ns "$LEGACY"
-kubectl label ns "$NS" pod-security.kubernetes.io/enforce=restricted >/dev/null
 
 kubectl apply -f - <<YAML
 apiVersion: apps/v1
@@ -64,6 +63,11 @@ spec:
           image: busybox:1.37
           command: [sleep, infinity]
 YAML
+
+# In the order of the story: the Pods ran, the rule came, the Pods were removed.
+kubectl -n "$NS" rollout status deploy/intake --timeout=120s >/dev/null
+kubectl label ns "$NS" pod-security.kubernetes.io/enforce=restricted >/dev/null
+kubectl -n "$NS" delete pod --all --wait >/dev/null
 
 # The refusal is the clue, so the attempt starts once it is there to be read.
 for _ in $(seq 30); do

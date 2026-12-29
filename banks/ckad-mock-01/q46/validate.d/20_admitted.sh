@@ -33,6 +33,21 @@ evidence() {
   exit 1
 }
 
+# An older version of the level asks for less, so the dry run would say yes to a
+# Pod that the rules of today refuse.
+version=$(printf '%s' "$labels" | jq -r '."pod-security.kubernetes.io/enforce-version" // "latest"' 2>/dev/null)
+[ "$version" = latest ] || {
+  echo "Namespace ${NS} enforces the restricted level of ${version}, not the latest one"
+  evidence "The label enforce-version picks the Kubernetes release whose rules count, and old releases ask for less. The task leaves the labels of the Namespace as they are, and there was no such label."
+  exit 1
+}
+
+[ -n "$pod" ] || {
+  echo "Deployment intake not found in Namespace ${NS}"
+  show_why "The Pods are judged by the template of this Deployment. The task changes it and does not replace it under another name."
+  exit 1
+}
+
 case "$answer" in
   *'violates PodSecurity'*|*'created (server dry run)'*) ;;
   *)

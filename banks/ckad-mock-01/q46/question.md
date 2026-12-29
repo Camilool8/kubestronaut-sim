@@ -1,6 +1,6 @@
 Deployment `intake` in Namespace `ara` asks for `2` replicas and has no Pods at
-all. Nobody changed the Deployment. The platform team made the rules of the
-Namespace stricter last night.
+all. Nobody changed the Deployment. Last night the platform team made the rules
+of the Namespace stricter. Later the old Pods were removed, and no new ones came.
 
 1. Find out why no Pod is created, and change the Deployment until both replicas
    are `Ready`. Everything in its Pods has to run as user ID `10001`.
