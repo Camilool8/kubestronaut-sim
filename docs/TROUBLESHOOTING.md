@@ -20,12 +20,12 @@ doctor before a first boot on a new machine.
 |---|---|---|
 | `docker : NOT REACHABLE` | Daemon not running, or your user cannot reach its socket | Start Docker Desktop, or add yourself to the `docker` group |
 | `compose : MISSING` | Compose v2 absent. The v1 `docker-compose` binary is not a substitute | Install the Compose v2 plugin |
-| `python3 : MISSING` | `./sim` reads JSON with `python3`. Bash launcher only — `.\sim.ps1 doctor` has no such check, since it parses JSON natively | Install `python3`. Without it, `up` prints no phases and spins until the boot budget expires |
+| `python3 : MISSING` | `./sim` reads JSON with `python3`. Bash launcher only — `.\sim.ps1 doctor` has no such check, since it parses JSON natively | Install `python3`. `up` stops and says so without it |
 | `RAM to docker : NGB << LOW` | Under 8GB reaches Docker. The desktop plus a two-node cluster wants ~9GB; the CKA bank's five-node cluster plus aux clusters wants ~12GB, worst case ~15-16GB | Raise the memory limit in Docker Desktop → Resources |
 | `disk for images : NGB << LOW` | Under 25GB free. The images alone are ~10GB | Free space, or `./sim purge` to drop an old install's volumes |
 | `warm volumes : none` | Not a fault — this is a cold first boot | Expect several minutes. Later boots resume |
 | `line endings : N script(s) have CRLF` | A clone made before `.gitattributes` existed checked out `sim`, the `.sh` scripts and `images/k8s-env/preload.txt` as CRLF | Nothing to do — `./sim up` or `.\sim.ps1 up` repairs them in place before building |
-| `exec /entrypoint.sh: no such file or directory` | An image was built from that CRLF checkout before a launcher's repair ever ran, so the corruption is baked into the image, not just the clone | `./sim up` or `.\sim.ps1 up` — it repairs the checkout, then rebuilds |
+| `exec /entrypoint.sh: no such file or directory` | An image was built from that CRLF checkout before a launcher's repair ever ran, so the corruption is baked into the image, not just the clone | `./sim up --build` or `.\sim.ps1 up --build` — it repairs the checkout, then rebuilds |
 | `env: 'bash\r': No such file or directory` when running `./sim` itself | `sim`'s own shebang line has a trailing `\r`, so the OS never gets far enough to run the repair inside it. Reachable only on a WSL or Git-Bash checkout made with an old Git for Windows, before it defaulted to LF | Re-clone, or force a re-checkout: `git ls-files -z \| xargs -0 rm -f && git checkout -- .` |
 | `.\sim.ps1 cannot be loaded because running scripts is disabled` | Windows blocks unsigned scripts by default | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or `powershell -ExecutionPolicy Bypass -File .\sim.ps1 up` |
 | `container OS : windows` | Docker Desktop is in Windows-containers mode | Right-click the tray icon → *Switch to Linux containers* |
@@ -35,9 +35,11 @@ doctor before a first boot on a new machine.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `The environment failed to start:` | `/api/boot` reported `failed` | Read the printed error, then `docker compose logs k8s-env` |
-| `Gave up waiting after 3600s.` | Boot budget elapsed. It may still be working | `docker compose logs -f k8s-env`. Raise with `SIM_BOOT_BUDGET=<seconds> ./sim up` |
-| `up` prints no phase lines and never finishes | `python3` is missing, so every poll yields an empty state | Install `python3` |
+| `The environment did not start` | The cluster or its questions could not be set up | Read the printed error, then `./sim logs k8s-env` |
+| `Still not ready after 60m 0s` | Boot budget elapsed. It may still be working | `./sim logs k8s-env`. Raise with `SIM_BOOT_BUDGET=<seconds> ./sim up` |
+| `Docker is not answering` | Docker is stopped, or still starting | Start it, wait until it says it is running, then run `up` again |
+| `Port 8080 is already in use` | Another program has it | Stop that program, or `SIM_PORT=8090 ./sim up` |
+| `The images could not be downloaded` | The printed lines say why: disk, network, or Docker Hub's download limit | What was already downloaded is kept, so run `up` again |
 | The UI shows boot progress, not the exam selector | Expected. The facilitator answers before the cluster is ready | Wait. The page shows the same phases the terminal does |
 | `API server not ready after 180s` on an `up` after a `down` | On older versions the cluster's network could land on the same subnet as a compose network recreated around it, and the API server's port then forwarded out of the wrong interface | Update, then `./sim up`. The boot detects the collision and rebuilds the cluster on a free range, which costs that attempt |
 | `kubectl` is `Forbidden` for `kubernetes-admin`, or every Namespace is gone, after `./sim down` and `./sim up` | On older versions etcd's data lived on a tmpfs that did not survive the k8s-env container, so the cluster resumed onto an empty etcd | Update, then `./sim up`. The boot rebuilds such a cluster once; after that, `down` and `up` keep it |

@@ -385,6 +385,10 @@ jobs:
           # a silent half-run. The step above already proves pwsh is here.
           PWSH_REQUIRED: "1"
         run: bash tests/check-sim-parity.sh
+      - name: What the launchers do
+        env:
+          PWSH_REQUIRED: "1"
+        run: bash tests/check-launcher.sh
       - name: Writes into /shared are atomic
         run: |
           if grep -rnE '>>?[[:space:]]*/shared/' images/ proxy/; then
@@ -426,3 +430,50 @@ jobs:
           if ($LASTEXITCODE -ne 1) { Write-Error "expected exit 1, got $LASTEXITCODE"; exit 1 }
           Write-Host "unknown command exits 1"
           exit 0
+      - name: What it does, on both PowerShells
+        shell: bash
+        run: |
+          PSH=powershell ONLY=sim.ps1 bash tests/check-launcher.sh > five.txt 2>&1 & five=$!
+          PSH=pwsh ONLY=sim.ps1 bash tests/check-launcher.sh > seven.txt 2>&1 & seven=$!
+          rc=0
+          wait "$five" || rc=1
+          wait "$seven" || rc=1
+          cat five.txt seven.txt
+          exit "$rc"
+
+  start:
+    name: Starts for real (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    env:
+      PRELOAD: none   # when this change means building: the cluster pulls instead
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the launcher compares with the release tag
+      # Published images when their sources are untouched, built ones otherwise:
+      # what a learner's copy does too.
+      - name: A multiple-choice exam
+        run: |
+          ./sim up kcna
+          curl -fsS http://localhost:8080/api/exam | jq -e '.questions | length > 0' >/dev/null
+      - name: An exam with a cluster
+        run: |
+          ./sim up ckad
+          docker compose exec -T instance-1 su - candidate -c 'kubectl get nodes'
+      - name: Stop, and come back to the same exam
+        run: |
+          ./sim down
+          ./sim up
+          test "$(curl -fsS http://localhost:8080/api/catalog | jq -r .active)" = ckad-mock-01
+          docker compose exec -T instance-1 su - candidate -c 'kubectl get nodes'
+      - name: What the containers said
+        if: failure()
+        run: |
+          tail -n 60 .sim/last-run.log
+          docker compose ps -a
+          docker compose logs --tail 60

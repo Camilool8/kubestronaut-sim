@@ -33,3 +33,4 @@ banks/**/*.txt
 .superpowers/
 docs/superpowers/
 **/.impeccable/
+.sim/

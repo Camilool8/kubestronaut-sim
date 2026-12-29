@@ -3,7 +3,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 cmd=${1:-help}
 
-UI=http://localhost:8080
+# The port of the last `up` counts until another one is given.
+if [ -z "${SIM_PORT:-}" ] && [ -f .sim/port ]; then SIM_PORT=$(tr -cd '0-9' < .sim/port); fi
+export SIM_PORT=${SIM_PORT:-8080}
+UI=http://localhost:$SIM_PORT
+LOG=.sim/last-run.log
+VERSION=$(sed -n 's/^appVersion:[[:space:]]*"\{0,1\}\([^"[:space:]]*\).*/\1/p' deploy/helm/kubestronaut-sim/Chart.yaml)
 
 json_field() { python3 -c "import json,sys; print(json.load(sys.stdin).get('$1',''))" 2>/dev/null || true; }
 
@@ -60,7 +65,7 @@ read_boot_fields() {
 # The trailing `|| true` keeps a failing `docker info` (or a missing
 # `docker` binary entirely, exit 127) from tripping `set -o pipefail` and
 # aborting doctor under `set -e` -- doctor's whole job is to survive that.
-docker_info_field() { docker info --format "$1" 2>/dev/null | tail -n1 || true; }
+docker_info_field() { limited 15 docker info --format "$1" 2>/dev/null | tail -n1 || true; }
 
 # A clone made before .gitattributes landed (5471f83) keeps a CRLF working
 # tree forever: git does not re-check-out files a pull did not otherwise
@@ -89,83 +94,489 @@ normalize_line_endings() {
   [ "$fixed" -eq 0 ] || echo "Repaired CRLF line endings in ${fixed} script(s) — they cannot run inside the containers."
 }
 
+# ------------------------------------------------------------------- screen
+#
+# `up` shows one line per step and keeps the output of docker in $LOG. A step
+# that fails shows the end of that file. SIM_VERBOSE=1, or --verbose, prints
+# everything instead.
+tty=0; [ -t 1 ] && tty=1
+columns=80
+if [ "$tty" = 1 ]; then columns=$( (stty size </dev/tty | cut -d' ' -f2) 2>/dev/null) || columns=80; fi
+case "$columns" in ''|0|*[!0-9]*) columns=80 ;; esac
+verbose=${SIM_VERBOSE:-0}
+good=""; bad=""; dim=""; off=""
+if [ "$tty" = 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  good=$(printf '\033[32m'); bad=$(printf '\033[31m'); dim=$(printf '\033[2m'); off=$(printf '\033[0m')
+fi
+case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+  *UTF-8*|*utf-8*|*UTF8*|*utf8*) tick="✓"; cross="✗" ;;
+  *) tick="ok"; cross="!!" ;;
+esac
+
+duration() {
+  if [ "$1" -lt 60 ]; then printf '%ss' "$1"; else printf '%sm %ss' $(($1 / 60)) $(($1 % 60)); fi
+}
+# The line of the step in progress. Only a terminal can redraw one.
+working() { # text, seconds so far
+  [ "$tty" = 1 ] || return 0
+  # A line that wraps cannot be redrawn. 16 is what the rest of it takes.
+  printf '\r\033[K  %s... %s%s%s' "$(printf '%s' "$1" | cut -c1-$((columns > 40 ? columns - 16 : 24)))" "$dim" "$(duration "$2")" "$off"
+}
+clear_line() { [ "$tty" = 0 ] || printf '\r\033[K'; }
+done_step() { # text, seconds
+  clear_line
+  if [ "$2" -gt 0 ]; then printf '  %s%s%s %s %s(%s)%s\n' "$good" "$tick" "$off" "$1" "$dim" "$(duration "$2")" "$off"
+  else printf '  %s%s%s %s\n' "$good" "$tick" "$off" "$1"; fi
+}
+failed_step() { clear_line; printf '  %s%s%s %s\n' "$bad" "$cross" "$off" "$1"; }
+
+# What to do about the failures people really hit, from the words docker uses.
+advice() {
+  if grep -qiE 'port is already allocated|address already in use|ports are not available' "$LOG"; then
+    echo "Another program is using a port the simulator needs."
+    echo "Stop it, or move the exam page to another port:  SIM_PORT=8090 ./sim up"
+  elif grep -qiE 'no space left on device' "$LOG"; then
+    echo "Docker has run out of disk space. See what uses it with:  docker system df"
+  elif grep -qiE 'toomanyrequests|too many requests|rate limit' "$LOG"; then
+    echo "Docker Hub limits downloads without an account. Run 'docker login', or try again later."
+  elif grep -qiE 'cannot connect to the docker daemon|is the docker daemon running' "$LOG"; then
+    echo "Docker stopped answering. Start it again, then run ./sim up."
+  elif grep -qiE 'no such host|timeout|timed out|connection refused|network is unreachable|TLS handshake' "$LOG"; then
+    echo "This looks like a network problem. Check the connection and run ./sim up again:"
+    echo "what was already downloaded is kept."
+  fi
+}
+explain_failure() {
+  local lines
+  if [ "$verbose" = 0 ]; then
+    echo
+    # The lines that say what went wrong, or the last ones when none does.
+    lines=$(grep -iE 'error|failed|denied|no space|429' "$LOG" | tail -n 4) || true
+    [ -n "$lines" ] || lines=$(grep -v '^[[:space:]]*$' "$LOG" | tail -n 12) || true
+    printf '%s\n' "$lines" | cut -c1-240 | sed 's/^[[:space:]]*/    /'
+  fi
+  echo
+  advice
+  echo "Everything docker printed is in $LOG"
+}
+
+child=""
+# shellcheck disable=SC2329  # called by the trap
+stop_child() { [ -z "$child" ] || kill "$child" 2>/dev/null || true; clear_line; exit 130; }
+
+# Runs a command as one step. The optional note is a function that prints how
+# far it has got.
+step() { # text while it runs, text when done, note function or "", command...
+  local doing=$1 finished=$2 note=$3 started=$SECONDS rc=0 more=""
+  shift 3
+  printf '\n$ %s\n' "$*" >> "$LOG"
+  if [ "$verbose" = 1 ]; then
+    echo "  $doing..."
+    "$@" 2>&1 | tee -a "$LOG" || rc=$?
+  else
+    [ "$tty" = 1 ] || echo "  $doing..."
+    "$@" >> "$LOG" 2>&1 &
+    child=$!
+    trap stop_child INT TERM
+    while kill -0 "$child" 2>/dev/null; do
+      [ -z "$note" ] || [ "$tty" = 0 ] || more=$("$note")
+      working "$doing${more:+, $more}" $((SECONDS - started))
+      sleep 1
+    done
+    wait "$child" || rc=$?
+    child=""
+    trap - INT TERM
+  fi
+  [ "$rc" != 0 ] || done_step "$finished" $((SECONDS - started))
+  return "$rc"
+}
+
+# A docker daemon that is starting, or stuck, accepts a call and never answers.
+limited() { # seconds, command...
+  local limit=$1 pid watch rc=0
+  shift
+  "$@" &
+  pid=$!
+  ( sleep "$limit"; kill "$pid" ) >/dev/null 2>&1 &
+  watch=$!
+  wait "$pid" 2>/dev/null || rc=$?
+  kill "$watch" 2>/dev/null || true
+  wait "$watch" 2>/dev/null || true
+  return "$rc"
+}
+
+# --------------------------------------------------------------------- up
+IMAGES="k8s-env instance desktop docs-proxy conductor facilitator"
+IMAGE_SOURCES="images/k8s-env images/instance images/desktop proxy conductor facilitator ui .dockerignore"
+
+image_refs() { local i; for i in $IMAGES; do echo "cjoga/kubestronaut-sim-$i:$SIM_VERSION"; done; echo registry:2; }
+images_here() { # how many of them docker has
+  # shellcheck disable=SC2046  # one argument per image
+  { docker image inspect --format '{{.Id}}' $(image_refs) 2>/dev/null || true; } | wc -l | tr -d ' '
+}
+download_note() { echo "$(images_here) of $(image_refs | wc -l | tr -d ' ') images"; }
+
+# Published images belong to the release this checkout is on. Files changed since
+# then are only in images built here.
+has_tag() { git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null 2>&1; }
+sources_changed() {
+  # Its own .git: a copy from a ZIP file may lie inside another repository.
+  { [ -e .git ] && command -v git >/dev/null 2>&1; } || return 1
+  if ! has_tag; then
+    # A shallow clone has no tags. Ask for this one, without a question.
+    ( export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
+      if [ -z "${GIT_SSH_COMMAND:-}${GIT_SSH:-}" ] && [ -z "$(git config core.sshCommand 2>/dev/null)" ]; then
+        export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10"
+      fi
+      limited 20 git fetch --quiet --no-tags origin "refs/tags/$VERSION:refs/tags/$VERSION" ) >/dev/null 2>&1 || true
+    has_tag || return 0
+  fi
+  # shellcheck disable=SC2086  # one argument per path
+  { git diff --quiet "$VERSION" -- $IMAGE_SOURCES \
+      && [ -z "$(git ls-files --others --exclude-standard -- $IMAGE_SOURCES)" ]; } 2>/dev/null && return 1
+  return 0
+}
+
+build_images() {
+  export SIM_VERSION=local
+  step "Building the images" "Images built" "" docker compose build || { failed_step "The images could not be built"; explain_failure; exit 1; }
+}
+
+get_images() {
+  if [ "$build" = 1 ]; then build_images; return; fi
+  if sources_changed; then
+    echo "  This copy has changes to the images, so they are built here."
+    build_images
+    return
+  fi
+  export SIM_VERSION=$VERSION
+  if [ "$(images_here)" = "$(image_refs | wc -l | tr -d ' ')" ]; then return; fi
+  : > "$LOG"
+  if step "Downloading $VERSION, a few GB the first time" "Images for $VERSION downloaded" download_note docker compose pull; then return; fi
+  if grep -qiE 'manifest unknown|manifest for .* not found|cjoga/[^ ]*: not found' "$LOG"; then
+    failed_step "The images for $VERSION are not published yet"
+    echo "  Building them here instead."
+    build_images
+    return
+  fi
+  failed_step "The images could not be downloaded"
+  explain_failure
+  exit 1
+}
+
+port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+check_ports() {
+  [ -z "$(docker compose ps -q --status running 2>/dev/null)" ] || return 0
+  local p owner
+  for p in "$SIM_PORT" 8081 8443 30080 30081 30082; do
+    port_busy "$p" || continue
+    owner=$(lsof -nP -iTCP:"$p" -sTCP:LISTEN 2>/dev/null | awk 'NR==2{print $1}' || true)
+    failed_step "Port $p is already in use${owner:+ by $owner}"
+    echo
+    if [ "$p" = "$SIM_PORT" ]; then
+      echo "Stop that program, or move the exam page to another port:  SIM_PORT=8090 ./sim up"
+    else
+      echo "The simulator needs it for the exercises. Stop that program, then run ./sim up again."
+    fi
+    exit 1
+  done
+}
+
+# `ckad` is enough to say ckad-mock-01.
+find_exam() { # name
+  local name d
+  name=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+  for d in "banks/$name" banks/"$name"-*; do
+    if [ -f "$d/exam.yaml" ]; then basename "$d"; return 0; fi
+  done
+  return 1
+}
+exam_names() { grep -l '^  certification:' banks/*/exam.yaml | sed 's#banks/\(.*\)/exam.yaml#\1#' | tr '\n' ' '; }
+
+environment_failed() { # the error
+  failed_step "The environment did not start"
+  echo
+  printf '    %s\n' "${1:-no reason was given}"
+  echo
+  echo "Full output:  ./sim logs k8s-env"
+  exit 1
+}
+gave_up() { # seconds, variable
+  failed_step "Still not ready after $(duration "$1")"
+  echo
+  echo "It may still be working. Watch it with:  ./sim logs k8s-env"
+  echo "Wait longer with:  $2=$(($1 * 2)) ./sim up"
+  exit 1
+}
+
+# Waits until the stack is up: `idle` with no exam loaded, `ready` with one.
+wait_for_boot() {
+  local started=$SECONDS last="" boot line limit name
+  while :; do
+    # With an exam loaded, its cluster is part of this wait.
+    if [ -n "$(active_exam)" ]; then limit=${SIM_BOOT_BUDGET:-3600}; name=SIM_BOOT_BUDGET
+    else limit=${SIM_SHELL_BUDGET:-300}; name=SIM_SHELL_BUDGET; fi
+    [ $((SECONDS - started)) -lt "$limit" ] || gave_up "$limit" "$name"
+    if boot=$(curl -fsS --max-time 5 "${UI}/api/boot" 2>/dev/null); then
+      read_boot_fields "$boot"
+      case "$state" in
+        idle|ready) break ;;
+        failed) environment_failed "$(printf '%s' "$boot" | json_field error)" ;;
+      esac
+      line="$label${detail:+, $detail}"
+      if [ "$tty" = 0 ] && [ -n "$line" ] && [ "$line" != "$last" ]; then echo "  $line"; last=$line; fi
+    fi
+    working "${line:-Starting}" $((SECONDS - started))
+    sleep 1
+  done
+  done_step "Simulator ready" $((SECONDS - started))
+}
+# Whether the containers hold an attempt, being prepared or running: replacing
+# them would replace the machines being worked on. Moves $UI to where it is.
+# 0: they do. 1: they do not. 2: they do not say.
+attempt_here() {
+  local port session tries=0
+  # Made but never started: a start that failed. Nobody has worked in them.
+  [ -n "$(docker compose ps -a -q facilitator 2>/dev/null)" ] || return 1
+  [ -z "$(docker compose ps -a -q --status created facilitator 2>/dev/null)" ] || return 1
+  # Stopped but not removed, as after a restart of the computer. Only the
+  # simulator itself knows what they hold.
+  if [ -z "$(docker compose ps -q --status running facilitator 2>/dev/null)" ]; then
+    mkdir -p "$(dirname "$LOG")"; : > "$LOG"
+    step "Looking for an attempt in the stopped containers" "Looked for an attempt in the stopped containers" "" \
+      docker compose start || return 2
+  fi
+  port=$(docker compose port facilitator 8080 2>/dev/null | sed -n 's/.*:\([0-9][0-9]*\)$/\1/p' | head -n 1) || return 2
+  [ -n "$port" ] || return 2
+  until session=$(curl -fsS --max-time 5 "http://localhost:$port/api/session" 2>/dev/null); do
+    tries=$((tries + 1))
+    [ "$tries" -lt 15 ] || return 2
+    sleep 1
+  done
+  # Preparing is told apart from the state, which is still `idle` then.
+  printf '%s' "$session" | python3 -c '
+import json, sys
+s = json.load(sys.stdin)
+sys.exit(0 if s.get("state") == "running" or s.get("preparing") else 1)' 2>/dev/null || return 1
+  SIM_PORT=$port
+  UI=http://localhost:$port
+}
+nothing_replaced() {
+  failed_step "The simulator does not say whether it holds an attempt, so nothing is replaced"
+  explain_failure
+  echo
+  echo "To give up an attempt that may be there and start with new machines:"
+  echo "  ./sim down, then ./sim up"
+  exit 1
+}
+active_exam() { curl -fsS --max-time 5 "${UI}/api/catalog" 2>/dev/null | json_field active; }
+
+# Asks the simulator to load an exam, the way the Exams page does.
+load_exam() { # exam
+  local started=$SECONDS last="" answer="" status line err job=""
+  # The page can be up before the service that builds clusters is: until that one
+  # has taken the request there is nothing to wait for.
+  while :; do
+    answer=$(curl -sS --max-time 30 -X POST -H 'Content-Type: application/json' \
+      -d "{\"bank\":\"$1\"}" "${UI}/api/control/switch" 2>/dev/null) || true
+    err=$(printf '%s' "$answer" | json_field error)
+    job=$(printf '%s' "$answer" | python3 -c 'import json,sys; print(json.load(sys.stdin)["job"]["id"])' 2>/dev/null) || job=""
+    if [ -n "$err" ]; then
+      # Refused because it is loading this exam already: the answer to an earlier
+      # request got lost, or an earlier ./sim up was stopped.
+      job=$(curl -fsS --max-time 5 "${UI}/api/control/status" 2>/dev/null | python3 -c '
+import json, sys
+job = json.load(sys.stdin).get("job") or {}
+print(job["id"] if job.get("bank") == sys.argv[1] else "")' "$1" 2>/dev/null) || job=""
+      [ -z "$job" ] || err=""
+    fi
+    if [ -n "$err" ] || [ -n "$job" ]; then break; fi
+    if [ $((SECONDS - started)) -ge 60 ]; then err="the simulator did not take the request"; break; fi
+    working "Loading $1" $((SECONDS - started))
+    sleep 1
+  done
+  if [ -n "$err" ]; then
+    failed_step "$1 was not loaded: $err"
+    if [ "$(curl -fsS --max-time 5 "${UI}/api/session" 2>/dev/null | json_field state)" = running ]; then
+      echo
+      echo "An attempt on $(active_exam) is in progress. End it at $UI first."
+    fi
+    exit 1
+  fi
+  while :; do
+    [ $((SECONDS - started)) -lt "${SIM_BOOT_BUDGET:-3600}" ] || gave_up "${SIM_BOOT_BUDGET:-3600}" SIM_BOOT_BUDGET
+    # The page restarts on the way, so an answer that does not come is normal.
+    if status=$(curl -fsS --max-time 5 "${UI}/api/control/status" 2>/dev/null); then
+      line=$(printf '%s' "$status" | python3 -c '
+import json, sys
+s = json.load(sys.stdin)
+if not s.get("busy"):
+    last = s.get("lastJob") or {}
+    lost = "loading was interrupted. Run ./sim up again."
+    print("done " + (last.get("error") or "" if last.get("id") == sys.argv[1] else lost))
+else:
+    p = next((p for p in (s.get("job") or {}).get("phases", []) if p.get("state") == "running"), {})
+    print("busy " + ", ".join(x for x in (p.get("label"), p.get("detail")) if x))' "$job" 2>/dev/null) || line="busy "
+      case "$line" in
+        "done ") break ;;
+        "done "*) environment_failed "${line#done }" ;;
+      esac
+      line=${line#busy }
+      if [ "$tty" = 0 ] && [ -n "$line" ] && [ "${line%%,*}" != "$last" ]; then echo "  $line"; last=${line%%,*}; fi
+    fi
+    working "${line:-Loading $1}" $((SECONDS - started))
+    sleep 1
+  done
+  done_step "$1 loaded" $((SECONDS - started))
+}
+
+bring_up() { # exam or ""
+  local mem active
+  mkdir -p "$(dirname "$LOG")"
+  : > "$LOG"
+  echo "Kubestronaut Simulator $VERSION"
+
+  if ! command -v docker >/dev/null 2>&1; then
+    failed_step "Docker is not installed"; echo; echo "See docs/install.md"; exit 1
+  fi
+  # Asked to run something: macOS has a python3 that only offers to install one.
+  local tool
+  for tool in "python3 -c 1" "curl --version"; do
+    # shellcheck disable=SC2086  # a command and its arguments
+    if ! $tool >/dev/null 2>&1; then
+      failed_step "${tool%% *} is missing, and ./sim needs it"; echo; echo "See docs/install.md"; exit 1
+    fi
+  done
+  mem=$(limited 20 docker info --format '{{.MemTotal}}' 2>>"$LOG" | tail -n1) || true
+  case "$mem" in ''|0|*[!0-9]*)
+    failed_step "Docker is not answering"; echo
+    if grep -qi 'permission denied' "$LOG"; then
+      grep -i 'permission denied' "$LOG" | tail -n 1 | cut -c1-240 | sed 's/^/    /'; echo
+      echo "This user may not use docker. The steps after installing it on Linux change that:"
+      echo "https://docs.docker.com/engine/install/linux-postinstall/"; exit 1
+    fi
+    echo "Start Docker, wait until it says it is running, then run ./sim up again."; exit 1 ;;
+  esac
+  done_step "Docker is running" 0
+  normalize_line_endings
+  local held=0
+  attempt_here || held=$?
+  [ "$held" != 2 ] || nothing_replaced
+  if [ "$held" = 0 ]; then
+    echo "  An attempt is in progress, so nothing is replaced."
+    set -- "$1" start
+  else
+    check_ports
+    get_images
+    set -- "$1" up -d --no-build --remove-orphans
+  fi
+  if ! step "Starting the containers" "Containers started" "" docker compose "${@:2}"; then
+    failed_step "The containers did not start"; explain_failure; exit 1
+  fi
+  echo "$SIM_PORT" > .sim/port
+  wait_for_boot
+  active=$(active_exam)
+  if [ "$held" = 0 ] && [ -n "$1" ] && [ "$active" != "$1" ]; then
+    failed_step "$1 was not loaded"
+    echo
+    echo "An attempt on $active is in progress. End it at $UI first."
+    exit 1
+  fi
+  if [ -n "$1" ] && [ "$active" != "$1" ]; then load_exam "$1"; active=$1; fi
+
+  echo
+  if [ -n "$active" ]; then echo "$active is ready at $UI"
+  else echo "Choose an exam at $UI. Its environment is built when you pick one."; fi
+  if [ -z "$active" ] && [ "$mem" -lt 7500000000 ]; then
+    echo "Docker has $((mem / 1000000000)) GB of memory. That may be too little for CKA; see docs/install.md."
+  fi
+}
+
+# Images of releases this checkout has moved on from. They hold nothing but what
+# was downloaded; one still in use is refused by docker and stays.
+remove_old_images() {
+  local ref n=0
+  for ref in $(docker image ls --filter 'reference=cjoga/kubestronaut-sim-*' --format '{{.Repository}}:{{.Tag}}' 2>/dev/null); do
+    # Only what a release publishes: a tag somebody made is theirs.
+    [[ $ref =~ :v[0-9]+\.[0-9]+\.[0-9]+(-amd64|-arm64)?$ ]] || continue
+    case "$ref" in *":$1"|*":$1-"*) continue ;; esac
+    if docker image rm "$ref" >/dev/null 2>&1; then n=$((n + 1)); fi
+  done
+  [ "$n" = 0 ] || echo "Removed $n images of earlier versions."
+}
+
+open_page() {
+  if ! curl -fsS --max-time 5 "${UI}/api/boot" >/dev/null 2>&1; then
+    echo "The simulator is not running. Start it with ./sim up"; exit 1
+  fi
+  local opener
+  for opener in open wslview xdg-open; do
+    # On Linux, `open` is another program's name.
+    if [ "$opener" = open ] && [ "$(uname -s)" != Darwin ]; then continue; fi
+    if command -v "$opener" >/dev/null 2>&1 && "$opener" "$UI" >/dev/null 2>&1; then echo "Opened $UI"; return; fi
+  done
+  echo "Open $UI in your browser."
+}
+
+usage='usage: ./sim {up [exam] [--build] [--verbose]|open|down|update|reset|purge [--all]|doctor|logs [service]|ssh [instance]|status|grade}'
+help_text() {
+  cat <<EOF
+$usage
+
+  up        start the simulator, and load an exam if you name one: ./sim up ckad
+  open      open it in the browser
+  down      stop it; attempts and downloads stay
+  update    get the newest version and start it
+  reset     rebuild the environment of the current exam
+  purge     delete everything except your attempt history
+  doctor    check that this computer can run it
+  logs      follow what the containers print
+  ssh       open a shell on an exam machine
+  status    list the containers
+  grade     score the environment as it stands
+EOF
+}
+
 case "$cmd" in
   up)
-
-    normalize_line_endings
-    BANK=${2:-} docker compose up -d --build
-
-    budget=${SIM_BOOT_BUDGET:-3600}
-    deadline=$((SECONDS + budget))
-    last=""
-    if [ -z "${2:-}" ]; then
-
-      shell_deadline=$((SECONDS + ${SIM_SHELL_BUDGET:-300}))
-      while :; do
-        if [ "$SECONDS" -ge "$shell_deadline" ]; then
-          echo
-          echo "The environment did not finish starting up. Check with:"
-          echo "  docker compose logs k8s-env"
-          exit 1
-        fi
-        boot=$(curl -fsS --max-time 5 "${UI}/api/boot" 2>/dev/null) || { sleep 2; continue; }
-        read_boot_fields "$boot"
-        if [ -n "$label" ] && [ "$label" != "$last" ]; then
-          echo "  $label"
-          last="$label"
-        fi
-        case "$state" in
-          idle)
-            echo "Ready. Choose an exam at ${UI} — its environment is built when you pick one."
-            exit 0 ;;
-          ready)
-
-            echo "Exam environment ready. Exam UI: ${UI} — or ./sim ssh instance-1"
-            exit 0 ;;
-          failed)
-            echo
-            echo "The environment failed to start:"
-            printf '  %s\n' "$(printf '%s' "$boot" | json_field error)"
-            echo
-            echo "Full output:  docker compose logs k8s-env"
-            exit 1 ;;
-        esac
-        sleep 2
-      done
-    fi
-    echo "Building the exam environment (first run pulls and seeds; later runs resume)..."
-    while :; do
-      if [ "$SECONDS" -ge "$deadline" ]; then
-        echo
-        echo "Gave up waiting after ${budget}s. The environment may still be working;"
-        echo "check with:  docker compose logs -f k8s-env"
-        echo "Raise the budget with SIM_BOOT_BUDGET=<seconds> ./sim up"
-        exit 1
-      fi
-
-      boot=$(curl -fsS --max-time 5 "${UI}/api/boot" 2>/dev/null) || { sleep 3; continue; }
-      read_boot_fields "$boot"
-
-      line="$label"
-      [ -n "$detail" ] && line="$label — $detail"
-      if [ "$line" != "$last" ] && [ -n "$line" ]; then
-        echo "  $line"
-        last="$line"
-      fi
-
-      case "$state" in
-        ready) break ;;
-        failed)
-          echo
-          echo "The environment failed to start:"
-          printf '  %s\n' "$(printf '%s' "$boot" | json_field error)"
-          echo
-          echo "Full output:  docker compose logs k8s-env"
-          exit 1 ;;
+    exam=""; build=${SIM_BUILD:-0}
+    shift
+    for arg in "$@"; do
+      case "$arg" in
+        --build) build=1 ;;
+        --verbose) verbose=1 ;;
+        -*) echo "unknown option: $arg"; echo "$usage"; exit 1 ;;
+        "") ;;
+        *)
+          if ! exam=$(find_exam "$arg"); then
+            echo "There is no exam called $arg. Choose one of: $(exam_names)"
+            exit 1
+          fi ;;
       esac
-      sleep 3
     done
-    echo "Exam environment ready. Exam UI: ${UI} — or ./sim ssh instance-1" ;;
+    bring_up "$exam" ;;
+  open)  open_page ;;
+  update)
+    if ! command -v git >/dev/null 2>&1; then
+      echo "git is not installed, and the update needs it. See docs/install.md"; exit 1
+    fi
+    if [ ! -e .git ]; then
+      echo "This copy was not made with git, so it cannot update itself."
+      echo "Download the new version from https://github.com/Camilool8/kubestronaut-sim"
+      exit 1
+    fi
+    held=0
+    attempt_here || held=$?
+    [ "$held" != 2 ] || nothing_replaced
+    if [ "$held" = 0 ]; then
+      echo "An attempt is in progress. Finish or end it at $UI, then update."
+      exit 1
+    fi
+    git pull --ff-only --quiet || { echo; echo "Nothing was changed. Resolve the above, then run ./sim update again."; exit 1; }
+    now=$(sed -n 's/^appVersion:[[:space:]]*"\{0,1\}\([^"[:space:]]*\).*/\1/p' deploy/helm/kubestronaut-sim/Chart.yaml)
+    if [ "$now" = "$VERSION" ]; then echo "$VERSION is the newest version."; else echo "Updated from $VERSION to $now."; fi
+    bash ./sim up
+    remove_old_images "$now" ;;
   down)  docker compose down --remove-orphans ;;
   purge)
 
@@ -333,8 +744,11 @@ case "$cmd" in
     [ -z "$err" ] || { echo "Reset failed: $err"; exit 1; }
     echo "Fresh exam ready." ;;
   ssh)   docker compose exec "${2:-instance-1}" su - candidate ;;
+  logs)
+    shift
+    docker compose logs --follow --tail 200 "$@" ;;
   status) docker compose ps ;;
   grade) docker compose exec facilitator /entrypoint.sh grade ;;
-  help)  echo "usage: ./sim {up [bank]|down|reset|purge [--all]|doctor|ssh [instance]|status|grade}" ;;
-  *) echo "usage: ./sim {up [bank]|down|reset|purge [--all]|doctor|ssh [instance]|status|grade}"; exit 1 ;;
+  help)  help_text ;;
+  *) echo "$usage"; exit 1 ;;
 esac

@@ -22,10 +22,8 @@ reaches Docker, and whether `python3` is needed at all.
 and flags what needs attention.
 
 The last three are where the operating systems differ, and how to obtain
-them is in the per-OS sections below. Neither `python3` nor `curl` is
-optional for `./sim`, and a missing one fails quietly rather than loudly
-— [what that looks like for `python3`](#4-python3) and [for
-`curl`](#5-curl) is worth reading before blaming a slow boot on Docker.
+them is in the per-OS sections below. `./sim up` stops and says so when
+`python3` or `curl` is missing.
 
 ## Windows
 
@@ -138,7 +136,7 @@ cd kubestronaut-sim
 
 Then open <http://localhost:8080>.
 
-Apple Silicon needs nothing extra. `images/k8s-env` builds arm64 natively.
+Apple Silicon needs nothing extra: every image is published for it.
 
 ## Linux
 
@@ -174,20 +172,12 @@ sudo apt install python3   # Debian/Ubuntu
 sudo dnf install python3   # Fedora/RHEL
 ```
 
-> **`python3` is not optional for `./sim`.** Without it every `/api/boot`
-> poll yields an empty state, no phase line prints, and `up` spins until
-> `SIM_BOOT_BUDGET` expires. `.\sim.ps1` on Windows needs none of this —
-> it parses JSON natively.
+`.\sim.ps1` on Windows does not need it.
 
 ### 5. curl
 
-> **`curl` is not optional either.** `sim` polls with `curl -fsS
-> --max-time 5 "${UI}/api/boot"`. If the command itself is missing, `up`
-> does not error — it sleeps and retries until the shell budget expires,
-> then points you at `docker compose logs k8s-env`, which is perfectly
-> healthy. A minimal Debian or RHEL install may not have `curl`
-> preinstalled. `bash` is virtually always present already; if it is
-> not, `./sim` fails immediately and says so.
+`./sim` asks the simulator how far it is with it. A minimal Debian or RHEL
+install may not have it.
 
 ### 6. Clone and run
 
@@ -202,19 +192,19 @@ Then open <http://localhost:8080>.
 
 ## Updating
 
-From the clone, pull the new release and start the stack again:
-
 ```bash
-git pull
-./sim up
+./sim update
 ```
 
 On Windows:
 
 ```powershell
-git pull
-.\sim.ps1 up
+.\sim.ps1 update
 ```
+
+It gets the new version, downloads only the images that changed, and starts it.
+If your copy answers with `usage:` instead, it is from before this command: run
+`git pull`, then `./sim up`.
 
 `./sim down` then `./sim up` keeps attempt history and an in-progress
 attempt, as [Session behaviour](../README.md#session-behaviour) describes.
