@@ -253,7 +253,7 @@ asks the running simulator to switch, so it works at any time.
 | Value | Effect |
 |---|---|
 | `full` (default) | Bakes every Calico, ingress-nginx and workload image in as tarballs, so a reset needs no network |
-| `none` | Skips it. What CI builds with, to check the Dockerfile still builds |
+| `none` | Skips it. What CI builds with, to check the Dockerfile still builds. The nodes then have no ssh server, so CKA tasks that use ssh to a node cannot be seeded or solved |
 
 ```bash
 PRELOAD=none ./sim up --build

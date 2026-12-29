@@ -31,12 +31,13 @@ jobs:
       fail-fast: false
       matrix:
         exam: [cka, ckad]
-    env:
-      PRELOAD: none
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0   # the launcher compares with the release tag
+      # When this change means building the images, they are built in full. Built
+      # with PRELOAD=none, the nodes have no ssh server, and no task that uses
+      # one can be solved.
       - name: Start the exam
         run: ./sim up ${{ matrix.exam }}
       - name: Solve and grade every task
@@ -44,6 +45,7 @@ jobs:
       - name: What the containers said
         if: failure()
         run: |
+          df -h /
           curl -fsS http://localhost:8080/api/control/log | tail -n 100 || true
           tail -n 60 .sim/last-run.log
           tail -n 40 /tmp/drill-*.log 2>/dev/null || true
