@@ -33,6 +33,8 @@ RUN useradd -m -s /bin/bash candidate && echo 'candidate:candidate' | chpasswd \
     && chmod 0440 /etc/sudoers.d/candidate \
     && mkdir -p /opt/course /run/sshd /var/lib/containers && chown candidate:candidate /opt/course \
     && printf 'alias k=kubectl\nsource <(kubectl completion bash)\ncomplete -o default -F __start_kubectl k\n' >> /home/candidate/.bashrc
+# What the entrypoint puts back for a new attempt.
+RUN mkdir -p /usr/share/sim/clean && cp -a --parents /home/candidate /root /usr/share/sim/clean/
 COPY entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 EXPOSE 22

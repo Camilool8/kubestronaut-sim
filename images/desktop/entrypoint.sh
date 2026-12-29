@@ -1,5 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# As the first process it would ignore the signal, and every stop would wait
+# ten seconds for it.
+trap 'exit 0' TERM
+
+# A new attempt starts on a clean machine. The reset leaves this mark. A restart
+# in the middle of an attempt has none, and keeps the work.
+mark=/etc/sim/new-attempt
+if [ -e "$mark" ]; then
+  find /home/candidate /tmp -mindepth 1 -delete || echo "warning: some files of the last attempt are still there" >&2
+  cp -a /usr/share/sim/clean/home/candidate/. /home/candidate/
+  rm -f "$mark"
+fi
+
+# After a restart the display still looks taken, and Xvnc would refuse to start.
+rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
+
 echo "waiting for shared ssh key..."
 until [ -s /shared/ssh/id_ed25519 ]; do sleep 2; done
 install -d -m 700 -o candidate -g candidate /home/candidate/.ssh

@@ -1,5 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# A new attempt starts on a clean machine. The reset leaves this mark. A restart
+# in the middle of an attempt has none, and keeps the work.
+mark=/etc/sim/new-attempt
+if [ -e "$mark" ]; then
+  find /home/candidate /root /tmp -mindepth 1 -delete || echo "warning: some files of the last attempt are still there" >&2
+  cp -a /usr/share/sim/clean/home/candidate/. /home/candidate/
+  cp -a /usr/share/sim/clean/root/. /root/
+  rm -f "$mark"
+fi
+
 # Read by the health check in docker-compose.yaml: with no exam chosen, or a
 # multiple-choice one, waiting is all this container has to do.
 idle=/run/instance-idle

@@ -20,6 +20,7 @@ import (
 var (
 	wipeShell     = strings.Join(wipeCmd, " ")
 	registryShell = strings.Join(registryWipeCmd, " ")
+	markShell     = strings.Join(newAttemptCmd, " ")
 )
 
 type fakeEngine struct {
@@ -89,6 +90,7 @@ func newTestController(t *testing.T, eng Engine, facilitator string) *Controller
 		FacilitatorURL: facilitator,
 		Instances:      []string{"instance-1", "instance-2"},
 		Registry:       "registry",
+		Desktop:        "desktop",
 		HTTPClient:     &http.Client{Timeout: 2 * time.Second},
 		VerifyBudget:   500 * time.Millisecond,
 		VerifyInterval: 10 * time.Millisecond,
@@ -173,9 +175,17 @@ func TestResetRunsFullSequenceInOrder(t *testing.T) {
 		"find:kubestronaut-sim/k8s-env",
 		"exec:k8s-env:bash -c . /banks/_lib/aux-cluster.sh && aux_delete_all || true; kind delete cluster --name sim || true; /opt/sim/bootstrap.sh",
 		"find:kubestronaut-sim/instance-1",
+		"exec:instance-1:" + markShell,
+		"find:kubestronaut-sim/instance-1",
 		"restart:instance-1",
 		"find:kubestronaut-sim/instance-2",
+		"exec:instance-2:" + markShell,
+		"find:kubestronaut-sim/instance-2",
 		"restart:instance-2",
+		"find:kubestronaut-sim/desktop",
+		"exec:desktop:" + markShell,
+		"find:kubestronaut-sim/desktop",
+		"restart:desktop",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("engine calls:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -352,7 +362,7 @@ func TestSwitchRunsFullSequenceAndWritesBankFile(t *testing.T) {
 	}
 
 	calls := strings.Join(eng.recorded(), "\n")
-	for _, needle := range []string{"restart:docs-proxy", "restart:facilitator", "restart:instance-1", "restart:instance-2"} {
+	for _, needle := range []string{"restart:docs-proxy", "restart:facilitator", "restart:instance-1", "restart:instance-2", "exec:desktop:" + markShell} {
 		if !strings.Contains(calls, needle) {
 			t.Errorf("engine calls missing %q:\n%s", needle, calls)
 		}
@@ -361,6 +371,10 @@ func TestSwitchRunsFullSequenceAndWritesBankFile(t *testing.T) {
 	clusterIdx := strings.Index(calls, "exec:k8s-env")
 	if clusterIdx < 0 {
 		t.Fatal("cluster recreate never ran")
+	}
+	// Its terminal greets with the exam's name, which the cluster build writes.
+	if strings.Index(calls, "restart:desktop") < clusterIdx {
+		t.Errorf("the desktop must restart after the new greeting is written:\n%s", calls)
 	}
 }
 
@@ -580,11 +594,11 @@ func TestFirstExamProvisionsRatherThanSwitches(t *testing.T) {
 	}
 
 	calls := strings.Join(eng.recorded(), "\n")
-	if strings.Contains(calls, wipeShell) || strings.Contains(calls, registryShell) {
+	if strings.Contains(calls, wipeShell) || strings.Contains(calls, registryShell) || strings.Contains(calls, markShell) {
 		t.Errorf("provision wiped state that cannot exist yet:\n%s", calls)
 	}
 
-	for _, needle := range []string{"exec:k8s-env:", "restart:instance-1", "restart:facilitator"} {
+	for _, needle := range []string{"exec:k8s-env:", "restart:instance-1", "restart:desktop", "restart:facilitator"} {
 		if !strings.Contains(calls, needle) {
 			t.Errorf("engine calls missing %q:\n%s", needle, calls)
 		}
@@ -808,5 +822,34 @@ func TestBanksReportsActiveFileAndCatalog(t *testing.T) {
 	}
 	if entries, ok := body["banks"].([]catalog.Entry); !ok || len(entries) != 1 {
 		t.Errorf("banks = %#v, want the 1-entry catalog", body["banks"])
+	}
+}
+
+// A mark that outlives a failed job would wipe the work of the attempt after
+// it, the next time the machine starts for any other reason.
+func TestAFailedResetLeavesNoMark(t *testing.T) {
+	for _, service := range []string{"instance-2", "registry", "k8s-env"} {
+		facilitator := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodDelete {
+				w.WriteHeader(http.StatusNoContent)
+			}
+		}))
+		eng := &fakeEngine{execExit: map[string]int{service: 1}}
+		c := newTestController(t, eng, facilitator.URL)
+		if _, err := c.StartReset(); err != nil {
+			t.Fatalf("StartReset: %v", err)
+		}
+		snap := waitIdle(t, c.Store)
+		facilitator.Close()
+		if snap.LastJob == nil || snap.LastJob.Error == "" {
+			t.Fatalf("reset with a failing %s = %+v, want an error", service, snap.LastJob)
+		}
+		calls := strings.Join(eng.recorded(), "\n")
+		if !strings.Contains(calls, "exec:"+service+":") {
+			t.Fatalf("the reset stopped before %s: %s", service, snap.LastJob.Error)
+		}
+		if strings.Contains(calls, "new-attempt") {
+			t.Errorf("a reset that failed on %s left a mark:\n%s", service, calls)
+		}
 	}
 }

@@ -33,7 +33,7 @@ operating system are all in
 | `./sim purge` | `down`, then removes eight volumes | Everything except attempt history |
 | `./sim purge --all` | `down -v`. Prints what it will destroy first | All nine volumes, **including every attempt ever graded** |
 | `./sim doctor` | Preflight: host, Docker, Compose, container OS, `python3`, line endings, RAM, disk, cgroups, volumes, docker access (Linux), clone location (WSL), exam UI | Nothing |
-| `./sim reset` | Rebuilds the environment for a fresh attempt | Session, work directories, podman stores, registry, cluster |
+| `./sim reset` | Rebuilds the environment for a fresh attempt | Session, work directories, home folders, podman stores, registry, cluster |
 | `./sim logs [service]` | Follows what the containers print | Nothing |
 | `./sim ssh [instance]` | Shell on an instance, default `instance-1` | Nothing |
 | `./sim status` | `docker compose ps` | Nothing |
@@ -129,6 +129,10 @@ have built, then re-runs bootstrap from scratch. That is the recovery
 half of the freedom model — a candidate with root on every node is
 never fenced off from breaking the cluster, because a clean board is
 always this one command away. Switching banks purges the same way.
+
+`restart-instances` restarts the exam machines and the desktop with clean
+home folders: files, command history and open terminals of the last attempt
+are gone. A plain restart of a container keeps them.
 
 Cached images are kept, so a reset needs no network. To switch exams, use
 the Exams page or `./sim up <exam>` rather than `reset`.
