@@ -195,54 +195,50 @@ request. A Deployment with limits and no requests therefore autoscales
 fine, while one with neither does not — which is a difference that looks
 like nothing at all in a manifest review.
 
-## What this cluster will show you
+## Watch it work
 
-There is no metrics-server here, so there is no `metrics.k8s.io` API:
+```bash
+k -n sagitta get hpa -w
+```
+
+```
+NAME           REFERENCE                 TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+payments-api   Deployment/payments-api   cpu: <unknown>/50%   2         6         3          10s
+payments-api   Deployment/payments-api   cpu: 0%/50%          2         6         3          30s
+payments-api   Deployment/payments-api   cpu: 0%/50%          2         6         2          76s
+```
+
+`<unknown>` is normal at the start: the rollout made new Pods, and
+metrics-server measures about every 15 seconds. Then the controller
+compares the average with 50 %. These Pods are idle, so it wants fewer,
+waits for the 60 seconds of your stabilization window, and goes to 2.
+Without the window you set it would have waited 5 minutes, the default.
+
+`k -n sagitta describe hpa payments-api` gives the reasons:
+
+```
+Conditions:
+  Type            Status  Reason
+  AbleToScale     True    ReadyForNewScale
+  ScalingActive   True    ValidMetricFound
+  ScalingLimited  True    TooFewReplicas
+Events:
+  Normal   SuccessfulRescale   New size: 2; reason: All metrics below target
+```
+
+`ScalingLimited` is True because the controller would go lower and your
+minimum of 2 stops it.
+
+## When `<unknown>` does not go away
+
+`ScalingActive` is then False, and there are two usual causes. One
+command tells them apart:
 
 ```bash
 k top pod -n sagitta
 ```
 
-```
-error: Metrics API not available
-```
-
-The autoscaler reports that as an unknown target and says so in its
-conditions:
-
-```bash
-k -n sagitta get hpa
-```
-
-```
-NAME           REFERENCE                 TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
-payments-api   Deployment/payments-api   cpu: <unknown>/50%   2         6         3          1m
-```
-
-`kubectl -n sagitta describe hpa payments-api` says the same thing in its
-conditions, and those two rows are the ones to read:
-
-```
-Conditions:
-  Type            Status   Reason
-  AbleToScale     True     SucceededGetScale
-  ScalingActive   False    FailedGetResourceMetric
-```
-
-`AbleToScale` is about reaching the scale subresource; `ScalingActive` is
-about having a usable metric. Seeing the first True and the second False
-is exactly what a missing metrics API looks like — and, on a cluster that
-has one, exactly what a missing CPU request looks like too. Distinguishing
-the two is a matter of asking whether `kubectl top` works for anything at
-all.
-
-One thing does still work without any metric: the range. The controller
-clamps the replica count into `minReplicas`..`maxReplicas` before it asks
-for a measurement, so an HPA with `minReplicas: 2` over a Deployment
-sitting at 1 will take it to 2 on a cluster like this one. This
-Deployment starts at 3, inside the range, so nothing moves.
-
-On a cluster with metrics-server the rest follows: the controller reads
-each Pod's CPU against its request every 15 seconds, averages, and
-compares to 50 %. `kubectl get hpa -w` is the view worth watching, and
-`describe` names the reason for every scaling decision it made.
+| `k top pod` | Cause |
+|---|---|
+| `error: Metrics API not available` | metrics-server is missing or not healthy |
+| shows numbers | the container has no CPU request |

@@ -87,11 +87,12 @@ archive_for() {
   fi
 }
 
+# load_image <image> [node]: into every node of the cluster, or into one.
 load_image() {
   local img=$1 archive
   archive=$(archive_for "$img")
   if [ -n "$archive" ]; then
-    kind load image-archive --name sim "$archive" >/dev/null
+    kind load image-archive --name sim ${2:+--nodes "$2"} "$archive" >/dev/null
     return
   fi
   docker image inspect "$img" >/dev/null 2>&1 || {
@@ -99,13 +100,13 @@ load_image() {
     detail "downloading ${img}"
     pull_retry "$img"
   }
-  kind load docker-image --name sim "$img" >/dev/null
+  kind load docker-image --name sim ${2:+--nodes "$2"} "$img" >/dev/null
 }
 
-preload_images() {
+preload_images() { # <manifest> [node]
   local manifest=$1
   for img in $(yq -r '[.. | select(has("image")) | .image] | .[]' "$manifest" | sort -u); do
-    load_image "$img"
+    load_image "$img" "${2:-}"
   done
 }
 
@@ -172,6 +173,7 @@ start_ingress_prep() {
     detail() { :; }
     kubectl label node sim-control-plane ingress-ready=true --overwrite
     preload_images /opt/sim/ingress-nginx.yaml
+    preload_images /opt/sim/metrics-server.yaml sim-control-plane
   ) > "${ingress_prep_log}" 2>&1 &
   ingress_prep_pid=$!
 }
@@ -410,6 +412,9 @@ pin_to_control_plane local-path-storage local-path-provisioner
 phase ingress "Installing the ingress controller" 6
 echo "installing ingress-nginx..."
 finish_ingress_prep
+# For `kubectl top` and for autoscalers. Applied first and waited for last, so
+# it gets ready behind the ingress controller.
+kubectl apply -f /opt/sim/metrics-server.yaml
 kubectl apply -f /opt/sim/ingress-nginx.yaml
 kubectl -n ingress-nginx wait --for=condition=Available \
   deployment/ingress-nginx-controller --timeout=300s
@@ -454,6 +459,13 @@ if printf '%s\n' "$addons" | grep -qx 'gateway-api'; then
   pin_to_control_plane nginx-gateway nginx-gateway
   kubectl wait --for=condition=Accepted gatewayclass/sim --timeout=120s
 fi
+
+# Not a reason to stop the boot: an exam without it is an exam without
+# `kubectl top`. Waited for all the same, because a Namespace cannot be deleted
+# while an API the cluster has announced does not answer.
+kubectl wait --for=condition=Available --timeout=120s \
+  apiservice/v1beta1.metrics.k8s.io \
+  || echo "warning: metrics-server is not ready; kubectl top will not answer yet"
 
 exam_length=$(yq -r '.spec.examLength // 0' "${BANK_DIR}/exam.yaml")
 pool_size=$(yq -r '.spec.questions | length' "${BANK_DIR}/exam.yaml")
