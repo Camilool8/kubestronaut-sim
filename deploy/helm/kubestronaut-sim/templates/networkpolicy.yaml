@@ -48,5 +48,7 @@ spec:
               - 192.168.0.0/16
               - 100.64.0.0/10
               - 169.254.0.0/16
+              # Azure's own address on every node, which looks like a public one.
+              - 168.63.129.16/32
               - 224.0.0.0/4
 {{- end }}

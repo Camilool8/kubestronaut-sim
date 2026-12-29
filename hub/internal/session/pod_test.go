@@ -207,3 +207,20 @@ func TestPodNameSafe(t *testing.T) {
 		}
 	}
 }
+
+func TestPodNamesDifferForUsersWhoseSafeNamesAreTheSame(t *testing.T) {
+	m := &Manager{cfg: Config{PodPrefix: "sim-session"}}
+	long := strings.Repeat("a", 50)
+	for _, pair := range [][2]string{{"john-doe", "John_Doe"}, {long + "1", long + "2"}} {
+		a, b := m.podName(pair[0], "practical"), m.podName(pair[1], "practical")
+		if a == b {
+			t.Errorf("%q and %q share the Pod %s, so one can end the session of the other", pair[0], pair[1], a)
+		}
+		if a != m.podName(pair[0], "practical") {
+			t.Errorf("the Pod name of %q is not stable", pair[0])
+		}
+		if len(a) > 63 || len(b) > 63 {
+			t.Errorf("longer than a host name may be: %s, %s", a, b)
+		}
+	}
+}

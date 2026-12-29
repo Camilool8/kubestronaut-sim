@@ -128,7 +128,7 @@ sessions:
   # memory stayed at 25%, so two boots on one node do not take turns,
   # they both crawl. Raise this only with nodes to spread them over.
   bootConcurrency: 1
-  # Pod names are <prefix>-<flavour>-<short hash of the user>.
+  # Pod names are <prefix>-<flavour>-<user>-<short hash of the user>.
   podPrefix: sim-session
 
   practical:
