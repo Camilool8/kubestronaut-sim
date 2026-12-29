@@ -19,7 +19,7 @@ var errPreparing = errors.New("an attempt is already being prepared")
 
 var errPreparingCancelled = errors.New("the attempt was cancelled while its environment was being prepared")
 
-var errClusterHoldsAnotherDraw = errors.New("the exam environment is still set up for an earlier attempt's questions; reset the environment before starting a different attempt")
+var errClusterHoldsAnotherDraw = errors.New("The environment still holds an earlier attempt. Rebuild it to start a new one.")
 
 // The UI offers a rebuild when it sees this.
 const codeEnvironmentNeedsReset = "environment_needs_reset"
