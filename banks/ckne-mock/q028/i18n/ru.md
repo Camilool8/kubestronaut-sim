@@ -1,4 +1,4 @@
-<!-- options-digest: f70cd231b9f4 -->
+<!-- options-digest: bc5abbdf20f2 -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - ExternalDNS с external.local
 - ClusterFederation v1 с federated.local
-- ServiceExport/ServiceImport
+- ServiceExport/ServiceImport с clusterset.local
 - Общий NodePort с nodes.local
 
 ## Solution
 
-**ServiceExport/ServiceImport** — правильный ответ: В MCS API экспорт Service через `ServiceExport` создаёт `ServiceImport` в других кластерах; имя разрешается как `svc.ns.svc.clusterset.local`. Реализации: Cilium Cluster Mesh, Submariner, GKE MCS.
+**ServiceExport/ServiceImport с clusterset.local** — правильный ответ: В MCS API экспорт Service через `ServiceExport` создаёт `ServiceImport` в других кластерах; имя разрешается как `svc.ns.svc.clusterset.local`. Реализации: Cilium Cluster Mesh, Submariner, GKE MCS.

@@ -14,8 +14,9 @@ down to the object you care about.
 Compare what the Pod asks for against what a node has. `requests` is what
 the scheduler does arithmetic with; `limits` it ignores entirely.
 
-For step 3, remember that `spec.containers[].resources` is fixed once the
-Pod exists. Save the Pod to a file, edit the request there, delete the
-Pod and apply the file — `kubectl get pod ... -o yaml` is the quickest
-way to get a starting manifest, and `--force` on `replace` will do the
-delete for you.
+For step 3, a plain `kubectl edit` is refused: the Pod itself does not
+accept a change to `spec.containers[].resources`. Two things do work. The
+`resize` subresource takes a new request on a Pod that already exists —
+look for `--subresource` in `kubectl patch --help`. Or save the Pod to a
+file, change the request there, and create the Pod again from it;
+`--force` on `replace` does the delete for you.

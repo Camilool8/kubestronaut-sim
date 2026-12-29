@@ -1,10 +1,10 @@
 # KCNA Mock Exam bank
 
-97 original multiple-choice questions, of which 65 are drawn at random
+97 original multiple-choice questions, of which 60 are drawn at random
 for each attempt (`spec.examLength`), in the shape of the real KCNA
-exam: 90 minutes, 75% to pass, single-answer and select-all-that-apply
+exam: 60 questions, 90 minutes, 75% to pass, single-answer and select-all-that-apply
 items, every question tagged to a curriculum domain. Domain weights are
-enforced on every draw, not just on the pool as a whole (`exam.DrawMCQ`
+enforced on every draw, not just on the pool as a whole (`exam.Draw`
 stratifies the sample so it always lands within the official blueprint:
 Kubernetes Fundamentals 44%, Container Orchestration 28%, Cloud Native
 Application Delivery 16%, Cloud Native Architecture 12% — the

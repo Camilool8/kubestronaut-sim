@@ -11,6 +11,5 @@ Namespace `columba` runs three Pods. Two are serving; one has been
 
 Leave the other two Pods alone.
 
-A Pod's resource requests cannot be edited in place, so step 3 needs the
-Pod replaced rather than patched — which is also why step 2 has to happen
-first.
+Do step 2 before step 3: once the Pod runs, or a new one takes its place,
+its status no longer carries the message.

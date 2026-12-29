@@ -32,11 +32,11 @@ spec:
             - configMapRef: {name: session-store-conf}
 EOF
 
-# apply never removes an annotation it did not put there, so a restartedAt left
-# by an earlier attempt would survive the reseed and hand the next candidate a
-# question that is already answered.
+# apply never removes an annotation it did not put there, so the record of a
+# restart left by an earlier attempt would survive the reseed and hand the next
+# candidate a question that is already answered.
 kubectl -n sagitta patch deploy session-store --type=json \
-  -p '[{"op": "remove", "path": "/spec/template/metadata/annotations/kubectl.kubernetes.io~1restartedAt"}]' \
+  -p '[{"op": "remove", "path": "/spec/template/metadata/annotations"}]' \
   >/dev/null 2>&1 || true
 
 kubectl -n sagitta rollout status deploy/session-store --timeout=180s

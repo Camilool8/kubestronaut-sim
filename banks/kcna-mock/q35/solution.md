@@ -1,4 +1,4 @@
-**It programs network rules (iptables or IPVS) that forward Service IP traffic to a backend pod** is correct: kube-proxy watches Services and their endpoints through the API server and maintains the forwarding rules on each node that make the Service's virtual IP work. When a client sends traffic to a ClusterIP, those rules pick a healthy backend pod and forward the connection to it.
+**It programs network rules (iptables or nftables) that forward Service IP traffic to a backend pod** is correct: kube-proxy watches Services and their endpoints through the API server and maintains the forwarding rules on each node that make the Service's virtual IP work. When a client sends traffic to a ClusterIP, those rules pick a healthy backend pod and forward the connection to it.
 
 Why the others are wrong:
 

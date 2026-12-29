@@ -54,9 +54,10 @@ k -n columba get pod archive-indexer \
 # {"memory":"900Gi"}
 ```
 
-## Replacing the Pod
+## Changing the request
 
-`resources` is immutable on a running Pod, so an edit is refused:
+A plain edit is refused, because the Pod's own endpoint does not accept a
+change to `resources`:
 
 ```bash
 k -n columba edit pod archive-indexer
@@ -64,7 +65,18 @@ k -n columba edit pod archive-indexer
 # spec: Forbidden: pod updates may not change fields other than ...
 ```
 
-Take the object, change the one field, and replace it:
+There are two ways past that, and either one scores.
+
+**Resize it in place.** CPU and memory have an endpoint of their own, the
+`resize` subresource. It works on a Pod that is still `Pending`, and the
+scheduler tries again with the new number:
+
+```bash
+k -n columba patch pod archive-indexer --subresource=resize -p \
+  '{"spec":{"containers":[{"name":"indexer","resources":{"requests":{"memory":"64Mi"}}}]}}'
+```
+
+**Replace it.** Take the object, change the one field, and create it again:
 
 ```bash
 k -n columba get pod archive-indexer -o yaml > /tmp/indexer.yaml
@@ -73,26 +85,10 @@ k -n columba replace --force -f /tmp/indexer.yaml
 ```
 
 `--force` deletes the existing object and creates the file's version in
-its place. Writing it out by hand is just as good:
+its place. This is the way to change anything else about a Pod, such as
+its command or its volumes. Either way, watch it start:
 
 ```bash
-k -n columba delete pod archive-indexer
-k -n columba apply -f - <<'EOF'
-apiVersion: v1
-kind: Pod
-metadata:
-  name: archive-indexer
-  namespace: columba
-  labels: {app: archive-indexer}
-spec:
-  containers:
-    - name: indexer
-      image: busybox:1.37
-      command: ["sh", "-c", "sleep 86400"]
-      resources:
-        requests:
-          memory: 64Mi
-EOF
 k -n columba get pod archive-indexer -w
 ```
 

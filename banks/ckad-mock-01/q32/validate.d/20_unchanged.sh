@@ -6,12 +6,11 @@
 #           was seeded with, to catch an edit that was ruled out — a
 #           relationship between a live value and its own seeded baseline,
 #           not a document the candidate authored. The scored criterion is
-#           the same restartedAt presence check as 10_restarted.sh, whose
+#           the same Pod template annotation check as 10_restarted.sh, whose
 #           value is a fresh timestamp every run rather than a fixed shape.
 #           Each failure already names the field and the value it holds.
 set -uo pipefail
 . /banks/_lib/checks.sh
-KEY=kubectl.kubernetes.io/restartedAt
 evidence() {
   show_actual json "$(kubectl -n sagitta get deploy session-store -o json 2>/dev/null \
     | jq '{replicas: .spec.replicas,
@@ -27,7 +26,7 @@ conf=$(kubectl -n sagitta get deploy session-store -o json 2>/dev/null \
   | jq -r '[.spec.template.spec.containers[] | select(.name == "store")
             | .envFrom[]?.configMapRef.name] | join(",")')
 stamp=$(kubectl -n sagitta get deploy session-store -o json 2>/dev/null \
-  | jq -r --arg k "$KEY" '.spec.template.metadata.annotations[$k] // empty')
+  | jq -c '.spec.template.metadata.annotations // {} | select(length > 0)')
 
 shape_intact() { [ "$want" = "3" ] && [ "$conf" = "session-store-conf" ]; }
 
@@ -49,7 +48,7 @@ shape_intact || {
 }
 
 crit 1 "the Pods were cycled by a restart, not by an edit to any of that" \
-  "the Pod template carries no $KEY: nothing here has changed, but nothing has restarted it either" \
+  "the Pod template carries no annotation: nothing here has changed, but nothing has restarted it either" \
   "This is what makes 'nothing changed' worth anything: a Deployment nobody has touched has trivially changed nothing. What is graded is that the image, the replica count and the config source are still exactly as they were AFTER a rollout restart cycled the Pods. kubectl records that restart as a timestamp in the POD TEMPLATE — a template change that alters nothing about what the workload runs, which is precisely why it is the tool for this. Deleting the Pods by hand cycles them and records nothing at all." \
   -- [ -n "$stamp" ]
 

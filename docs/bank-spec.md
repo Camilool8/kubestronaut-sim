@@ -112,7 +112,7 @@ Where the optional keys go:
 | `spec.kubernetesVersion` | Informational; shown on the catalog card |
 | `spec.domainWeights` | The certification's published weights, and a runtime value in three places: `exam.Load` builds `Exam.Domains` from it, `exam.Draw` stratifies a pooled or filtered draw by it, and both graders weight the final score by it. [bank-weights.sh](../tests/bank-weights.sh) still gates it too. Getting it wrong now moves real scores, not just a build check |
 | `spec.difficultyMix` | Optional, hands-on. Opts a **pooled** bank into a second stratification: the percentage of a drawn attempt that should be `quick`, `core` and `deep`. Must sum to 100, must name only those three tiers, and every question in the bank must then declare a `difficulty` and a `targetSeconds`. Absent — every bank in this repo but `ckad-mock-01` and `cka-mock-01` — the draw is stratified by domain alone and nothing changes. See [Mixing a draw by level](#mixing-a-draw-by-level-specdifficultymix) |
-| `spec.examLength` | Optional, **both engines**. Pools the bank: author more questions than one attempt should ask, set this to the smaller per-attempt count, and `exam.Draw` takes a fresh domain-stratified subset every start. Must be positive and no larger than the pool — `exam.Load` rejects both, because an `examLength` typo that silently turns pooling *off* is worse than one that fails the boot. A pooled bank must declare `spec.domainWeights`; the draw stratifies against them and errors without. Absent or `>=` the pool means no pooling; every listable bank in this repo pools — `ckad-mock-01` draws 17 of 44, `cka-mock-01` 16 of 26, `kcna-mock` 65 of 97. **A pooled hands-on bank also changes when its cluster is seeded** — see below |
+| `spec.examLength` | Optional, **both engines**. Pools the bank: author more questions than one attempt should ask, set this to the smaller per-attempt count, and `exam.Draw` takes a fresh domain-stratified subset every start. Must be positive and no larger than the pool — `exam.Load` rejects both, because an `examLength` typo that silently turns pooling *off* is worse than one that fails the boot. A pooled bank must declare `spec.domainWeights`; the draw stratifies against them and errors without. Absent or `>=` the pool means no pooling; every listable bank in this repo pools — `ckad-mock-01` draws 17 of 44, `cka-mock-01` 16 of 26, `kcna-mock` 60 of 97, `ckne-mock` 75 of 168. **A pooled hands-on bank also changes when its cluster is seeded** — see below |
 | `spec.environment.nodes` | **The size of this exam's cluster.** [bootstrap.sh](../images/k8s-env/bootstrap.sh) copies `kind-config.yaml` — which holds the control-plane node and nothing else — and appends one `- role: worker` per extra node before `kind create cluster`. Absent means 2; anything that is not a positive integer fails the boot rather than falling back, because a cluster silently the wrong size is discovered by a drain question grading zero. Also served on `GET /api/exam` so the screens that describe the environment while it builds describe the one being built |
 | `spec.environment.provider` | Informational; `kind` is the only one that exists. Served on `GET /api/exam` beside `nodes` |
 | `spec.environment.addons` | Optional list; only `gateway-api` is recognized. Installs the prebaked Gateway API CRDs and nginx-gateway-fabric controller and seeds GatewayClass `sim`. Absent means no addons ([bootstrap.sh](../images/k8s-env/bootstrap.sh)) |
@@ -281,21 +281,24 @@ whose label and budget disagree, so the two cannot drift apart.
 **The domain split is a hard constraint and the mix a soft one.** Each
 domain takes its exact allocation and spends it on whichever tier is
 furthest behind; a domain that cannot supply that tier supplies the next
-best, and the shortfall carries to the following domain rather than
-bending the domain split. `spec.domainWeights` is the promise the graders
+best, and the shortfall carries to the next domain rather than bending
+the domain split. `spec.domainWeights` is the promise the graders
 weight a final score by (`evaluate.Results.Finalize`), and a comfort
 preference does not get to move a score.
 
-One consequence is worth knowing: **the tier composition of a draw does
-not depend on the seed.** Only the deficit and what each domain holds
-decide which tier is spent next, so every attempt of a given bank holds
-the same counts — the seed decides only *which* question fills each slot.
-The mix is guaranteed, not likely.
+**The seed decides the order the domains take their turn in**, and then
+which question fills each slot. The order matters: with a fixed one, the
+same tiers run out in the same domains on every attempt, so some
+questions can never be drawn and others always are. The candidate still
+meets the domains in the bank's own order.
 
-[bank-weights.sh](../tests/bank-weights.sh) replays that walk and fails
-the bank when a tier lands more than one question from its share, prints
-a domain-by-tier depth table, and checks the drawn attempt against the
-clock: 0.85 to 1.05 of `spec.duration`, because a bank that wastes the
+The order can move a tier's count by one, so an attempt of
+`cka-mock-01`, whose share is 4 quick questions, may hold 3, 4 or 5. It never moves it by more:
+[bank-weights.sh](../tests/bank-weights.sh) walks every order the domains
+can take and fails the bank when a tier lands more than one question from
+its share, or when no order ever reaches a question. It also prints a
+domain-by-tier depth table and checks the shortest and the longest
+attempt against the clock: 0.85 to 1.05 of `spec.duration`, because a bank that wastes the
 clock and one nobody finishes are both miscalibrated. `ckad-mock-01`
 currently draws 5 quick, 8 core and 4 deep for 115 minutes of task time
 against 120.

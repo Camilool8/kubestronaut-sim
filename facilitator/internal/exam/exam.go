@@ -622,6 +622,10 @@ func Draw(ex *Exam, opts DrawOptions) (DrawResult, error) {
 // the mix only shapes how tiring the sitting is. So each domain takes its
 // exact count and spends it on whichever tier is furthest behind, and any
 // shortfall carries to the next domain rather than bending the split.
+//
+// The domains take their turn in a seeded order. In a fixed one the tiers run
+// out in the same place on every attempt, which leaves some questions that no
+// seed can draw and others that every seed does.
 func drawMixed(ex *Exam, inScope []Question, order []string, targets map[string]int, length int, seed string) ([]string, error) {
 	byDomainTier := map[string]map[string][]string{}
 	for _, q := range inScope {
@@ -637,8 +641,8 @@ func drawMixed(ex *Exam, inScope []Question, order []string, targets map[string]
 	}
 	deficit := largestRemainder(ex.DifficultyMix, tierOrder, length, totalShare)
 
-	drawn := make([]string, 0, length)
-	for _, d := range order {
+	byDomain := make(map[string][]string, len(order))
+	for _, d := range shuffle(order, seed, "domain-order") {
 		k := targets[d]
 		queues := make(map[string][]string, len(tierOrder))
 		held := 0
@@ -651,10 +655,15 @@ func drawMixed(ex *Exam, inScope []Question, order []string, targets map[string]
 		}
 		for i := 0; i < k; i++ {
 			t := neediestTier(deficit, queues)
-			drawn = append(drawn, queues[t][0])
+			byDomain[d] = append(byDomain[d], queues[t][0])
 			queues[t] = queues[t][1:]
 			deficit[t]--
 		}
+	}
+
+	drawn := make([]string, 0, length)
+	for _, d := range order {
+		drawn = append(drawn, byDomain[d]...)
 	}
 	return drawn, nil
 }

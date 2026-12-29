@@ -30,6 +30,21 @@ ok "mode 0400"   "$(mode_decimal 0400)" "256"
 ok "mode 0644"   "$(mode_decimal 0644)" "420"
 ok "mode 400"    "$(mode_decimal 400)"  "256"
 
+by_label='{"podSelector":{"matchLabels":{"app":"web"}}'
+ok "peers: labelled Pods"        "$(wider_peers "[$by_label}]" here)" "0"
+ok "peers: own Namespace named"  "$(wider_peers "[$by_label,\"namespaceSelector\":{\"matchLabels\":{\"kubernetes.io/metadata.name\":\"here\"}}}]" here)" "0"
+ok "peers: another Namespace"    "$(wider_peers "[$by_label,\"namespaceSelector\":{\"matchLabels\":{\"kubernetes.io/metadata.name\":\"there\"}}}]" here)" "1"
+ok "peers: every Namespace"      "$(wider_peers "[$by_label,\"namespaceSelector\":{}}]" here)" "1"
+ok "peers: every Pod"            "$(wider_peers '[{"podSelector":{}}]' here)" "1"
+ok "peers: a whole Namespace"    "$(wider_peers '[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"here"}}}]' here)" "1"
+ok "peers: an address range"     "$(wider_peers '[{"ipBlock":{"cidr":"10.0.0.0/8"}}]' here)" "1"
+ok "peers: none"                 "$(wider_peers '[]' here)" "0"
+ok "peer labels: matchLabels"    "$(peer_labels "[$by_label}]")" "app=web"
+ok "peer labels: one value"      "$(peer_labels '[{"podSelector":{"matchExpressions":[{"key":"app","operator":"In","values":["web"]}]}}]')" "app=web"
+ok "peer labels: two values"     "$(peer_labels '[{"podSelector":{"matchExpressions":[{"key":"app","operator":"In","values":["web","api"]}]}}]')" "app In web,api"
+ok "peer labels: an absence"     "$(peer_labels '[{"podSelector":{"matchExpressions":[{"key":"app","operator":"DoesNotExist"}]}}]')" "app DoesNotExist"
+ok "peer labels: no selector"    "$(peer_labels '[{"ipBlock":{"cidr":"10.0.0.0/8"}}]')" ""
+
 tmp=$(mktemp -d)
 printf 'nginx:1.99\n'      > "$tmp/plain"
 printf 'nginx:1.99  \n'    > "$tmp/trailing"

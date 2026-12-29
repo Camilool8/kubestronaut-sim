@@ -2,7 +2,7 @@
 
 ## Question
 
-¿Cuáles son dos limitaciones reales de las NetworkPolicies nativas de Kubernetes?
+¿Cuál es una limitación real de las NetworkPolicies nativas de Kubernetes?
 
 ## Options
 

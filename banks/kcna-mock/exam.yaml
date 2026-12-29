@@ -5,7 +5,7 @@ metadata:
   title: KCNA Mock Exam
   certification: KCNA
   description: >-
-    65 questions drawn each attempt from a 97-question pool, in the real
+    60 questions drawn each attempt from a 97-question pool, in the real
     exam's shape: 90 minutes, 75% to pass, weighted across the four KCNA
     curriculum domains. Single-answer and select-all-that-apply items,
     each with a full explanation for review.
@@ -20,7 +20,7 @@ spec:
     Container Orchestration: 28
     Cloud Native Application Delivery: 16
     Cloud Native Architecture: 12
-  examLength: 65
+  examLength: 60
   questions:
     - id: q01
       domain: Kubernetes Fundamentals
@@ -419,7 +419,7 @@ spec:
         - "It acts as the cluster's DNS server, resolving Service names to IP addresses for pods"
         - "It pulls container images from registries so the kubelet can start a pod's containers"
         - "It enforces NetworkPolicy rules that control which pods are allowed to communicate"
-        - "It programs network rules (iptables or IPVS) that forward Service IP traffic to a backend pod"
+        - "It programs network rules (iptables or nftables) that forward Service IP traffic to a backend pod"
       correct: [3]
     - id: q36
       domain: Container Orchestration

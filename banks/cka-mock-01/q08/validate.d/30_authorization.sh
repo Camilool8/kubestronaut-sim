@@ -60,6 +60,15 @@ evidence() {
 
 allowed() { [ "${1-}" = "yes" ]; }
 
+# A refusal only says something about the Role once the account can do anything
+# at all: with nothing bound to it, every answer below is no.
+bound() { allowed "$a_list" || allowed "$a_create" || allowed "$a_scale"; }
+refused() { bound && ! allowed "${1-}"; }
+refusal() { # what was asked, the answer
+  if bound || allowed "$2"; then printf "%s answers '%s', want no" "$1" "$2"
+  else printf '%s is refused only because nothing is granted to ci-bot yet' "$1"; fi
+}
+
 # can-i answers about a subject that was never created, because a binding names
 # a subject by string. On an untouched Namespace the three denials below are all
 # true for the wrong reason — nothing grants anything to anybody — so every
@@ -88,19 +97,19 @@ crit 1 "may update deployments/scale in pavo" \
   -- allowed "$a_scale"
 
 crit 1 "may NOT delete Pods in pavo" \
-  "deleting a Pod in pavo answers '$a_delete', want no" \
+  "$(refusal 'deleting a Pod in pavo' "$a_delete")" \
   "RBAC is purely additive and has no deny rule, so the union of every binding naming this subject is what applies and a narrow Role never takes a wide grant away. An answer of yes means something else still grants it — most often a ClusterRoleBinding to cluster-admin or edit. Ask can-i --list to see everything that resolves, and remove the grant rather than trying to override it." \
-  -- negate allowed "$a_delete"
+  -- refused "$a_delete"
 
 crit 1 "may NOT update Deployments in pavo" \
-  "updating a Deployment in pavo answers '$a_update', want no" \
+  "$(refusal 'updating a Deployment in pavo' "$a_update")" \
   "This is the trap the question is built on. update on deployments and update on deployments/scale are different grants: the first rewrites the whole object — image, command, replicas and all — while the second changes only the replica count. Granting the object when the subresource was asked for passes a casual test with kubectl scale and hands the pipeline far more than it needs." \
-  -- negate allowed "$a_update"
+  -- refused "$a_update"
 
 crit 1 "may NOT read Pods in kube-system" \
-  "listing Pods in kube-system answers '$a_other', want no" \
+  "$(refusal 'listing Pods in kube-system' "$a_other")" \
   "A RoleBinding grants its Role's rules only inside its own Namespace, so a correct answer denies this without anything being written about kube-system at all. An answer of yes means the grant was made cluster-wide — a ClusterRoleBinding reaches every Namespace at once, and a ClusterRole bound by a RoleBinding would not." \
-  -- negate allowed "$a_other"
+  -- refused "$a_other"
 
 crit_all_passed || evidence "$(crit_why)"
 report "least privilege enforced"

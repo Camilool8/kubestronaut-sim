@@ -282,6 +282,200 @@ case $out in
   *) bad "q25 nothing attached: message does not say so. got: $(printf '%s' "$out" | head -1)" ;;
 esac
 
+# ------------------------------------------- right answers in another spelling,
+# ------------------------------------------- and wrong ones that used to score
+#
+# Every case below is one a review of the banks found scored the wrong way.
+
+grade=$tmp/grade
+make_kubectl "$grade/bin"
+# macOS has no timeout(1), and without one q26 reads as an unreachable node.
+printf '#!/usr/bin/env bash\nshift\nexec "$@"\n' > "$grade/bin/timeout"
+chmod +x "$grade/bin/timeout"
+# One check against one fixture. `scores` wants every criterion met, `loses`
+# wants the named criterion failed.
+scores() { # label, check, fixture
+  local out rc
+  out=$(FIXTURE=$3 run_check "$2" "$grade/bin"); rc=$?
+  if [ "$rc" = 0 ] && [ "$(crit_count "$out" fail)" = 0 ]; then note
+  else bad "$1: a correct answer lost points. got: $(printf '%s' "$out" | head -1)"; fi
+}
+loses() { # label, check, fixture, start of the criterion's name
+  local out rc
+  out=$(FIXTURE=$3 run_check "$2" "$grade/bin"); rc=$?
+  if [ "$rc" != 0 ] && printf '%s' "$out" | grep -q "sim:criterion fail [0-9]* $4"; then note
+  else bad "$1: '$4' should have failed. got: $(printf '%s' "$out" | head -1)"; fi
+}
+# ckad q01: `cpu` in spec.hard is the same limit as `requests.cpu`.
+quota=banks/ckad-mock-01/q01/validate.d/30_quota.sh
+fixture "$grade/quota"
+canned "$grade/quota" '{.spec.hard.pods}' 5
+canned "$grade/quota" '{.spec.hard.cpu}' 1
+scores "q01 quota written as cpu" $quota "$grade/quota"
+fixture "$grade/quota-limits"
+canned "$grade/quota-limits" '{.spec.hard.pods}' 5
+canned "$grade/quota-limits" '{.spec.hard.limits\.cpu}' 1
+loses "q01 quota on limits.cpu" $quota "$grade/quota-limits" "caps requested CPU"
+canned "$grade/quota" '{.spec.hard.requests\.cpu}' 1
+canned "$grade/quota" '{.spec.hard.cpu}' 500m
+loses "q01 both names, one of them stricter" $quota "$grade/quota" "caps requested CPU"
+
+# NetworkPolicy peers. A namespaceSelector for the policy's own Namespace says
+# what leaving it out says; any other one, or a peer that picks every Pod, lets
+# more in than the task allows.
+netpol() { # fixture, name, ports JSON, peers JSON
+  fixture "$1"
+  canned "$1" '{.metadata.name}' "$2"
+  printf '{"metadata":{"name":"%s"},"spec":{"podSelector":{"matchLabels":{"role":"ledger"}},"policyTypes":["Ingress"],"ingress":[{"from":%s,"ports":%s}]}}' \
+    "$2" "$4" "$3" > "$1/json"
+}
+own() { printf '{"matchLabels":{"kubernetes.io/metadata.name":"%s"}}' "$1"; }
+tcp80='[{"port":80,"protocol":"TCP"}]'
+for c in "ckad-mock-01/q03/validate.d/20_ingress.sh|orbit|frontend|allows only role=frontend" \
+         "ckad-mock-01/q38/validate.d/20_allow.sh|reticulum|teller|only the teller Pods"; do
+  IFS='|' read -r file ns role crit_name <<< "$c"
+  check=banks/$file
+  peer="\"podSelector\":{\"matchLabels\":{\"role\":\"$role\"}}"
+  netpol "$grade/np" p "$tcp80" "[{$peer}]"
+  scores "$file plain peer" "$check" "$grade/np"
+  netpol "$grade/np" p "$tcp80" "[{$peer,\"namespaceSelector\":$(own "$ns")}]"
+  scores "$file peer naming its own Namespace" "$check" "$grade/np"
+  netpol "$grade/np" p "$tcp80" "[{$peer,\"namespaceSelector\":{\"matchExpressions\":[{\"key\":\"kubernetes.io/metadata.name\",\"operator\":\"In\",\"values\":[\"$ns\"]}]}}]"
+  scores "$file own Namespace as an expression" "$check" "$grade/np"
+  netpol "$grade/np" p "$tcp80" "[{\"podSelector\":{\"matchExpressions\":[{\"key\":\"role\",\"operator\":\"In\",\"values\":[\"$role\"]}]}}]"
+  scores "$file the role as an expression" "$check" "$grade/np"
+  for wide in "{$peer,\"namespaceSelector\":{}}" \
+              "{$peer,\"namespaceSelector\":$(own kube-system)}" \
+              "{$peer},{\"namespaceSelector\":$(own "$ns")}" \
+              "{$peer},{\"podSelector\":{}}" \
+              "{$peer},{\"podSelector\":{\"matchExpressions\":[{\"key\":\"nope\",\"operator\":\"DoesNotExist\"}]}}" \
+              "{$peer},{\"podSelector\":{\"matchExpressions\":[{\"key\":\"role\",\"operator\":\"In\",\"values\":[\"$role\",\"auditor\"]}]}}" \
+              "{$peer},{\"ipBlock\":{\"cidr\":\"0.0.0.0/0\"}}"; do
+    netpol "$grade/np" p "$tcp80" "[$wide]"
+    loses "$file wider peer $wide" "$check" "$grade/np" "$crit_name"
+  done
+done
+
+# cka q26: the staged backup copied to a second name is not a snapshot of the
+# cluster as it is now.
+snap=banks/cka-mock-01/q26/validate.d/10_snapshot.sh
+fixture "$grade/etcd"
+echo '{"saved":{"hash":11,"revision":900,"totalKey":700},"staged":{"hash":22,"revision":850,"totalKey":701}}' > "$grade/etcd/ssh"
+scores "q26 a snapshot of the live cluster" $snap "$grade/etcd"
+echo '{"saved":{"hash":22,"revision":850,"totalKey":701},"staged":{"hash":22,"revision":850,"totalKey":701}}' > "$grade/etcd/ssh"
+loses "q26 a copy of the staged backup" $snap "$grade/etcd" "a valid etcd snapshot"
+
+# ckad q15: the setting may sit on the Pod or on the ServiceAccount it runs as,
+# and the Pod's wins. The exec stub answers nothing and succeeds, which reads as
+# "a token is there", so only the first criterion is looked at.
+token=banks/ckad-mock-01/q15/validate.d/20_no-token.sh
+token_field() { # label, pass|fail, fixture
+  local out
+  out=$(FIXTURE=$3 run_check "$token" "$grade/bin")
+  if [ "$(crit_count "$out" "$2 1 automounting is off")" = 1 ]; then note
+  else bad "$1: the automount criterion should $2. got: $(printf '%s' "$out" | head -1)"; fi
+}
+fixture "$grade/tok-pod"
+echo '{"spec":{"automountServiceAccountToken":false,"serviceAccountName":"default"}}' > "$grade/tok-pod/json"
+token_field "q15 set on the Pod" pass "$grade/tok-pod"
+fixture "$grade/tok-sa"
+echo '{"spec":{"serviceAccountName":"quiet"},"automountServiceAccountToken":false}' > "$grade/tok-sa/json"
+token_field "q15 set on the ServiceAccount" pass "$grade/tok-sa"
+fixture "$grade/tok-over"
+echo '{"spec":{"automountServiceAccountToken":true,"serviceAccountName":"quiet"},"automountServiceAccountToken":false}' > "$grade/tok-over/json"
+token_field "q15 the Pod turns it back on" fail "$grade/tok-over"
+fixture "$grade/tok-late"
+echo '{"spec":{"serviceAccountName":"quiet","volumes":[{"name":"kube-api-access-x7k2p"}]},"automountServiceAccountToken":false}' > "$grade/tok-late/json"
+token_field "q15 the ServiceAccount changed after the Pod was made" fail "$grade/tok-late"
+fixture "$grade/tok-unset"
+echo '{"spec":{"serviceAccountName":"default"}}' > "$grade/tok-unset/json"
+token_field "q15 set nowhere" fail "$grade/tok-unset"
+
+# ckad q14: a mode on each item projects the same files as defaultMode.
+vol=banks/ckad-mock-01/q14/validate.d/30_volume.sh
+api_keys() { # fixture, secret volume source JSON
+  fixture "$1"
+  printf '{"spec":{"template":{"spec":{"volumes":[{"name":"api-keys","secret":%s}],"containers":[{"name":"api","volumeMounts":[{"name":"api-keys","mountPath":"/etc/api","readOnly":true}]}]}}}}' "$2" > "$1/json"
+  canned "$1" '{.spec.template.spec.volumes[*].name}' api-keys
+  canned "$1" '{.spec.template.spec.volumes[?(@.name=="api-keys")].secret.secretName}' api-keys
+  canned "$1" '{.spec.template.spec.containers[?(@.name=="api")].volumeMounts[?(@.name=="api-keys")].mountPath}' /etc/api
+  canned "$1" '{.spec.template.spec.containers[?(@.name=="api")].volumeMounts[?(@.name=="api-keys")].readOnly}' true
+}
+api_keys "$grade/mode" '{"secretName":"api-keys","defaultMode":256}'
+canned "$grade/mode" '{.spec.template.spec.volumes[?(@.name=="api-keys")].secret.defaultMode}' 256
+scores "q14 defaultMode" $vol "$grade/mode"
+canned "$grade/mode" '{.spec.template.spec.volumes[?(@.name=="api-keys")].secret.defaultMode}' 420
+api_keys "$grade/mode" '{"secretName":"api-keys","defaultMode":420,"items":[{"key":"apikey","path":"apikey","mode":256},{"key":"apisecret","path":"apisecret","mode":256}]}'
+scores "q14 a mode on every item" $vol "$grade/mode"
+api_keys "$grade/mode" '{"secretName":"api-keys","defaultMode":420,"items":[{"key":"apikey","path":"apikey","mode":256},{"key":"apisecret","path":"apisecret"}]}'
+loses "q14 a mode on one item of two" $vol "$grade/mode" "projected in mode 0400"
+api_keys "$grade/mode" '{"secretName":"api-keys","defaultMode":420}'
+loses "q14 the default mode" $vol "$grade/mode" "projected in mode 0400"
+
+# ckad q32: the task asks for a rollout the Pod template records. kubectl's own
+# annotation is one record of it, not the only one.
+restart=banks/ckad-mock-01/q32/validate.d/10_restarted.sh
+restarted() { # fixture, template annotations, Pod annotations
+  fixture "$1"
+  printf '{"spec":{"template":{"metadata":{"annotations":%s}}},"items":[{"metadata":{"name":"a","annotations":%s}}]}' "$2" "$3" > "$1/json"
+}
+restarted "$grade/rs" '{"kubectl.kubernetes.io/restartedAt":"t"}' '{"kubectl.kubernetes.io/restartedAt":"t"}'
+scores "q32 kubectl rollout restart" $restart "$grade/rs"
+restarted "$grade/rs" '{"conf-version":"2"}' '{"conf-version":"2","cni.projectcalico.org/podIP":"10.0.0.1"}'
+scores "q32 an annotation of the candidate's own" $restart "$grade/rs"
+restarted "$grade/rs" '{"conf-version":"2"}' '{"cni.projectcalico.org/podIP":"10.0.0.1"}'
+loses "q32 a Pod from before the rollout" $restart "$grade/rs" "and every Pod"
+restarted "$grade/rs" null '{"cni.projectcalico.org/podIP":"10.0.0.1"}'
+loses "q32 Pods deleted by hand" $restart "$grade/rs" "the Pod template records"
+
+# cka q08: with nothing granted, every "may NOT" is true and means nothing. This
+# needs a kubectl that answers can-i, so it does not use the shared stub.
+mkdir -p "$grade/rbac"
+cat > "$grade/rbac/kubectl" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  *"--list"*) exit 0 ;;
+  "auth can-i update deployments -n pavo --as"*) echo "${UPDATE:-no}" ;;
+  "auth can-i list pods -n pavo"*|"auth can-i create"*|*"--subresource=scale"*) echo "$GRANTED" ;;
+  "auth can-i"*) echo no ;;
+esac
+STUB
+chmod +x "$grade/rbac/kubectl"
+rbac() { GRANTED=$1 run_check banks/cka-mock-01/q08/validate.d/30_authorization.sh "$grade/rbac"; }
+out=$(rbac no)
+[ "$(crit_count "$out" pass)" = 0 ] && note \
+  || bad "q08 a ServiceAccount with no grant at all still earns the denials"
+out=$(rbac yes)
+[ "$(crit_count "$out" pass)" = 6 ] && note || bad "q08 the correct grants no longer score in full"
+out=$(UPDATE=yes rbac no)
+printf '%s' "$out" | grep -q "updating a Deployment in pavo answers 'yes', want no" && note \
+  || bad "q08 a grant nobody asked for is reported as a refusal"
+
+# A number written to a file counts only once the thing it was read from exists.
+recorded() { # check, the path it reads, content, fixture
+  printf '%s\n' "$3" > "$tmp/answer"
+  sed "s#$2#$tmp/answer#g" "$1" > "$tmp/recorded.sh"
+  FIXTURE=$4 SIM_CHECK_PATH=$1 run_check "$tmp/recorded.sh" "$grade/bin"
+}
+eps=banks/cka-mock-01/q03/validate.d/30_endpoints-file.sh
+fixture "$grade/eps"
+echo '{"items":[{"endpoints":null}]}' > "$grade/eps/json"
+out=$(recorded $eps /opt/course/3/endpoints 2 "$grade/eps")
+[ "$(crit_count "$out" pass)" = 0 ] && note || bad "q03 '2' scores while the Service has no endpoints"
+echo '{"items":[{"endpoints":[{"conditions":{"ready":true}},{"conditions":{"ready":true}}]}]}' > "$grade/eps/json"
+out=$(recorded $eps /opt/course/3/endpoints 2 "$grade/eps")
+[ "$(crit_count "$out" pass)" = 2 ] && note || bad "q03 the right count on a fixed Service no longer scores"
+
+rsets=banks/ckad-mock-01/q31/validate.d/30_recorded.sh
+fixture "$grade/rsets"
+image='{.spec.template.spec.containers[?(@.name=="api")].image}'
+canned "$grade/rsets" "$image" nginx:1.27-alpine
+recorded $rsets /opt/course/31/replicasets-while-paused 1 "$grade/rsets" >/dev/null \
+  && bad "q31 '1' scores before the new image was staged" || note
+canned "$grade/rsets" "$image" nginx:1.29-alpine
+recorded $rsets /opt/course/31/replicasets-while-paused 1 "$grade/rsets" >/dev/null \
+  && note || bad "q31 the count taken while paused no longer scores"
+
 # ------------------------------------------------ every check, smoke-run for real
 #
 # A jq program written in double quotes inside "$( ... )" is a trap: the outer

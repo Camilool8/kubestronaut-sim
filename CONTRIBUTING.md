@@ -36,7 +36,8 @@ Run these. They need no Docker and take seconds:
 
 ```bash
 tests/bank-weights.sh && tests/check-lint.sh && tests/check-lib.sh \
-  && tests/check-evidence.sh && tests/next-version.sh \
+  && tests/check-evidence.sh && tests/check-mcq-boot.sh \
+  && tests/next-version.sh \
   && tests/curriculum-watch.sh \
   && tests/bank-hints.sh && tests/bank-mcq.sh && tests/check-shell.sh \
   && tests/check-figures.sh && sh tests/check-preload.sh \
@@ -66,7 +67,8 @@ gate green precisely because nothing ran it.
 
 | Gate | Proves |
 |---|---|
-| `bank-weights.sh` | Each question's `weight:` equals the sum of its `# points:` headers, `exam.yaml` and the `q*/` directories agree, and the domain balance matches the curriculum. For a bank declaring `spec.difficultyMix`, also that every question's level matches its `targetSeconds` band, that the pool is deep enough per domain and level to hold the mix, and that a drawn attempt fits the clock |
+| `bank-weights.sh` | Each question's `weight:` equals the sum of its `# points:` headers, `exam.yaml` and the `q*/` directories agree, and the domain balance matches the curriculum. For a bank declaring `spec.difficultyMix`, also that every question's level matches its `targetSeconds` band, that the pool is deep enough per domain and level to hold the mix, that every question can be drawn, and that a drawn attempt fits the clock |
+| `check-mcq-boot.sh` | A multiple-choice exam boots without a cluster and clears away the one the previous exam left, while a hands-on exam still builds its own. Runs the real boot script and instance entrypoint with `kind`, `kubectl` and `docker` stubbed |
 | `check-lint.sh` | No validator grades spelling instead of behaviour, and every check carries an exact `# points: N` header |
 | `check-lib.sh` | The `banks/_lib/checks.sh` helpers still treat `0.1` and `100m`, or `1Gi` and `1024Mi`, as the same answer |
 | `check-evidence.sh` | Drives real `validate.d` scripts against a stubbed `kubectl` to prove what a **failing** check reports: a failure never arrives without an `actual` pane, and a name the candidate did not use is named, not shown as an empty field. `tests/solutions/` only ever walks the happy path, which is how a check came to report `runAsUser='', want 10001` for a whole release |

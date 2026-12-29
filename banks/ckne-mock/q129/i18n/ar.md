@@ -2,7 +2,7 @@
 
 ## Question
 
-ترسل ping إلى ClusterIP الخاصة بـ Service ولا تحصل على رد، لكن curl على منفذ Service يعمل. لماذا؟
+يعمل kube-proxy في وضع iptables. ترسل ping إلى ClusterIP الخاصة بـ Service ولا تحصل على رد، لكن curl على منفذ Service يعمل. لماذا؟
 
 ## Options
 
@@ -13,4 +13,4 @@
 
 ## Solution
 
-**الـ VIP عبارة عن قواعد DNAT ولا توجد واجهة ترد على ICMP** هي الإجابة الصحيحة: لا يُسند VIP إلى واجهة حقيقية؛ تترجم iptables أو nftables أو eBPF فقط `VIP:port`. اختبر Services عبر `nc -zv` أو `curl` لا عبر ping.
+**الـ VIP عبارة عن قواعد DNAT ولا توجد واجهة ترد على ICMP** هي الإجابة الصحيحة: في هذا الوضع لا يُسند VIP إلى أي واجهة؛ تترجم قواعد iptables فقط `VIP:port`. أما في وضع IPVS فيوجد الـ VIP على واجهة dummy، لذلك يمكنه الرد. اختبر Services عبر `nc -zv` أو `curl` لا عبر ping.

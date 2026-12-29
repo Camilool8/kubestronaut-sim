@@ -14,6 +14,16 @@ evidence() {
   show_why "$1"
 }
 
+# The count is taken after the image was changed, so on the old image it was not.
+img=$(kubectl -n pyxis get deploy feed-api \
+  -o jsonpath='{.spec.template.spec.containers[?(@.name=="api")].image}' 2>/dev/null)
+[ "$img" = "nginx:1.29-alpine" ] || {
+  echo "feed-api still has image '$img', so the count while the change was staged cannot have been taken"
+  show_actual text "$(kubectl -n pyxis get deploy feed-api -o wide 2>/dev/null)"
+  show_why "Step 3 counts the ReplicaSets while nginx:1.29-alpine is staged and the rollout is paused. The Pod template does not carry that image, so there has been no such moment yet and the number in the file is a guess."
+  exit 1
+}
+
 got=$(file_text /opt/course/31/replicasets-while-paused)
 
 [ "$got" = "1" ] && echo "the paused ReplicaSet count was recorded" || {

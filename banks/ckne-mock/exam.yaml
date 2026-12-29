@@ -14,7 +14,7 @@ spec:
   examType: mcq
   duration: 90m
   speedDuration: 45m
-  passingScore: 66
+  passingScore: 67
   kubernetesVersion: "1.37"
   domainWeights:
     Core Infrastructure and CNI: 15
@@ -275,7 +275,7 @@ spec:
       options:
         - "ExternalDNS, with external.local"
         - "ClusterFederation v1, with federated.local"
-        - "ServiceExport/ServiceImport"
+        - "ServiceExport/ServiceImport, with clusterset.local"
         - "Shared NodePort, with nodes.local"
       correct: [2]
     - id: q029

@@ -254,8 +254,8 @@ than sent as `false`, so it appears only on a derived figure.
 Two things to know about the arithmetic:
 
 - **The divisor is the weight one attempt carries, not the pool's.**
-  kcna-mock's 90 minutes spread across the 65 questions a candidate
-  gets, not the 97 the bank authors — so a question is 83 seconds, not
+  kcna-mock's 90 minutes spread across the 60 questions a candidate
+  gets, not the 97 the bank authors — so a question is 90 seconds, not
   56.
 - **The clock is the bank's declared `spec.duration`, whatever the
   attempt's mode is.** An untimed Training attempt has no clock to
@@ -719,6 +719,11 @@ Every attempt draws, on both engines
 - A malformed seed is a `400`, never a silent reseed. Someone who
   mistypes the seed they meant to replay must be told, not handed a
   different exam that looks like the one they asked for.
+- A seed belongs to the release that drew it. When a release changes how
+  the draw works, as the one after v0.15.1 does for `cka-mock-01` and
+  `ckad-mock-01`, an older seed gives another set of questions and
+  `poolDigest` does not show it, because the pool is the same. An attempt
+  already under way keeps its questions: they are stored, not redrawn.
 
 The randomness is a keyed SHA-256 counter stream driving a Fisher-Yates
 shuffle. Deliberately neither:
@@ -972,7 +977,7 @@ does.
 | Attempt | The two numbers |
 |---|---|
 | Full-bank hands-on | Identical — the gate holds the points to the ratios the weights declare |
-| Pooled | Differ by about a point. kcna-mock's 65-question draw is 29 Fundamentals questions: 44.6% of the points against a published weight of 44% |
+| Pooled | Differ by about a point. kcna-mock's 60-question draw is 26 Fundamentals questions: 43.3% of the points against a published weight of 44% |
 
 Two rules keep the weighted number honest:
 
@@ -1519,8 +1524,8 @@ The exam catalog the exam selector renders. Always 200.
   "banks": [
     {"id": "ckad-mock-01", "title": "CKAD Mock Exam", "certification": "CKAD", "description": "Developer-track exercises...", "examType": "hands-on", "durationSeconds": 7200, "passingScore": 66, "kubernetesVersion": "1.37", "questionCount": 17, "poolCount": 44, "available": true},
     {"id": "cka-mock-01", "title": "CKA Mock Exam", "certification": "CKA", "description": "Administrator-track exercises...", "examType": "hands-on", "durationSeconds": 7200, "passingScore": 66, "kubernetesVersion": "1.37", "questionCount": 16, "poolCount": 26, "available": true},
-    {"id": "kcna-mock", "title": "KCNA Mock Exam", "certification": "KCNA", "description": "65 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 75, "questionCount": 65, "poolCount": 97, "available": true},
-    {"id": "ckne-mock", "title": "CKNE Theory Practice", "certification": "CKNE", "description": "75 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 66, "questionCount": 75, "poolCount": 168, "available": true},
+    {"id": "kcna-mock", "title": "KCNA Mock Exam", "certification": "KCNA", "description": "60 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 75, "questionCount": 60, "poolCount": 97, "available": true},
+    {"id": "ckne-mock", "title": "CKNE Theory Practice", "certification": "CKNE", "description": "75 questions drawn each attempt...", "examType": "mcq", "durationSeconds": 5400, "passingScore": 67, "questionCount": 75, "poolCount": 168, "available": true},
     {"id": "cks-mock", "title": "CKS Mock Exam", "certification": "CKS", "examType": "hands-on", "available": false, "comingSoon": true, "note": "Requires security add-ons not in the kind environment yet"}
   ]
 }
@@ -1532,7 +1537,7 @@ The exam catalog the exam selector renders. Always 200.
 | `poolCount` | How many the bank authors |
 
 - They differ only for a pooled bank, and the exam card prints them as a
-  pair (`65 / 97`) only when they do. A card reading `12 / 12` would
+  pair (`60 / 97`) only when they do. A card reading `12 / 12` would
   advertise a pool that is not one.
 - The facilitator knows both for the *active* bank, but the catalog is
   the only place that knows them for the others — and the exam selector

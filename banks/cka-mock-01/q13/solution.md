@@ -193,7 +193,7 @@ k --kubeconfig ~/.kube/aux-upgrade version
 
 k --kubeconfig ~/.kube/aux-upgrade -n kube-system get pods -l tier=control-plane \
   -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.containers[*].image}{"\n"}{end}'
-# etcd-aux-upgrade-control-plane                     registry.k8s.io/etcd:3.6.6-0
+# etcd-aux-upgrade-control-plane                     registry.k8s.io/etcd:3.7.0-0
 # kube-apiserver-aux-upgrade-control-plane           registry.k8s.io/kube-apiserver:v1.37.1
 # kube-controller-manager-aux-upgrade-control-plane  registry.k8s.io/kube-controller-manager:v1.37.1
 # kube-scheduler-aux-upgrade-control-plane           registry.k8s.io/kube-scheduler:v1.37.1
