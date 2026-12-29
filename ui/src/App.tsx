@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   getBoot,
   getControlStatus,
@@ -348,7 +348,9 @@ function SimApp({ hosted }: { hosted?: Hosted } = {}) {
     }
   }, [applyControlResult]);
 
-  useEffect(() => {
+  // Before the exam is painted: a pane of it that misses its chunk must find the
+  // clock running, or the page reloads under the attempt.
+  useLayoutEffect(() => {
     setClockRunning(session?.state === "running");
     return () => setClockRunning(false);
   }, [session?.state]);

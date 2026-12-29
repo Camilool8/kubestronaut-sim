@@ -1159,6 +1159,15 @@ describe("App and a chunk an upgrade removed", () => {
     const stop = reloadOnStaleChunk(reload);
     const missingChunk = () => window.dispatchEvent(new Event("vite:preloadError"));
 
+    // At the moment the exam appears, not a tick later: its own panes load
+    // their chunks from here on.
+    const appears = new MutationObserver(() => {
+      if (!screen.queryByRole("button", { name: "Submit exam" })) return;
+      appears.disconnect();
+      missingChunk();
+    });
+    appears.observe(document.body, { childList: true, subtree: true });
+
     const { unmount } = render(<App />);
     await screen.findByRole("button", { name: "Submit exam" });
     missingChunk();
