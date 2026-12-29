@@ -979,6 +979,8 @@ export const strings = {
 
     levelSlump:
       "Your score falls away as the tasks get longer. That is usually pacing rather than missing knowledge. The fix is to plan a long task into steps before you start typing, not to read more.",
+    levelUneven: (levels: string) =>
+      `Your score is lowest on ${levels} tasks. Open those tasks below and look for what they have in common.`,
     levelFlat:
       "Your score holds up across short and long tasks, so length is not what is costing you.",
 
