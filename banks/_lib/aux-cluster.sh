@@ -172,6 +172,37 @@ _aux_kind_create() {
   return 1
 }
 
+# The candidate is root on an aux cluster, so one left from an earlier seed may
+# have no working API: a static Pod manifest with a mistake in it, or a control
+# plane that was reset. Nothing below can use such a cluster, and seeding again
+# is how a candidate gets out of it, so it is deleted here and built again.
+# A cluster that was only stopped is started first and gets the same time to
+# answer. AUX_ANSWER_WAIT is for the tests.
+_aux_keep_or_drop() {
+  local cluster=$1 node cfg deadline
+  kind get clusters 2>/dev/null | grep -qx "$cluster" || return 0
+  for node in $(kind get nodes --name "$cluster" 2>/dev/null || true); do
+    if [ "$(docker inspect -f '{{.State.Running}}' "$node" 2>/dev/null)" != "true" ]; then
+      docker start "$node" >/dev/null || true
+    fi
+  done
+  cfg=$(mktemp)
+  deadline=$(( $(date +%s) + ${AUX_ANSWER_WAIT:-60} ))
+  while :; do
+    if kind get kubeconfig --name "$cluster" > "$cfg" 2>/dev/null \
+        && kubectl --kubeconfig "$cfg" --request-timeout=5s get --raw /readyz >/dev/null 2>&1; then
+      rm -f "$cfg"
+      return 0
+    fi
+    [ "$(date +%s)" -lt "$deadline" ] || break
+    sleep 2
+  done
+  echo "aux_up: ${cluster} does not answer any more — building it again"
+  printf 'apiVersion: v1\nkind: Config\n' > "$cfg"
+  kind delete cluster --name "$cluster" --kubeconfig "$cfg"
+  rm -f "$cfg"
+}
+
 aux_up() {
   local name=${1:?aux_up: cluster name required (sched, cni, upgrade, etcd, join)}
   shift
@@ -199,6 +230,7 @@ aux_up() {
     image=${image%%@*}
   fi
 
+  _aux_keep_or_drop "$cluster"
   if ! kind get clusters 2>/dev/null | grep -qx "$cluster"; then
     _aux_ensure_node_image "$image"
     local cfg="/tmp/aux-config-${name}.yaml"
@@ -241,15 +273,6 @@ aux_up() {
       return 1
     fi
     rm -f "$cfg"
-  else
-    # Warm path. kind lists clusters by container, running or not; after an
-    # inner-dockerd restart a node that did not come back on its own gets a
-    # nudge rather than a failure.
-    for node in $(kind get nodes --name "$cluster" 2>/dev/null || true); do
-      if [ "$(docker inspect -f '{{.State.Running}}' "$node" 2>/dev/null)" != "true" ]; then
-        docker start "$node" >/dev/null
-      fi
-    done
   fi
 
   # Staged images, checked on cold AND warm runs so a retry after a

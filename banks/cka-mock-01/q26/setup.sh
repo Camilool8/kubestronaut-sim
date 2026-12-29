@@ -64,9 +64,9 @@ etcd_datadir() {
 
 # The re-break. Every other aux question can undo its own damage cheaply; this
 # one cannot always, because the candidate's last act may have been to point
-# etcd at a data directory that never comes up. aux_up does not repair a cluster
-# it finds — so when the API stays silent, delete this question's own cluster
-# and let aux_up build it again. Guarded by an actual health probe, because the
+# etcd at a data directory that never comes up. When the API stays silent, this
+# question's own cluster is deleted and aux_up builds it again. Guarded by an
+# actual health probe, because the
 # common warm path (a resume, a Training-mode re-seed of a solved question) must
 # stay fast and must not throw away a working cluster.
 if kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
