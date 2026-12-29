@@ -248,13 +248,20 @@ sim_exists() { grep -qx sim <<< "$clusters"; }
 # went with the last k8s-env container. Resuming it would start the control
 # plane on an empty etcd — no Namespaces, no RBAC, kubernetes-admin Forbidden —
 # so it is rebuilt instead. That costs the attempt it held, which was already
-# gone with its etcd.
-if sim_exists \
-   && [ "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/etcd-data"}}{{.Source}}{{end}}{{end}}' sim-control-plane 2>/dev/null)" != "${etcd_dir}" ]; then
-  echo "the existing cluster's etcd did not outlive the last container; rebuilding the cluster"
-  detail "rebuilding the cluster: its etcd data was not kept"
-  kind delete cluster --name sim
-  clusters=''
+# gone with its etcd. So is one whose control plane is no longer there. A docker
+# that cannot answer is neither, and stops the boot.
+if sim_exists; then
+  etcd_source=''
+  control_plane=$(docker ps -aq --filter 'name=^sim-control-plane$')
+  if [ -n "${control_plane}" ]; then
+    etcd_source=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/etcd-data"}}{{.Source}}{{end}}{{end}}' "${control_plane}")
+  fi
+  if [ "${etcd_source}" != "${etcd_dir}" ]; then
+    echo "the existing cluster's etcd did not outlive the last container; rebuilding the cluster"
+    detail "rebuilding the cluster: its etcd data was not kept"
+    kind delete cluster --name sim
+    clusters=''
+  fi
 fi
 
 created=0

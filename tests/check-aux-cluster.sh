@@ -116,15 +116,44 @@ ok "no such cluster: nothing to do"  "$(keep $'sim\n' true down; grep -c '^delet
 ok "nobody stops reading kind halfway" \
   "$(grep -rnE 'kind get [a-z]+[^|]*\| *(grep -[a-zA-Z]*q|head)' banks images | grep -cv ':[0-9]*: *#')" "0"
 
-# The boot's own question about its cluster, up to the line that empties the etcd
-# directory for a new one. When kind cannot answer, that line must not be reached.
-printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/kind"
-mkdir "$tmp/etcd"; echo data > "$tmp/etcd/member"
+# The boot's own questions about its cluster, up to the line that empties the etcd
+# directory for a new one. That line is for a cluster that is not there, or whose
+# data is gone already. It must not be reached because a tool could not answer.
 { sed -n '/^clusters=/,/^  find .*-delete$/p' images/k8s-env/bootstrap.sh; echo 'fi'; } > "$tmp/boot.sh"
-PATH="$tmp/bin:$PATH" etcd_dir="$tmp/etcd" bash -c \
-  'set -Eeuo pipefail; trap "echo stopped" ERR; detail() { :; }; . "$0"' "$tmp/boot.sh" > "$tmp/out" 2>&1
-ok "kind cannot answer: the boot stops"   "$(cat "$tmp/out")" "stopped"
-ok "kind cannot answer: the data is kept" "$(ls "$tmp/etcd")" "member"
+ok "the piece of the boot ends where it should" "$(tail -2 "$tmp/boot.sh" | grep -c -- '-delete$')" "1"
+cat > "$tmp/bin/kind" <<'EOF'
+#!/usr/bin/env bash
+[ "$KIND" = ok ] || exit 1
+[ "$1 $2" != "get clusters" ] || printf '%s' "$CLUSTERS"
+EOF
+cat > "$tmp/bin/docker" <<'EOF'
+#!/usr/bin/env bash
+case "$DOCKER $1" in
+  fails*) exit 1 ;;
+  "gone inspect"|"no-inspect inspect") exit 1 ;;
+  "gone ps") ;;
+  # Only a question that also finds a stopped control plane gets an answer.
+  *ps) [ "$*" != 'ps -aq --filter name=^sim-control-plane$' ] || echo c0ffee ;;
+  "ok inspect") echo "$ETCD_DIR" ;;
+  "old inspect") echo ;;
+esac
+EOF
+chmod +x "$tmp/bin/kind" "$tmp/bin/docker"
+# Prints whether the boot stopped, and what is left of the data.
+boot() {
+  local dir end=went-on
+  dir=$(mktemp -d "$tmp/etcd.XXXXXX"); echo data > "$dir/member"
+  KIND=$1 CLUSTERS=$2 DOCKER=$3 ETCD_DIR=$dir PATH="$tmp/bin:$PATH" etcd_dir=$dir bash -c \
+    'set -Eeuo pipefail; trap : ERR; detail() { :; }; . "$0"' "$tmp/boot.sh" > "$tmp/out" 2>&1 || end=stopped
+  echo "$end $(ls "$dir")"
+}
+ok "boot: its cluster is there"             "$(boot ok $'sim\n' ok)"       "went-on member"
+ok "boot: no cluster yet"                   "$(boot ok '' ok)"             "went-on "
+ok "boot: the data was not kept"            "$(boot ok $'sim\n' old)"      "went-on "
+ok "boot: the control plane is gone"        "$(boot ok $'sim\n' gone)"     "went-on "
+ok "boot: kind cannot answer"               "$(boot fails $'sim\n' ok)"    "stopped member"
+ok "boot: docker cannot answer"             "$(boot ok $'sim\n' fails)"    "stopped member"
+ok "boot: docker cannot say where the data is" "$(boot ok $'sim\n' no-inspect)" "stopped member"
 
 echo "aux-cluster: ${PASS} passed, ${FAIL} failed"
 [ "$FAIL" -eq 0 ]
