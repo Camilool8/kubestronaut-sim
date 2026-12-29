@@ -67,7 +67,10 @@ class Once(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args): pass
 server = http.server.HTTPServer(("127.0.0.1", 0), Once)
 print(server.server_port, flush=True)
-server.serve_forever()
+# Two answers and it ends, or half a minute without a question.
+server.timeout = 30
+server.handle_request()
+server.handle_request()
 PY
 python3 "$tmp/server.py" > "$tmp/port" & server=$!
 for _ in $(seq 50); do [ -s "$tmp/port" ] && break; sleep 0.1; done
@@ -75,7 +78,7 @@ url="http://127.0.0.1:$(cat "$tmp/port")/tool"
 printf '%s  %s\n' "$(printf good | sha256sum | cut -d' ' -f1)" "$url" > "$tmp/checksums.txt"
 sh "$tmp/fetch.sh" "$url" "$tmp/again" 2>"$tmp/why"
 ok "a server that says no once is asked again" "$? $(cat "$tmp/again" 2>/dev/null)" "0 good"
-kill "$server"; wait "$server" 2>/dev/null
+kill "$server" 2>/dev/null; wait "$server" 2>/dev/null
 
 loose=$(grep -rnE '^[^#]*uses: ' .github/workflows | grep -vE 'uses: [A-Za-z0-9_./-]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$' || true)
 ok "every action is pinned to a commit, with its version beside it" "$loose" ""
