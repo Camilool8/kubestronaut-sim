@@ -300,7 +300,9 @@ already do by typing it into the browser.
 Not covered: the Debian and Alpine packages come from the distributions'
 signed repositories at whatever version they hold on the day of the build, and
 the base images are followed by tag, except the Kubernetes node images, which
-are pinned by digest.
+are pinned by digest. The container images stored inside `k8s-env` for the
+exercises and the cluster are also pulled by tag, except those listed with a
+digest.
 
 ## Hosted deployments
 

@@ -31,25 +31,45 @@ def published(url):
         return next(l.split()[0] for l in lines if l.split()[1].lstrip("*") == name)
     return hashlib.sha256(get(url)).hexdigest()
 
+# Ways to bring something in that fetch.sh does not see.
+LOOSE = re.compile(r"\b(?:curl|wget)\s|https?://|\bgit\s+clone\b|\bpipx?3?\s+install\b", re.I)
+
 bad = []
-images = [pathlib.Path("k8s-env"), pathlib.Path("instance")]
-if len({(i / "fetch.sh").read_bytes() for i in images}) != 1:
+files = sorted(pathlib.Path(".").glob("*/Dockerfile")) + sorted(pathlib.Path("..").glob("*/Dockerfile"))
+fetchers = {f.read_bytes() for f in pathlib.Path(".").glob("*/fetch.sh")}
+if len(fetchers) != 1:
     bad.append("the fetch.sh files differ; they must be the same")
-for image in images:
-    text = (image / "Dockerfile").read_text().replace("\\\n", " ")
-    code = "\n".join(l for l in text.splitlines() if not l.startswith("#"))
-    args = dict(re.findall(r"^ARG (\w+)=(\S+)", code, re.M))
-    if re.search(r"\b(curl|wget) +-|^ADD +http", code, re.M):
-        bad.append(f"{image}/Dockerfile downloads something without fetch.sh")
+for file in files:
+    image = file.parent
+    lines = [l for l in file.read_text().splitlines() if not l.lstrip().startswith("#")]
+    code = "\n".join(lines).replace("\\\n", " ")
+    args = {}
+    for name, value in re.findall(r"^ARG (\w+)=(\S+)", code, re.M):
+        if args.setdefault(name, value) != value:
+            bad.append(f"{file} gives {name} two values: {args[name]} and {value}")
+    quoted = re.findall(r'/fetch\.sh +"([^"]+)"', code)
+    if len(quoted) != len(re.findall(r"/fetch\.sh +(?!checksums)[^&\s]", code)):
+        bad.append(f'{file}: write every address as fetch.sh "https://..."')
+    rest = re.sub(r'/fetch\.sh +"[^"]+"', "", code)
+    # Installing curl is fine, calling it is not.
+    rest = re.sub(r"(?:apk add|apt-get install)[^&;]*", "", rest)
+    for l in rest.splitlines():
+        found = LOOSE.search(l)
+        if found:
+            bad.append(f"{file} brings something in without fetch.sh: ...{l[found.start():][:60]}")
     urls = []
-    for template in re.findall(r'fetch\.sh +"([^"]+)"', code):
+    for template in quoted:
+        unknown = [n for n in re.findall(r"\$\{(\w+)\}", template) if n != "ARCH" and n not in args]
+        if unknown:
+            bad.append(f"{file}: {template} uses {unknown[0]}, which no ARG gives a value")
+            continue
         for arch in ("amd64", "arm64"):
             url = re.sub(r"\$\{(\w+)\}", lambda m: {**args, "ARCH": arch}[m.group(1)], template)
             if url not in urls:
                 urls.append(url)
-    if not urls:
-        bad.append(f"{image}/Dockerfile has no fetch.sh line this script can read")
     listed = image / "checksums.txt"
+    if not urls and not listed.exists():
+        continue
     if not check:
         listed.write_text("".join(f"{published(u)}  {u}\n" for u in sorted(urls)))
         print(f"{listed}: {len(urls)} files")
@@ -61,5 +81,5 @@ if bad:
     print("\n".join(bad), file=sys.stderr)
     sys.exit("checksums: run images/checksums.sh and read the diff")
 if check:
-    print("checksums: every download is checked")
+    print(f"checksums: every download in {len(files)} Dockerfiles is checked")
 PY

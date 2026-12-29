@@ -16,6 +16,27 @@ bash images/checksums.sh --check; ok "every download has a checksum" "$?" "0"
 
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
+
+# The same check, on a copy with one line added to a Dockerfile.
+refuses() { # name, Dockerfile, line
+  rm -rf "${tmp:?}/repo"
+  mkdir "$tmp/repo"
+  tar cf - images proxy conductor facilitator/Dockerfile hub/Dockerfile | tar xf - -C "$tmp/repo"
+  mkdir -p "$tmp/repo/$(dirname "$2")"
+  printf '%s\n' "$3" >> "$tmp/repo/$2"
+  bash "$tmp/repo/images/checksums.sh" --check >"$tmp/said" 2>&1; ok "refuses $1" "$?" "1"
+  ok "refuses $1, and says why" "$(grep -c Traceback "$tmp/said")" "0"
+}
+refuses "a script piped to a shell" images/instance/Dockerfile 'RUN curl https://example.invalid/i | sh'
+refuses "an address in a variable" images/instance/Dockerfile 'RUN curl "$URL" -o /x'
+refuses "wget" images/desktop/Dockerfile 'RUN wget -O /x https://example.invalid/i'
+refuses "ADD with an address" conductor/Dockerfile 'ADD --chmod=755 https://example.invalid/i /x'
+refuses "git clone" proxy/Dockerfile 'RUN git clone https://example.invalid/i'
+refuses "pip" images/banks/Dockerfile 'RUN pip install something'
+refuses "a new image" images/new/Dockerfile 'RUN curl https://example.invalid/i | sh'
+refuses "fetch.sh without quotes" images/instance/Dockerfile 'RUN /opt/fetch/fetch.sh https://example.invalid/i /x'
+refuses "fetch.sh with an unknown variable" images/instance/Dockerfile 'RUN /opt/fetch/fetch.sh "${SOMETHING}" /x'
+refuses "one version in two values" images/k8s-env/Dockerfile 'ARG KUBE_UPGRADE_VERSION=v0.0.1'
 mkdir "$tmp/bin"
 cp images/k8s-env/fetch.sh "$tmp/"
 # curl ... -o <file> <url>: the "download" is whatever $CONTENT says.
