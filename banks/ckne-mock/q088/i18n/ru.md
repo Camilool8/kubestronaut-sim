@@ -1,4 +1,4 @@
-<!-- options-digest: f767ae090c66 -->
+<!-- options-digest: 97b96e1ea3d0 -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - Использование только GPU NVIDIA
-- Направление запроса на replicas, где нужный LoRA adapter уже загружен
+- Предпочтение replicas с загруженным adapter
 - Сжатие ответов
 - Балансировка по hash prompt между всеми replicas
 
 ## Solution
 
-**Направление запроса на replicas, где нужный LoRA adapter уже загружен** — правильный ответ: Servers, такие как vLLM, сообщают, какие LoRA adapters загружены. Endpoint Picker отдаёт приоритет replicas с уже прогретым adapter, поскольку замена adapters расходует GPU time и ухудшает задержку для всей очереди.
+**Предпочтение replicas с загруженным adapter** — правильный ответ: Servers, такие как vLLM, сообщают, какие LoRA adapters загружены. Endpoint Picker отдаёт приоритет replicas с уже прогретым adapter, поскольку замена adapters расходует GPU time и ухудшает задержку для всей очереди.

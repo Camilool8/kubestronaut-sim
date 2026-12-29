@@ -1,4 +1,4 @@
-<!-- options-digest: 456e733d9ff1 -->
+<!-- options-digest: ee114c7d3422 -->
 
 ## Question
 
@@ -8,7 +8,7 @@
 
 - TXT-записи с YAML Service
 - SRV в формате _port._proto.service.ns.svc.cluster.local
-- MX-записи для каждого именованного порта Service
+- MX в формате _port._proto.service.ns.mail.cluster.local
 - NS-записи для каждого namespace
 
 ## Solution

@@ -1,4 +1,4 @@
-<!-- options-digest: d36af7ccfe60 -->
+<!-- options-digest: 3e7a79ade530 -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - NetworkPolicy بحقل tls
 - Gateway مع allowInsecure: false
-- PeerAuthentication مع mtls.mode: STRICT
+- PeerAuthentication في وضع STRICT
 - DestinationRule مع tls: DISABLE
 
 ## Solution
 
-**PeerAuthentication مع mtls.mode: STRICT** هي الإجابة الصحيحة: يجعل `PeerAuthentication STRICT` الـ sidecars أو ztunnel تقبل mTLS فقط على مستوى namespace أو mesh. أما PERMISSIVE فيقبل mTLS وplaintext معاً، وهو مناسب للانتقال لا للوضع النهائي في production.
+**PeerAuthentication في وضع STRICT** هي الإجابة الصحيحة: يجعل `PeerAuthentication STRICT` الـ sidecars أو ztunnel تقبل mTLS فقط على مستوى namespace أو mesh. أما PERMISSIVE فيقبل mTLS وplaintext معاً، وهو مناسب للانتقال لا للوضع النهائي في production.

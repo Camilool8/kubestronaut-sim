@@ -1,4 +1,4 @@
-<!-- options-digest: d36af7ccfe60 -->
+<!-- options-digest: 3e7a79ade530 -->
 
 ## Question
 
@@ -8,9 +8,9 @@ No Istio, qual recurso e modo obrigam que TODO tráfego recebido pelos workloads
 
 - NetworkPolicy com campo tls
 - Gateway com allowInsecure: false
-- PeerAuthentication com mtls.mode: STRICT
+- PeerAuthentication com STRICT
 - DestinationRule com tls: DISABLE
 
 ## Solution
 
-**PeerAuthentication com mtls.mode: STRICT** é a resposta correta: `PeerAuthentication STRICT` (por namespace ou mesh-wide) faz os sidecars/ztunnel aceitarem apenas mTLS. O modo PERMISSIVE (padrão) aceita ambos — útil na migração, mas deve ser fechado em produção.
+**PeerAuthentication com STRICT** é a resposta correta: `PeerAuthentication STRICT` (por namespace ou mesh-wide) faz os sidecars/ztunnel aceitarem apenas mTLS. O modo PERMISSIVE (padrão) aceita ambos — útil na migração, mas deve ser fechado em produção.

@@ -1,4 +1,4 @@
-<!-- options-digest: d3d4af661e9d -->
+<!-- options-digest: 5b6697f94a6c -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - يجعل الاتصال أسرع
-- يشير الاسم إلى containerPort مسمى داخل كل pod
+- يمكن لكل pod ربط الاسم بمنفذه
 - يمنع التعارض مع NodePort
 - أسماء المنافذ إلزامية في Gateway API
 
 ## Solution
 
-**يشير الاسم إلى containerPort مسمى داخل كل pod** هي الإجابة الصحيحة: مع `targetPort: http` يعرّف كل pod منفذاً باسم http ويمكن أن يختلف رقمه بين الإصدارات. تحله Service لكل pod، وهو مفيد عند migration أو rolling update يغير منفذ التطبيق.
+**يمكن لكل pod ربط الاسم بمنفذه** هي الإجابة الصحيحة: مع `targetPort: http` يعرّف كل pod منفذاً باسم http ويمكن أن يختلف رقمه بين الإصدارات. تحله Service لكل pod، وهو مفيد عند migration أو rolling update يغير منفذ التطبيق.

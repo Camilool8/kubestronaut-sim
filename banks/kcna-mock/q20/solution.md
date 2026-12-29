@@ -1,4 +1,4 @@
-**It allows PersistentVolumes to be provisioned dynamically when a PersistentVolumeClaim requests the class** is correct: a StorageClass names a provisioner (typically a CSI driver) and its parameters. When a PVC references the class, the provisioner creates a matching PersistentVolume on demand, so administrators no longer have to pre-create PVs by hand for every request.
+**It allows PersistentVolumes to be provisioned on demand for claims** is correct: a StorageClass names a provisioner (typically a CSI driver) and its parameters. When a PVC references the class, the provisioner creates a matching PersistentVolume on demand, so administrators no longer have to pre-create PVs by hand for every request.
 
 Why the others are wrong:
 

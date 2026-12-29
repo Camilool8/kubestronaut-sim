@@ -1,4 +1,4 @@
-<!-- options-digest: 6bd3af57275a -->
+<!-- options-digest: 7d0c107e6cb9 -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - فقط إذا كان أحدهما IPv6
 - لا، المجالات المتداخلة تمنع أي اتصال
-- نعم باستخدام Globalnet مع CIDRs افتراضية وNAT بين clusters
+- نعم، باستخدام Globalnet في Submariner
 - نعم دون أي إعداد
 
 ## Solution
 
-**نعم باستخدام Globalnet مع CIDRs افتراضية وNAT بين clusters** هي الإجابة الصحيحة: يمنع تداخل CIDRs التوجيه المباشر. ينشئ Submariner Globalnet مجالات globalCIDR افتراضية وينفذ ingress وegress NAT، وهو حل البيئات القائمة ذات المجالات المتكررة.
+**نعم، باستخدام Globalnet في Submariner** هي الإجابة الصحيحة: يمنع تداخل CIDRs التوجيه المباشر. ينشئ Submariner Globalnet مجالات globalCIDR افتراضية وينفذ ingress وegress NAT، وهو حل البيئات القائمة ذات المجالات المتكررة.

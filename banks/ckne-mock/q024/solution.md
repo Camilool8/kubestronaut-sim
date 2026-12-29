@@ -2,6 +2,6 @@
 
 Why the others are wrong:
 
-- **the CNCF LLMProxy Operator** — there is no such CNCF project; the inference work lives inside the Gateway API SIG as an extension, not as a separate operator.
+- **the CNCF LLMProxy Operator project** — there is no such CNCF project; the inference work lives inside the Gateway API SIG as an extension, not as a separate operator.
 - **MetalLB AI mode** — MetalLB announces LoadBalancer addresses on bare metal (L2/BGP); it has no notion of models, queues or GPUs.
 - **Kubeflow Pipelines Serving** — Kubeflow Pipelines orchestrates ML workflows; serving traffic routing is not what it does, and it does not extend the Gateway API.

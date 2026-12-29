@@ -1,4 +1,4 @@
-<!-- options-digest: 913d072ad366 -->
+<!-- options-digest: a8743b88cee3 -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - Son idénticos
 - NodePort solo funciona en el cloud
 - hostPort es más seguro y balancea mejor
-- hostPort abre el puerto SOLO en el nodo donde se ejecuta el pod
+- hostPort abre solo en el nodo del pod
 
 ## Solution
 
-**hostPort abre el puerto SOLO en el nodo donde se ejecuta el pod** es la respuesta correcta: `hostPort` vincula pod↔nodo (las colisiones de puertos limitan el scheduling); NodePort es implementado por kube-proxy en todos los nodos. Confundirlos provoca "funciona en un nodo, falla en los demás".
+**hostPort abre solo en el nodo del pod** es la respuesta correcta: `hostPort` vincula pod↔nodo (las colisiones de puertos limitan el scheduling); NodePort es implementado por kube-proxy en todos los nodos. Confundirlos provoca "funciona en un nodo, falla en los demás".

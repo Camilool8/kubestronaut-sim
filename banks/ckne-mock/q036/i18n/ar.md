@@ -1,4 +1,4 @@
-<!-- options-digest: 1d5867612fbe -->
+<!-- options-digest: 8b62a339026a -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - إضافة المضيف إلى /etc/hosts كـ blackhole
 - لا يدعم ipBlock الاستثناءات
 - سياستان منفصلتان: allow وdeny
-- ipBlock مع cidr 203.0.113.0/24 وexcept 203.0.113.9/32
+- ipBlock مع cidr ومدخل except
 
 ## Solution
 
-**ipBlock مع cidr 203.0.113.0/24 وexcept 203.0.113.9/32** هي الإجابة الصحيحة: يدعم `ipBlock` حقلي `cidr` وقائمة `except`. تذكّر أن أي egress policy تعزل كل ما عدا المسموح، بما في ذلك DNS؛ لذلك اسمح أيضاً بـ UDP وTCP على المنفذ 53 نحو kube-dns.
+**ipBlock مع cidr ومدخل except** هي الإجابة الصحيحة: يدعم `ipBlock` حقلي `cidr` وقائمة `except`: هنا `cidr: 203.0.113.0/24` مع `except: [203.0.113.9/32]`. تذكّر أن أي egress policy تعزل كل ما عدا المسموح، بما في ذلك DNS؛ لذلك اسمح أيضاً بـ UDP وTCP على المنفذ 53 نحو kube-dns.

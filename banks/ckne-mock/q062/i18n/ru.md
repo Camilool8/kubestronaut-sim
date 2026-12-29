@@ -1,4 +1,4 @@
-<!-- options-digest: a62f9ed69bf6 -->
+<!-- options-digest: 6763a7f87df7 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- MTU CNI с вычетом overhead tunnel, например 1450
+- Задать MTU CNI около 1450
 - Уменьшить число replicas
 - Увеличить MTU pods до 9000
 - Отключить TCP и использовать в pods только UDP
 
 ## Solution
 
-**MTU CNI с вычетом overhead tunnel, например 1450** — правильный ответ: Header VXLAN занимает около 50 bytes. Если pod отправляет frames размером 1500, инкапсулированный пакет превышает физический MTU и отбрасывается. Задайте MTU CNI через поле `mtu`/auto-detection равным 1450 или включите jumbo frames 9000 в физической сети.
+**Задать MTU CNI около 1450** — правильный ответ: Header VXLAN занимает около 50 bytes. Если pod отправляет frames размером 1500, инкапсулированный пакет превышает физический MTU и отбрасывается. Задайте MTU CNI через поле `mtu`/auto-detection равным 1450 или включите jumbo frames 9000 в физической сети.

@@ -1,7 +1,7 @@
-**A Git repository is the single source of truth for a system's declarative desired state, and an automated agent continuously reconciles the live environment to match it** is correct: in GitOps, every change to infrastructure or application configuration goes through Git (a commit, reviewed via a pull request) rather than a direct, imperative command against the cluster. A controller — often running inside the cluster itself — watches the repository and applies whatever it finds there, so the repository's history is also an audit trail of every change ever made.
+**`helm rollback web 2`** is correct: Helm keeps the revisions of a release. `helm rollback` takes the release name and a revision number, and applies the manifests of that revision again. The rollback itself becomes a new revision, number 4, so the history stays complete.
 
 Why the others are wrong:
 
-- **Running `kubectl apply` from a CI pipeline instead of a developer's laptop** — moving where an imperative command runs does not make a workflow GitOps; the defining trait is that Git is the source of truth an agent reconciles TOWARD, not merely a place a pipeline happens to read a manifest from before pushing it.
-- **Storing container images in a Git-based registry instead of a container registry** — GitOps is about how configuration and desired state are managed and reconciled, not about where binary image artifacts are stored; images still live in an OCI-compliant registry either way.
-- **A branching strategy that requires one branch per environment** — branch-per-environment is one possible way teams organize a GitOps repository, but it is a convention layered on top, not what defines GitOps itself; GitOps is fundamentally about declarative state plus automated reconciliation.
+- **`helm history web 2`** — `helm history` only lists the revisions of a release, with their state and date. It is how you find the number to go back to, and it changes nothing. It does not take a revision either.
+- **`helm uninstall web 3`** — `helm uninstall` removes a release and the objects it created. It cannot remove one revision and leave the one before it.
+- **`helm upgrade web 2`** — `helm upgrade` installs a chart as the next revision, so its second argument is a chart, not a revision number.

@@ -1,4 +1,4 @@
-<!-- options-digest: ba445d4aeaed -->
+<!-- options-digest: e4582c57a92c -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - free -m
 - lsof -i
 - systemctl status conntrack
-- conntrack -L | grep `<pod-IP>`
+- conntrack -L
 
 ## Solution
 
-**conntrack -L | grep `<pod-IP>`** هي الإجابة الصحيحة: يعرض `conntrack -L` جدول تتبع الاتصالات في kernel، بما في ذلك tuple الأصلي pod→ClusterIP والـ tuple المترجم pod→endpoint بعد DNAT الخاص بـ kube-proxy.
+**conntrack -L** هي الإجابة الصحيحة: يعرض `conntrack -L` جدول تتبع الاتصالات في kernel (رشّحه عبر `grep <pod-IP>`)، بما في ذلك tuple الأصلي pod→ClusterIP والـ tuple المترجم pod→endpoint بعد DNAT الخاص بـ kube-proxy.

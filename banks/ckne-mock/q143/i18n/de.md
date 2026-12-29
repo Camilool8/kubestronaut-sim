@@ -1,4 +1,4 @@
-<!-- options-digest: 454d5399a39a -->
+<!-- options-digest: c745b551ab03 -->
 
 ## Question
 
@@ -6,11 +6,11 @@ Während eines Rollouts kommen neue Pods als ready ins EndpointSlice und erhalte
 
 ## Options
 
-- Die Probe prüft etwas Oberflächliches, bevor die App bereit ist
+- Die Probe besteht, bevor die App bereit ist
 - kube-proxy ist immer zu langsam
 - EndpointSlices haben eine Pflicht-Verzögerung von 3 s
 - 502 ist bei Rollouts normal
 
 ## Solution
 
-**Die Probe prüft etwas Oberflächliches, bevor die App bereit ist** ist die richtige Antwort: "Pod Endpoint Availability" hängt an der EHRLICHKEIT der Probe: Ein TCP-Check besteht mit offenem Socket und kalter App (Warm-up, DB-Verbindungen). Endpoints kommen sofort mit ready ins Balancing — die Probe ist der Vertrag (ein /ready, das Abhängigkeiten prüft).
+**Die Probe besteht, bevor die App bereit ist** ist die richtige Antwort: "Pod Endpoint Availability" hängt an der EHRLICHKEIT der Probe: Ein TCP-Check besteht mit offenem Socket und kalter App (Warm-up, DB-Verbindungen). Endpoints kommen sofort mit ready ins Balancing — die Probe ist der Vertrag (ein /ready, das Abhängigkeiten prüft).

@@ -1,4 +1,4 @@
-<!-- options-digest: 6bd3af57275a -->
+<!-- options-digest: 7d0c107e6cb9 -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Deux clusters aux pod CIDRs IDENTIQUES (tous deux 10.244.0.0/16) doivent se conn
 
 - Seulement si un cluster est en IPv6
 - Non, jamais
-- Oui, avec Globalnet : des CIDRs virtuels + NAT cross-cluster
+- Oui, avec le Globalnet de Submariner
 - Oui, sans aucune configuration
 
 ## Solution
 
-**Oui, avec Globalnet : des CIDRs virtuels + NAT cross-cluster** est la bonne réponse : Des CIDR chevauchants empêchent le routage direct (même réseau des deux côtés). Submariner Globalnet crée des globalCIDRs virtuels + NAT ingress/egress — la solution spécifique des brownfields aux plages répétées.
+**Oui, avec le Globalnet de Submariner** est la bonne réponse : Des CIDR chevauchants empêchent le routage direct (même réseau des deux côtés). Submariner Globalnet crée des globalCIDRs virtuels + NAT ingress/egress — la solution spécifique des brownfields aux plages répétées.

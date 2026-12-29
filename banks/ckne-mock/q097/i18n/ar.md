@@ -1,4 +1,4 @@
-<!-- options-digest: 45bf5ef70e4e -->
+<!-- options-digest: e764116526cf -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- TCPRoute مربوط بـ TCP listener على Gateway
+- TCPRoute
 - UDPRoute
 - HTTPRoute مع path باسم /postgres
 - GRPCRoute
 
 ## Solution
 
-**TCPRoute مربوط بـ TCP listener على Gateway** هي الإجابة الصحيحة: يوجه `TCPRoute` اتصالات TCP العامة من listener إلى backendRefs دون semantics خاصة بـ HTTP. توجد أيضاً UDPRoute وTLSRoute وGRPCRoute للبروتوكولات المناسبة.
+**TCPRoute** هي الإجابة الصحيحة: يوجه `TCPRoute`، المربوط بـ TCP listener على Gateway، اتصالات TCP العامة إلى backendRefs دون semantics خاصة بـ HTTP. توجد أيضاً UDPRoute وTLSRoute وGRPCRoute للبروتوكولات المناسبة.

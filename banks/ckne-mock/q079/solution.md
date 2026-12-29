@@ -2,6 +2,6 @@
 
 Why the others are wrong:
 
-- **corsPolicy** — CORS handling is not an HTTPRoute core filter; adding an arbitrary header is a header-modifier job.
+- **corsPolicy** — no filter has this name; CORS settings only tell browsers which sites may read a response, and adding an arbitrary header is a header-modifier job.
 - **urlRewrite** — URLRewrite changes the hostname or path of the request, not its headers.
-- **requestMirror** — RequestMirror copies traffic to a second backend for observation; it does not alter the request sent to the primary.
+- **responseHeaderModifier** — ResponseHeaderModifier changes the headers of the response going back to the client, not of the request sent to the backend.

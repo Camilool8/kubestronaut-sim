@@ -1,4 +1,4 @@
-<!-- options-digest: 456e733d9ff1 -->
+<!-- options-digest: ee114c7d3422 -->
 
 ## Question
 
@@ -8,7 +8,7 @@ Além dos registros A, qual tipo de registro DNS o Kubernetes cria para portas n
 
 - Registros TXT com o YAML do Service
 - SRV no formato _porta._proto.servico.ns.svc.cluster.local
-- Registros MX para cada porta nomeada do Service
+- MX no formato _porta._proto.servico.ns.mail.cluster.local
 - Registros NS por namespace
 
 ## Solution

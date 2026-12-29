@@ -1,4 +1,4 @@
-<!-- options-digest: 0fdc07936603 -->
+<!-- options-digest: 5ba274bad91b -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - firewall للإنترنت فقط
 - تستبدل RBAC لحركة الشبكة
-- نطاق على مستوى الكلاستر وأولوية وأفعال Accept/Deny/Pass
+- نطاق cluster وأولوية وDeny/Pass
 - لا شيء، هي مجرد إعادة تسمية
 
 ## Solution
 
-**نطاق على مستوى الكلاستر وأولوية وأفعال Accept/Deny/Pass** هي الإجابة الصحيحة: يوفر مستوى Admin قيوداً إدارية لا يستطيع أصحاب namespaces تجاوزها، بينما يحدد مستوى Baseline الوضع الافتراضي عندما لا تختار أي NetworkPolicy الـ pod. ترتيب التقييم هو Admin ثم NetworkPolicy ثم Baseline. وهي تحل محل AdminNetworkPolicy وBaselineAdminNetworkPolicy السابقتين.
+**نطاق cluster وأولوية وDeny/Pass** هي الإجابة الصحيحة: يوفر مستوى Admin قيوداً إدارية لا يستطيع أصحاب namespaces تجاوزها، بينما يحدد مستوى Baseline الوضع الافتراضي عندما لا تختار أي NetworkPolicy الـ pod. ترتيب التقييم هو Admin ثم NetworkPolicy ثم Baseline. وتأخذ قواعدها الأفعال `Accept` و`Deny` و`Pass`. وهي تحل محل AdminNetworkPolicy وBaselineAdminNetworkPolicy السابقتين.

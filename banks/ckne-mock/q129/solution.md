@@ -1,4 +1,4 @@
-**VIPs are DNAT rules, with no interface to answer ICMP** is correct: Troubleshooting trap: in this mode the VIP isn't assigned to any interface; the iptables rules only translate `VIP:port`. In IPVS mode the VIP does sit on a dummy interface, so it can answer. Test Services with `nc -zv`/`curl`, never with ping.
+**The VIP exists only as DNAT rules** is correct: Troubleshooting trap: in this mode the VIP isn't assigned to any interface; the iptables rules only translate `VIP:port`. In IPVS mode the VIP does sit on a dummy interface, so it can answer. Test Services with `nc -zv`/`curl`, never with ping.
 
 Why the others are wrong:
 

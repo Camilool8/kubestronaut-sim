@@ -1,4 +1,4 @@
-<!-- options-digest: ba445d4aeaed -->
+<!-- options-digest: e4582c57a92c -->
 
 ## Question
 
@@ -9,8 +9,8 @@ Welcher Befehl zeigt die Connection-Tracking-Einträge (NAT/State), um zu prüfe
 - free -m
 - lsof -i
 - systemctl status conntrack
-- conntrack -L | grep `<pod-IP>`
+- conntrack -L
 
 ## Solution
 
-**conntrack -L | grep `<pod-IP>`** ist die richtige Antwort: `conntrack -L` listet die Kernel-Conntrack-Tabelle: Man sieht das Original-Tupel (Pod→ClusterIP) und das übersetzte (Pod→Endpoint) nach dem DNAT des kube-proxy — essenziell, um das Service-NAT zu bestätigen.
+**conntrack -L** ist die richtige Antwort: `conntrack -L` listet die Kernel-Conntrack-Tabelle (gefiltert mit `grep <pod-IP>`): Man sieht das Original-Tupel (Pod→ClusterIP) und das übersetzte (Pod→Endpoint) nach dem DNAT des kube-proxy — essenziell, um das Service-NAT zu bestätigen.

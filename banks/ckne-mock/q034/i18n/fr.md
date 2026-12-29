@@ -1,4 +1,4 @@
-<!-- options-digest: e2f5d6ec17e4 -->
+<!-- options-digest: c2468c33a207 -->
 
 ## Question
 
@@ -9,7 +9,7 @@ Quelle NetworkPolicy implémente le « default deny » d'ingress pour tous les p
 - podSelector: {} avec policyTypes: [Ingress] et sans règles d'ingress
 - Exclure le namespace du CNI
 - podSelector: deny-all avec policyTypes: [Ingress]
-- Une policy avec ingress: [{}] couvrant tous les pods
+- podSelector: {} avec policyTypes: [Ingress] et une règle ingress: [{}]
 
 ## Solution
 

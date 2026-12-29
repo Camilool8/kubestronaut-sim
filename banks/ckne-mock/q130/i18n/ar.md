@@ -1,4 +1,4 @@
-<!-- options-digest: 85c22998c905 -->
+<!-- options-digest: 302473b5ee99 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- يستخدم IPIP البروتوكول IP رقم 4، وقد تحجبه security groups التي تسمح TCP/UDP/ICMP فقط
+- السحابة تحجب IP رقم 4
 - زادت MTU تلقائياً
 - لم يعد IPIP موجوداً
 - لا يدعم kube-proxy IPIP
 
 ## Solution
 
-**يستخدم IPIP البروتوكول IP رقم 4، وقد تحجبه security groups التي تسمح TCP/UDP/ICMP فقط** هي الإجابة الصحيحة: لا يستخدم IPIP منافذ TCP أو UDP؛ إنه IP protocol 4. قد تسقطه security groups بصمت، بينما يمر VXLAN عبر UDP 4789 أو 8472. اسمح protocol 4 أو عد إلى VXLAN.
+**السحابة تحجب IP رقم 4** هي الإجابة الصحيحة: لا يستخدم IPIP منافذ TCP أو UDP؛ إنه IP protocol 4. قد تسقطه بصمت security groups التي تسمح بـ TCP/UDP/ICMP فقط، بينما يمر VXLAN عبر UDP 4789 أو 8472. اسمح protocol 4 أو عد إلى VXLAN.

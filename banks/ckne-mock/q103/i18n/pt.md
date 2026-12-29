@@ -1,4 +1,4 @@
-<!-- options-digest: f62a1117c00f -->
+<!-- options-digest: 28117082599c -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Qual é a forma padronizada de permitir tráfego vindo de um namespace específi
 
 - ipBlock com o CIDR do namespace
 - Escrever o nome literal no campo from.namespace
-- namespaceSelector com a label kubernetes.io/metadata.name
+- namespaceSelector: kubernetes.io/metadata.name
 - Não é possível selecionar por nome
 
 ## Solution
 
-**namespaceSelector com a label kubernetes.io/metadata.name** é a resposta correta: Todo namespace recebe automaticamente a label imutável `kubernetes.io/metadata.name`. Usá-la no namespaceSelector permite referenciar namespaces pelo nome sem depender de labels manuais.
+**namespaceSelector: kubernetes.io/metadata.name** é a resposta correta: Todo namespace recebe automaticamente a label imutável `kubernetes.io/metadata.name`. Usá-la no namespaceSelector permite referenciar namespaces pelo nome sem depender de labels manuais.

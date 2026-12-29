@@ -1,4 +1,4 @@
-<!-- options-digest: 2f26693ecfa1 -->
+<!-- options-digest: ea4181c91a14 -->
 
 ## Question
 
@@ -7,7 +7,7 @@
 ## Options
 
 - Gateway API Inference Extension
-- CNCF LLMProxy Operator
+- مشروع CNCF LLMProxy Operator
 - MetalLB AI mode
 - Kubeflow Pipelines Serving
 

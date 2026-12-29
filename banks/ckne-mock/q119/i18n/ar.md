@@ -1,4 +1,4 @@
-<!-- options-digest: a8f5ec95ce5b -->
+<!-- options-digest: 9484f796d2c7 -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - استخدام CPU فقط
-- dns وdrop وtcp وflow وicmp وhttpV2
+- dns وdrop وtcp وflow
 - metrics فواتير السحابة
 - logs نصية فقط
 
 ## Solution
 
-**dns وdrop وtcp وflow وicmp وhttpV2** هي الإجابة الصحيحة: عند تفعيل مجموعات `dns,drop,tcp,flow,icmp,httpV2` يصدر Hubble series حسب namespace وworkload عن DNS والأخطاء وأسباب drops وTCP flags وHTTP status والـ latency، وهي أساس dashboards الشبكية في Cilium.
+**dns وdrop وtcp وflow** هي الإجابة الصحيحة: عند تفعيل مجموعات `dns,drop,tcp,flow,icmp,httpV2` يصدر Hubble series حسب namespace وworkload عن DNS والأخطاء وأسباب drops وTCP flags وHTTP status والـ latency، وهي أساس dashboards الشبكية في Cilium.

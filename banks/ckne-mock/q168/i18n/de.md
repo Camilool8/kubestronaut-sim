@@ -1,4 +1,4 @@
-<!-- options-digest: 28bf4a31677e -->
+<!-- options-digest: 1b3b7ae03e32 -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Sie brauchen eine Bandbreiten- und Latenz-Baseline Pod-zu-Pod zwischen zwei best
 
 - kubectl top nodes im Spitzenzeitraum
 - Service-Replikas erhöhen und die Graphen beobachten
-- iperf3 zwischen Pods beider Nodes, verglichen mit dem Same-Node-Fall
+- iperf3 zwischen Pods dieser beiden Nodes
 - Die Kapazitätsdokumentation des Rechenzentrums lesen
 
 ## Solution
 
-**iperf3 zwischen Pods beider Nodes, verglichen mit dem Same-Node-Fall** ist die richtige Antwort: Ohne Baseline ist jede Debatte Meinung. Das iperf3-Paar misst die reale Obergrenze des Datapaths (inkl. Kapselungs-/Verschlüsselungs-Overhead); der Vergleich Same-Node vs. Cross-Node isoliert, wo die Degradierung wohnt. Latenz/Verlust: mtr/ping.
+**iperf3 zwischen Pods dieser beiden Nodes** ist die richtige Antwort: Ohne Baseline ist jede Debatte Meinung. Das iperf3-Paar misst die reale Obergrenze des Datapaths (inkl. Kapselungs-/Verschlüsselungs-Overhead); der Vergleich Same-Node vs. Cross-Node isoliert, wo die Degradierung wohnt. Latenz/Verlust: mtr/ping.

@@ -1,4 +1,4 @@
-**conntrack -L | grep `<pod-IP>`** is correct: `conntrack -L` lists the kernel connection-tracking table: you see the original tuple (pod→ClusterIP) and the translated one (pod→endpoint) after kube-proxy's DNAT — essential to confirm the Service NAT is happening.
+**conntrack -L** is correct: `conntrack -L` lists the kernel connection-tracking table (filter it with `grep <pod-IP>`): you see the original tuple (pod→ClusterIP) and the translated one (pod→endpoint) after kube-proxy's DNAT — essential to confirm the Service NAT is happening.
 
 Why the others are wrong:
 

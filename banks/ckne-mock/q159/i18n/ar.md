@@ -1,4 +1,4 @@
-<!-- options-digest: caa257cc2129 -->
+<!-- options-digest: 2db632b7e096 -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - NetworkPolicy أصلية بحقل httpRules
 - firewall خارجي فقط
-- قواعد L7 مثل CiliumNetworkPolicy مع toPorts.rules.http method وpath
+- قواعد L7 مثل CiliumNetworkPolicy
 - يكفي endPort لمجال منافذ HTTP
 
 ## Solution
 
-**قواعد L7 مثل CiliumNetworkPolicy مع toPorts.rules.http method وpath** هي الإجابة الصحيحة: الفلترة حسب HTTP method وpath تعمل على L7. قد يحقن Cilium proxy شفافاً للتدفقات المشمولة، لذلك تضيف سياسة L7 قفزة proxy وlatency فقط حيث تطبق.
+**قواعد L7 مثل CiliumNetworkPolicy** هي الإجابة الصحيحة: الفلترة حسب HTTP method وpath تعمل على L7 (في Cilium عبر `toPorts.rules.http`). قد يحقن Cilium proxy شفافاً للتدفقات المشمولة، لذلك تضيف سياسة L7 قفزة proxy وlatency فقط حيث تطبق.

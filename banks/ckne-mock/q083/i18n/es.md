@@ -1,4 +1,4 @@
-<!-- options-digest: 43a6f2e84c39 -->
+<!-- options-digest: 4d22d36d975e -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- Definir la implementación/controlador que materializa los Gateways
+- Nombrar el controlador que implementa los Gateways
 - Agrupar HTTPRoutes por versión
 - Definir certificados TLS
 - Sustituir obligatoriamente IngressClass en todo el cluster
 
 ## Solution
 
-**Definir la implementación/controlador que materializa los Gateways** es la respuesta correcta: `GatewayClass` (con alcance de cluster) indica QUIÉN implementa: `controllerName` apunta al controlador (por ejemplo, istio.io/gateway-controller, gateway.envoyproxy.io/...). Un cluster puede tener varias clases (interna, externa, mesh) y cada Gateway referencia una.
+**Nombrar el controlador que implementa los Gateways** es la respuesta correcta: `GatewayClass` (con alcance de cluster) indica QUIÉN implementa: `controllerName` apunta al controlador (por ejemplo, istio.io/gateway-controller, gateway.envoyproxy.io/...). Un cluster puede tener varias clases (interna, externa, mesh) y cada Gateway referencia una.

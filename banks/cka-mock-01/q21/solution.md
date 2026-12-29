@@ -138,7 +138,7 @@ tier off any node you applied it to.
 | What you wrote | What happens |
 |---|---|
 | Toleration only | The Pods are *allowed* on `sim-worker2` and are still free to go anywhere else. They land wherever the scheduler prefers — usually not the node you just emptied |
-| Affinity only | The Pods are *required* to be on `sim-worker2` and are refused by its taint. They stay `Pending`, and `describe pod` says `had untolerated taint {workload: batch}` |
+| Affinity only | The Pods are *required* to be on `sim-worker2` and are refused by its taint. They stay `Pending`, and `describe pod` says `had untolerated taint(s)` |
 | Both, pin left in place | `nodeSelector` and node affinity are AND-ed, so the template asks for a node that is both `sim-worker` and labelled `workload=batch`. No node is both. `Pending` again |
 
 Permission and requirement are different questions, and a dedicated node

@@ -1,4 +1,4 @@
-<!-- options-digest: 565fe6f3e9fd -->
+<!-- options-digest: db1ce0e8f19e -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - Con nada: matches es obligatorio
-- Con todo en los hostname/listener
+- Con todo, como PathPrefix /
 - Solo con GET /
 - Solo con HTTPS
 
 ## Solution
 
-**Con todo en los hostname/listener** es la respuesta correcta: Sin matches explícitos, se asume `PathPrefix /`. Combinado con las reglas de precedencia (gana el más específico), un catch-all mal colocado explica muchos casos de "¿por qué esta route atendió la solicitud?".
+**Con todo, como PathPrefix /** es la respuesta correcta: Sin matches explícitos, se asume `PathPrefix /`. Combinado con las reglas de precedencia (gana el más específico), un catch-all mal colocado explica muchos casos de "¿por qué esta route atendió la solicitud?".
