@@ -43,6 +43,7 @@ type Controller struct {
 	Instances      []string
 	HTTPClient     *http.Client
 	VerifyBudget   time.Duration
+	RemoveBudget   time.Duration
 	VerifyInterval time.Duration
 
 	Catalog      *catalog.Catalog
@@ -184,14 +185,13 @@ func switchPhases(mcq, provision, oldCluster bool) []job.PhaseSpec {
 			{ID: "end-session", Label: "End session and lock desktop"},
 			{ID: "wipe-instances", Label: "Wipe instance work directories"},
 			{ID: "write-bank", Label: "Activate the new exam bank"},
+			{ID: "restart-facilitator", Label: "Restart exam services"},
+			{ID: "verify", Label: "Verify the new exam is live"},
 		}
 		if oldCluster {
 			phases = append(phases, job.PhaseSpec{ID: "remove-cluster", Label: "Remove the previous exam's cluster"})
 		}
-		return append(phases,
-			job.PhaseSpec{ID: "restart-facilitator", Label: "Restart exam services"},
-			job.PhaseSpec{ID: "verify", Label: "Verify the new exam is live"},
-		)
+		return phases
 	}
 	return []job.PhaseSpec{
 		{ID: "end-session", Label: "End session and lock desktop"},
@@ -281,15 +281,6 @@ func (c *Controller) runSwitch(jobID, bank string, mcq, provision, oldCluster bo
 		}
 	}
 
-	if oldCluster {
-		// Switching back builds a new cluster, so all this one can do is hold
-		// gigabytes of memory. The new exam does not need it gone.
-		c.Store.StartPhase(jobID, "remove-cluster")
-		if err := c.execChecked(ctx, jobID, "remove-cluster", "k8s-env", removeCmd); err != nil {
-			c.Store.AppendLog(jobID, "the previous exam's cluster was not removed: "+err.Error())
-		}
-	}
-
 	c.Store.StartPhase(jobID, "restart-facilitator")
 	for _, svc := range c.RestartExtra {
 		if err := c.restart(ctx, svc); err != nil {
@@ -306,6 +297,18 @@ func (c *Controller) runSwitch(jobID, bank string, mcq, provision, oldCluster bo
 	if err := c.verifyExamName(ctx, bank); err != nil {
 		c.Store.Fail(jobID, err.Error())
 		return
+	}
+
+	if oldCluster {
+		// Switching back builds a new cluster, so all this one can do is hold
+		// gigabytes of memory. The new exam runs without it, so a removal that
+		// fails or hangs is not worth failing the switch for.
+		c.Store.StartPhase(jobID, "remove-cluster")
+		removing, cancel := context.WithTimeout(ctx, c.RemoveBudget)
+		defer cancel()
+		if err := c.execChecked(removing, jobID, "remove-cluster", "k8s-env", removeCmd); err != nil {
+			c.Store.AppendLog(jobID, "the previous exam's cluster was not removed: "+err.Error())
+		}
 	}
 
 	c.Store.Complete(jobID)
