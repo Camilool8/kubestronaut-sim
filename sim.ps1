@@ -320,8 +320,9 @@ function Test-SourcesChanged([string]$Version) {
   $base = 'HEAD'
   $null = Invoke-GitSafe rev-parse -q --verify "refs/tags/$Version"
   if ($LASTEXITCODE -eq 0) { $base = $Version }
-  $null = Invoke-GitSafe diff --quiet $base -- @IMAGE_SOURCES
-  return ($LASTEXITCODE -ne 0)
+  # Quoted: PowerShell keeps a bare -- for itself when it calls a function.
+  $null = Invoke-GitSafe diff --quiet $base '--' @IMAGE_SOURCES
+  return ($LASTEXITCODE -eq 1)
 }
 
 function Invoke-ImageBuild {

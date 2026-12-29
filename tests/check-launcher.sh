@@ -62,7 +62,7 @@ esac
 exit 0
 STUB
 chmod +x "$tmp/bin/docker"
-[ -z "$windows" ] || printf '@"%s" "%%~dp0docker" %%*\r\n' "$(cygpath -w "$(command -v bash)")" > "$tmp/bin/docker.cmd"
+[ -z "$windows" ] || printf '@set MSYS=noglob\r\n@"%s" "%%~dp0docker" %%*\r\n' "$(cygpath -w "$(command -v bash)")" > "$tmp/bin/docker.cmd"
 
 # Listens once the containers are "started", so the port is free before.
 cat > "$tmp/server.py" <<'PY'
