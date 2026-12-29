@@ -304,7 +304,8 @@ display, and it does start a process, so what bounds it matters:
 
 - **One route.** `POST /open` with a JSON `url`, plus a health check. A
   GET cannot open anything, so a page the candidate visits cannot drive
-  their desktop through an image or a link.
+  their desktop through an image or a link. A request with an `Origin`,
+  which every browser adds to a `POST`, is refused.
 - **https only**, and the URL reaches Firefox as an argv element through
   `runuser`, never interpolated into a shell string. There is no quoting
   to get wrong.
@@ -313,6 +314,11 @@ display, and it does start a process, so what bounds it matters:
   and the attempt is in Training. `sim-opener` itself trusts its caller.
 - **The browser is still bound by the proxy.** Whatever opens is fetched
   through `docs-proxy` and its allowlist like any other page.
+
+noVNC on `:6080` is held to the same rule from the other side: it accepts
+a connection only with the origin the facilitator sends. On Linux a browser
+on the host can reach a container's own address, so without this any web
+page could look for the desktop and type into it.
 
 In compose the desktop shares `examnet` with the instances, so a
 candidate can reach `:6081` from their own shell. The worst that buys

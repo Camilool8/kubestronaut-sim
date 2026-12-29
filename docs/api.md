@@ -1610,7 +1610,7 @@ instances (`conductor/internal/control/control.go`).
 |---|---|
 | 202 | Job accepted; the body is `{"job": {...}}` (`conductor/internal/api/api.go`). |
 | 400 | The body has no non-empty `bank` (`conductor/internal/api/api.go`), or the bank is unknown, malformed or not runnable (`conductor/internal/api/api.go`). |
-| 409 | An attempt is running — end it first (`conductor/internal/api/api.go`) — or another control operation is in flight (`conductor/internal/api/api.go`). |
+| 409 | An attempt is running — end it first (`conductor/internal/api/api.go`) — or The environment is busy with another change. Try again when it finishes. (`conductor/internal/api/api.go`). |
 | 500 | Switching is not configured on this conductor (`conductor/internal/control/control.go`). |
 
 ## Hub

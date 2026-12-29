@@ -163,3 +163,19 @@ func TestGetDoesNotOpen(t *testing.T) {
 		t.Errorf("status = %d, want a refusal", rec.Code)
 	}
 }
+
+// The facilitator is not a browser and sends no Origin. A web page that posts
+// here does.
+func TestRefusesABrowser(t *testing.T) {
+	h := openHandler(func(string) error {
+		t.Error("a page on another site opened a tab in the desktop")
+		return nil
+	})
+	req := httptest.NewRequest(http.MethodPost, "/open", strings.NewReader(`{"url":"https://kubernetes.io/docs/"}`))
+	req.Header.Set("Origin", "https://evil.example")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Errorf("status = %d, want 403", rec.Code)
+	}
+}

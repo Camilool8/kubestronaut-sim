@@ -1056,7 +1056,7 @@ describe("App cancelling a ready hands-on attempt", () => {
       { status: 202 },
     );
   const refused = () =>
-    new Response(JSON.stringify({ error: "another control operation is in flight" }), { status: 409 });
+    new Response(JSON.stringify({ error: "The environment is busy with another change. Try again when it finishes." }), { status: 409 });
 
   async function cancel() {
     const user = userEvent.setup();
@@ -1082,7 +1082,7 @@ describe("App cancelling a ready hands-on attempt", () => {
     const user = await cancel();
 
     const dialog = await screen.findByRole("dialog", { name: strings.rebuild.refusedTitle });
-    expect(dialog).toHaveTextContent("another control operation is in flight");
+    expect(dialog).toHaveTextContent("The environment is busy with another change. Try again when it finishes.");
 
     await user.click(within(dialog).getByRole("button", { name: strings.rebuild.retry }));
 
