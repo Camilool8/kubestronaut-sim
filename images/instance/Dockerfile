@@ -6,11 +6,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       openssh-server curl ca-certificates vim nano jq less bash-completion procps \
       sudo podman fuse-overlayfs uidmap nftables \
     && rm -rf /var/lib/apt/lists/*
+# Every download goes through fetch.sh, which checks it against checksums.txt.
+COPY fetch.sh checksums.txt /opt/fetch/
+RUN sed -i 's/\r$//' /opt/fetch/* && chmod +x /opt/fetch/fetch.sh
 RUN ARCH=$(dpkg --print-architecture) \
-    && curl -fsSL --retry 5 -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${ARCH}/kubectl" \
-    && curl -fsSL --retry 5 "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" | tar xz -C /tmp \
+    && /opt/fetch/fetch.sh "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${ARCH}/kubectl" /usr/local/bin/kubectl \
+    && /opt/fetch/fetch.sh "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" /tmp/helm.tar.gz \
+    && tar xzf /tmp/helm.tar.gz -C /tmp && rm /tmp/helm.tar.gz \
     && mv /tmp/linux-${ARCH}/helm /usr/local/bin/helm \
-    && curl -fsSL --retry 5 -o /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${ARCH}" \
+    && /opt/fetch/fetch.sh "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${ARCH}" /usr/local/bin/yq \
     && chmod +x /usr/local/bin/kubectl /usr/local/bin/helm /usr/local/bin/yq
 
 COPY registries.conf /etc/containers/registries.conf
