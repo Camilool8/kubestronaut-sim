@@ -13,8 +13,8 @@ permissions:
 
 concurrency:
   # A new push to a pull request replaces the run of the one before it. Runs on
-  # main all finish.
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # main, and those started by hand, all finish.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
