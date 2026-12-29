@@ -18,6 +18,9 @@
   --ks-accent: #7ba3f8;
   --ks-accent-hover: #9dbafa;
   --ks-accent-contrast: #101728;
+  /* The course's pair for the current row of a menu. */
+  --ks-accent-soft: #1b2a4c;
+  --ks-accent-strong: #a8c4fc;
 
   --sl-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI";
   --sl-font-mono: "IBM Plex Mono", ui-monospace, Menlo;
@@ -36,12 +39,18 @@
   --sl-color-text-accent: var(--ks-accent);
   --sl-color-text-invert: var(--ks-accent-contrast);
   --sl-color-bg: var(--ks-bg);
-  --sl-color-bg-nav: var(--ks-bg);
+  --sl-color-bg-nav: color-mix(in srgb, var(--ks-bg) 85%, transparent);
   --sl-color-bg-sidebar: var(--ks-bg);
   --sl-color-bg-inline-code: var(--ks-raised);
   --sl-color-hairline-light: var(--ks-border);
   --sl-color-hairline: var(--ks-border);
   --sl-color-hairline-shade: var(--ks-border);
+
+  /* The bar of the other sites: 8px, 44px, 8px and the line. */
+  --sl-nav-height: 3.8125rem;
+  --sl-nav-pad-y: 0.5rem;
+  --sl-nav-gap: 0.5rem;
+  --sl-menu-button-size: 2.75rem;
 
   --sl-content-width: 48rem;
   --sl-sidebar-width: 16.5rem;
@@ -63,6 +72,8 @@
   --ks-accent: #2b5fd9;
   --ks-accent-hover: #1f4cb8;
   --ks-accent-contrast: #ffffff;
+  --ks-accent-soft: #e5ecfd;
+  --ks-accent-strong: #1e3f96;
   --sl-color-gray-7: var(--ks-raised);
   --sl-color-black: var(--ks-surface);
   --sl-color-bg: var(--ks-bg);
@@ -72,6 +83,26 @@
   :root {
     --sl-content-width: 50rem;
   }
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  accent-color: var(--ks-accent);
+  caret-color: var(--ks-accent);
+}
+::selection {
+  background: color-mix(in srgb, var(--ks-accent) 28%, transparent);
+  color: var(--ks-text);
+}
+.sidebar-pane,
+.sl-markdown-content :is(pre, table) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ks-border-strong) transparent;
+}
+.page > .header,
+mobile-starlight-toc nav {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 :focus-visible {
@@ -84,6 +115,15 @@
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+/* The title and the first paragraph belong together: no line between them. */
+.content-panel + .content-panel {
+  border-top: 0;
+  padding-top: 0;
+}
+/* Text keeps a readable line. Tables and code use the whole column. */
+.sl-markdown-content :is(p, ul, ol, blockquote) {
+  max-width: 44rem;
 }
 .sl-markdown-content :is(h2, h3) {
   letter-spacing: -0.01em;
@@ -99,6 +139,20 @@
   border-radius: 4px;
   padding: 0.05em 0.3em;
   font-size: 0.875em;
+  /* A name that breaks over two lines is two whole boxes. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* "--all" is one word: a short command does not break. */
+.sl-markdown-content code.short {
+  white-space: nowrap;
+}
+/* On a touch screen the link of a heading always shows: quiet, not blue. */
+.sl-markdown-content .sl-anchor-link {
+  color: var(--ks-muted);
+}
+.sl-markdown-content .sl-anchor-link:is(:hover, :focus-visible) {
+  color: var(--ks-accent);
 }
 
 /* A wide table scrolls inside its own box. Cells keep words whole, so a
@@ -125,22 +179,38 @@
   white-space: nowrap;
 }
 
-/* Sidebar: the current page is a quiet bar, not a solid block. */
+/* Sidebar: as the course's menu, the current page on a soft tint. */
 .sidebar-content a[aria-current="page"],
 .sidebar-content a[aria-current="page"]:is(:hover, :focus-visible) {
-  background: var(--ks-raised);
-  color: var(--ks-text);
+  background: var(--ks-accent-soft);
+  color: var(--ks-accent-strong);
   font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--ks-accent);
 }
-.sidebar-content summary .large {
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ks-muted);
+.sidebar-content summary .large,
+.right-sidebar-panel h2 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ks-accent-strong);
 }
 .sidebar-content a {
-  min-height: 1.75rem;
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  border-radius: 8px;
+}
+.sidebar-content a:not([aria-current="page"]):hover {
+  background: var(--ks-surface);
+}
+@media (max-width: 49.99rem) {
+  .sidebar-content :is(a, summary) {
+    min-height: 2.75rem;
+  }
+  /* The theme switch stays at the foot of the menu, as in the course's. It can
+     only stick to the menu when the boxes around it are gone. */
+  .sidebar-content > :has(> .menu-footer),
+  .menu-footer {
+    display: contents;
+  }
 }
 
 /* Table of contents: every entry is at least 24px tall, long paths wrap. */
@@ -152,6 +222,9 @@ mobile-starlight-toc a {
 
 /* The menu button, as on the landing page. */
 .page button.sl-menu-button {
+  top: var(--sl-nav-pad-y);
+  align-items: center;
+  justify-content: center;
   background: transparent;
   color: var(--ks-text);
   border: 1px solid var(--ks-border);

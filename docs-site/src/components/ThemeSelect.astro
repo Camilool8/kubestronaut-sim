@@ -1,20 +1,45 @@
 ---
-import { Icon } from "@astrojs/starlight/components";
+// The landing page's theme switch: the same drawings and names. The build
+// compares the two (scripts/check-dist.mjs).
+interface Props {
+  /** Words instead of icons, for the menu on a phone. */
+  words?: boolean;
+}
+const { words = false } = Astro.props;
 
 const options = [
-  { value: "system", label: "Follow system theme", icon: "laptop" },
-  { value: "light", label: "Light theme", icon: "sun" },
-  { value: "dark", label: "Dark theme", icon: "moon" },
-] as const;
+  {
+    value: "system",
+    word: "Auto",
+    label: "Follow system theme",
+    icon: `<rect x="2" y="4" width="20" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path>`,
+  },
+  {
+    value: "light",
+    word: "Light",
+    label: "Light theme",
+    icon: `<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>`,
+  },
+  {
+    value: "dark",
+    word: "Dark",
+    label: "Dark theme",
+    icon: `<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path>`,
+  },
+];
 ---
 
-<ks-theme-select role="group" aria-label="Theme">
+<ks-theme-select role="group" aria-label="Theme" class:list={{ words }}>
   {
-    options.map((o) => (
-      <button type="button" data-set-theme={o.value} aria-label={o.label} title={o.label} aria-pressed="false">
-        <Icon name={o.icon} />
-      </button>
-    ))
+    options.map((o) =>
+      words ? (
+        <button type="button" data-set-theme={o.value} aria-pressed="false">{o.word}</button>
+      ) : (
+        <button type="button" data-set-theme={o.value} aria-label={o.label} title={o.label} aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={o.icon} />
+        </button>
+      ),
+    )
   }
 </ks-theme-select>
 
@@ -42,7 +67,7 @@ const options = [
   ks-theme-select {
     display: inline-flex;
     gap: 2px;
-    padding: 2px;
+    padding: 3px;
     border: 1px solid var(--ks-border);
     border-radius: 999px;
   }
@@ -50,14 +75,22 @@ const options = [
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
+    width: 36px;
+    height: 36px;
     padding: 0;
     border: 0;
     border-radius: 999px;
     background: transparent;
     color: var(--ks-secondary);
     cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .words button {
+    width: auto;
+    height: auto;
+    min-height: 40px;
+    padding: 10px 16px;
+    font: 600 13px var(--sl-font);
   }
   button:hover {
     color: var(--ks-text);
@@ -65,5 +98,10 @@ const options = [
   button[aria-pressed="true"] {
     background: var(--ks-accent);
     color: var(--ks-accent-contrast);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button {
+      transition: none;
+    }
   }
 </style>

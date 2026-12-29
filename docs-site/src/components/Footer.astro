@@ -1,0 +1,34 @@
+---
+// The end of every page: Starlight's edit link and date, then the landing
+// page's own legal line, so that there is one text to keep.
+import Default from "@astrojs/starlight/components/Footer.astro";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { REPO_ROOT } from "../paths.mjs";
+
+const landing = readFileSync(resolve(REPO_ROOT, "site/index.html"), "utf8");
+const legal = landing.match(/<p class="footer-legal">([\s\S]*?)<\/p>/)?.[1];
+if (!legal) throw new Error("site/index.html: no legal line for the footer of the documentation");
+---
+
+<Default />
+<p class="legal" set:html={legal} />
+
+<style>
+  .legal {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--ks-border);
+    max-width: 82ch;
+    color: var(--ks-muted);
+    font-size: 0.78rem;
+    line-height: 1.7;
+  }
+  .legal :global(a) {
+    color: var(--ks-accent);
+    text-underline-offset: 3px;
+  }
+  .legal :global(a:hover) {
+    color: var(--ks-text);
+  }
+</style>

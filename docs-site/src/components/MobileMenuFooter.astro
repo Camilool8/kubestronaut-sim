@@ -1,39 +1,52 @@
 ---
 import ThemeSelect from "virtual:starlight/components/ThemeSelect";
-import { LANDING, LEARN, REPO } from "../paths.mjs";
+import { BASE, LANDING, LEARN, REPO } from "../paths.mjs";
 ---
 
 <div class="menu-footer">
   <ul>
     <li><a href={LEARN}>Learn</a></li>
     <li><a href={LANDING}>Simulator</a></li>
+    <li><a href={`${BASE}/`} aria-current="true">Docs</a></li>
     <li><a href={REPO}>GitHub</a></li>
   </ul>
-  <div class="theme"><span>Theme</span><ThemeSelect /></div>
+  <div class="theme"><span>Theme</span><ThemeSelect words /></div>
 </div>
 
 <style>
-  .menu-footer {
-    border-top: 1px solid var(--ks-border);
-    padding-block: 0.5rem 1rem;
-  }
   ul {
+    border-top: 1px solid var(--ks-border);
     margin: 0;
     padding: 0;
     list-style: none;
   }
   a {
     display: block;
-    padding: 0.7rem 0;
+    padding: 13px 4px;
+    border-bottom: 1px solid var(--ks-border);
     color: var(--ks-text);
     font-weight: 600;
     text-decoration: none;
   }
+  a[aria-current] {
+    text-decoration: underline 2px var(--ks-accent);
+    text-underline-offset: 6px;
+  }
+  li:last-child a {
+    border-bottom: 0;
+  }
   .theme {
+    position: sticky;
+    bottom: 0;
+    margin: auto calc(-1 * var(--sl-sidebar-pad-x)) 0;
+    border-top: 1px solid var(--ks-border);
+    background: var(--sl-color-black);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    margin-top: 0.5rem;
+    gap: 0.5rem;
+    padding: 12px calc(var(--sl-sidebar-pad-x) + 4px) calc(12px + env(safe-area-inset-bottom));
     color: var(--ks-secondary);
     font-size: 0.8125rem;
   }

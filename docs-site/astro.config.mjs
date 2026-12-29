@@ -55,12 +55,15 @@ export default defineConfig({
         },
       },
       components: {
+        Footer: "./src/components/Footer.astro",
         Header: "./src/components/Header.astro",
         MobileMenuFooter: "./src/components/MobileMenuFooter.astro",
         ThemeProvider: "./src/components/ThemeProvider.astro",
         ThemeSelect: "./src/components/ThemeSelect.astro",
       },
       head: [
+        { tag: "meta", attrs: { name: "theme-color", content: "#f6f8fc", media: "(prefers-color-scheme: light)" } },
+        { tag: "meta", attrs: { name: "theme-color", content: "#101728", media: "(prefers-color-scheme: dark)" } },
         { tag: "script", content: readFileSync(new URL("./src/a11y.js", import.meta.url), "utf8") },
         { tag: "meta", attrs: { property: "og:image", content: `${LANDING}og.png` } },
         { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },

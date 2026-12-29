@@ -4,71 +4,70 @@ import Search from "virtual:starlight/components/Search";
 import ThemeSelect from "virtual:starlight/components/ThemeSelect";
 import { BASE, LANDING, LEARN, REPO } from "../paths.mjs";
 
-// Pages with no sidebar have no menu button, so the links stay in the bar.
+// The order of the course's bar: the places, the search, the theme.
 const { hasSidebar } = Astro.locals.starlightRoute;
 ---
 
 <div class:list={["ks-header", { "no-menu": !hasSidebar }]}>
-  <a class="brand" href={LANDING}>
+  <a class="brand" href={LANDING} aria-label="kubestronaut-sim">
     <img src={`${BASE}/favicon.svg`} alt="" width="24" height="24" />
     <span class="word">kubestronaut<span>-sim</span></span>
   </a>
-  <div class="search"><Search /></div>
-  <nav aria-label="Project">
+  <nav class="places" aria-label="Project">
     <ul>
       <li><a href={LEARN}>Learn</a></li>
       <li><a href={LANDING}>Simulator</a></li>
       <li><a href={`${BASE}/`} aria-current="true">Docs</a></li>
     </ul>
-    <div class="theme"><ThemeSelect /></div>
-    <a class="github" href={REPO} aria-label="GitHub">
-      <Icon name="github" />
-      <span>GitHub</span>
-    </a>
   </nav>
+  <div class="search"><Search /></div>
+  <div class="theme"><ThemeSelect /></div>
+  <a class="github" href={REPO} aria-label="GitHub">
+    <Icon name="github" />
+    <span>GitHub</span>
+  </a>
 </div>
 
 <style>
   .ks-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    gap: 0.875rem;
     height: 100%;
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    min-height: 2.5rem;
+    gap: 10px;
+    min-height: 2.75rem;
+    margin-inline-end: auto;
     color: var(--ks-text);
     font-weight: 600;
-    font-size: 0.9375rem;
+    font-size: 15px;
     text-decoration: none;
     white-space: nowrap;
   }
   .word span {
     color: var(--ks-accent);
   }
-  .search {
-    display: flex;
-    margin-inline-start: auto;
-  }
-  nav {
+  .places,
+  .theme,
+  .github {
     display: none;
   }
   ul {
     display: flex;
-    gap: 0.25rem;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   li a {
     display: block;
-    padding: 0.5rem 0.6rem;
+    padding: 12px 10px;
     color: var(--ks-secondary);
-    font-size: 0.84375rem;
+    font-size: 13.5px;
+    line-height: 1.3;
     text-decoration: none;
   }
   li a:hover {
@@ -80,16 +79,18 @@ const { hasSidebar } = Astro.locals.starlightRoute;
     text-decoration: underline 2px var(--ks-accent);
     text-underline-offset: 6px;
   }
+  .search {
+    display: flex;
+  }
   .github {
-    display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 2.25rem;
-    padding: 0 0.7rem;
+    gap: 8px;
+    min-height: 2.5rem;
+    padding: 0 14px;
     border: 1px solid var(--ks-border);
     border-radius: 6px;
     color: var(--ks-text);
-    font-size: 0.84375rem;
+    font-size: 13.5px;
     font-weight: 600;
     text-decoration: none;
   }
@@ -97,63 +98,28 @@ const { hasSidebar } = Astro.locals.starlightRoute;
     border-color: var(--ks-border-strong);
   }
 
-  .no-menu nav {
-    display: flex;
-    align-items: center;
-  }
-  .no-menu nav ul,
-  .no-menu .github {
-    display: none;
-  }
-
   /* The 404 page has no menu to move the theme switch into. */
+  .no-menu .theme {
+    display: flex;
+  }
   @media (max-width: 24rem) {
     .no-menu .word {
       display: none;
     }
   }
 
-  @media (min-width: 50rem) {
-    nav,
-    .no-menu nav {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-    nav ul,
-    .no-menu nav ul {
-      display: flex;
-    }
-    .github,
-    .no-menu .github {
-      display: inline-flex;
-    }
-    .search {
-      flex: 1;
-      max-width: 22rem;
-      margin-inline: auto;
-    }
-  }
-  /* Narrow desktops and tablets: the search and GitHub buttons keep their icons only. */
-  @media (min-width: 50rem) and (max-width: 71.99rem) {
-    .search {
-      flex: 0;
-      margin-inline: auto 0;
-    }
+  /* A phone: a button of 44px, like the menu button beside it. */
+  @media (max-width: 49.99rem) {
     .search :global(site-search > button) {
-      width: 2.5rem;
       justify-content: center;
+      width: 2.75rem;
+      height: 2.75rem;
       padding: 0;
       border: 1px solid var(--ks-border);
-      background: transparent;
+      border-radius: 8px;
+      color: var(--ks-text);
     }
-    .search :global(site-search > button kbd),
-    .github span {
-      display: none;
-    }
-  }
-  /* Icon only, with the word kept as the button's name. */
-  @media (max-width: 71.99rem) {
+    /* Icon only, with the word kept as the button's name. */
     .search :global(site-search > button > span) {
       /* Starlight's own class hides it with display: none. */
       display: block !important;
@@ -162,6 +128,62 @@ const { hasSidebar } = Astro.locals.starlightRoute;
       height: 1px;
       overflow: hidden;
       clip-path: inset(50%);
+    }
+  }
+
+  @media (min-width: 50rem) {
+    .places {
+      display: block;
+    }
+    .theme,
+    .github {
+      display: flex;
+    }
+    .search :global(site-search > button) {
+      width: 11rem;
+      padding-inline: 0.75rem 0.5rem;
+      border-color: var(--ks-border-strong);
+      background: var(--ks-surface);
+      color: var(--ks-secondary);
+      font-size: 0.875rem;
+    }
+    /* The course opens its search with this key too. Starlight's own shortcut still works. */
+    .search :global(site-search > button > kbd) {
+      display: inline-grid !important;
+      place-items: center;
+      min-width: 1.5rem;
+      padding: 0;
+      border: 1px solid var(--ks-border);
+      border-radius: 6px;
+      background: transparent;
+      color: inherit;
+      font: 0.75rem/1.1 var(--sl-font-mono);
+    }
+    .search :global(site-search > button > kbd > kbd) {
+      display: none;
+    }
+    .search :global(site-search > button > kbd)::after {
+      content: "/";
+    }
+  }
+  @media (min-width: 50rem) and (pointer: coarse) {
+    .search :global(site-search > button > kbd) {
+      display: none !important;
+    }
+  }
+  /* Tablets: the GitHub button keeps its icon only, so the search can stay a field. */
+  @media (min-width: 50rem) and (max-width: 61.99rem) {
+    .ks-header {
+      gap: 0.5rem;
+    }
+    .github {
+      padding: 0 11px;
+    }
+    .github span {
+      display: none;
+    }
+    .search :global(site-search > button) {
+      width: 9.5rem;
     }
   }
 </style>
