@@ -134,6 +134,9 @@ export interface QuestionDetail {
 
   options?: string[];
 
+  /** Where each option is shown: indices into `options`, first place first. */
+  optionOrder?: number[];
+
   multi?: boolean;
 
   language?: string;
@@ -221,6 +224,7 @@ export interface QuestionResult {
   selected?: number[];
   correct?: number[];
   options?: string[];
+  optionOrder?: number[];
   multi?: boolean;
 
   // Multiple choice only, and absent from results graded before it was kept.

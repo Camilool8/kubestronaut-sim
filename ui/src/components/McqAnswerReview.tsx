@@ -1,13 +1,15 @@
 import type { QuestionResult } from "../api";
 import { Icon } from "./Icon";
 import { InlineCode, Markdown } from "./Markdown";
+import { shownOptions } from "../lib/optionOrder";
 import { strings } from "../strings";
-
-const LETTERS = "ABCDEF";
 
 export function McqAnswerReview({ question }: { question: QuestionResult }) {
   const selected = new Set(question.selected ?? []);
   const correct = new Set(question.correct ?? []);
+  const options = shownOptions(question.options, question.optionOrder);
+  const letters = (picked: Set<number>) =>
+    options.filter((o) => picked.has(o.index)).map((o) => o.letter).join(", ");
 
   return (
     <div className="mcq-review">
@@ -20,17 +22,15 @@ export function McqAnswerReview({ question }: { question: QuestionResult }) {
       )}
       <p className="mcq-review-summary">
         <span className="mcq-review-label">{strings.mcq.yourAnswer}:</span>{" "}
-        {selected.size > 0
-          ? [...selected].sort((a, b) => a - b).map((i) => LETTERS[i]).join(", ")
-          : strings.mcq.notAnswered}
+        {selected.size > 0 ? letters(selected) : strings.mcq.notAnswered}
         {" · "}
         <span className="mcq-review-label">{strings.mcq.correctAnswer}:</span>{" "}
-        {[...correct].sort((a, b) => a - b).map((i) => LETTERS[i]).join(", ")}
+        {letters(correct)}
       </p>
       <ul className="mcq-review-options">
-        {(question.options ?? []).map((text, i) => {
-          const isCorrect = correct.has(i);
-          const isSelected = selected.has(i);
+        {options.map(({ index, letter, text }) => {
+          const isCorrect = correct.has(index);
+          const isSelected = selected.has(index);
           let state = "";
           let icon: "check" | "cross" | null = null;
           let label: string | null = null;
@@ -48,12 +48,12 @@ export function McqAnswerReview({ question }: { question: QuestionResult }) {
             label = strings.mcq.optionWrongSelected;
           }
           return (
-            <li key={i} className={`mcq-review-option${state}`}>
+            <li key={index} className={`mcq-review-option${state}`}>
               <span className="mcq-option-letter" aria-hidden="true">
-                {LETTERS[i]}
+                {letter}
               </span>
               <span className="mcq-option-text" lang={question.language}>
-                <span className="sr-only">{LETTERS[i]}. </span>
+                <span className="sr-only">{letter}. </span>
                 <InlineCode text={text} />
               </span>
               {icon && (

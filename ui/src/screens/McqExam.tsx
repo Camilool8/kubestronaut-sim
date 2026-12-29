@@ -42,6 +42,7 @@ import { SubmitReview } from "../components/SubmitReview";
 import { Skeleton } from "../components/Pending";
 import { toastStore } from "../components/toastStore";
 import { marksStore } from "../components/marksStore";
+import { shownOptions } from "../lib/optionOrder";
 import { strings } from "../strings";
 
 interface McqExamProps {
@@ -49,8 +50,6 @@ interface McqExamProps {
   fetchedAt: number;
   onSessionChange: (session: SessionSnapshot) => void;
 }
-
-const LETTERS = "ABCDEF";
 
 const OPTION_LETTER_KEYS = "ABCDE";
 
@@ -530,7 +529,10 @@ function McqQuestion({
     [info.id, info.multi, selection, onAnswer],
   );
 
-  const optionCount = question.data?.options?.length ?? 0;
+  const options = useMemo(
+    () => shownOptions(question.data?.options, question.data?.optionOrder),
+    [question.data],
+  );
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
@@ -539,14 +541,14 @@ function McqQuestion({
       const target = event.target as HTMLElement | null;
       if (isTypingTarget(target) || target?.closest(".navigator")) return;
       if (document.querySelector('[role="dialog"]')) return;
-      const optionIndex = optionForKey(event.key, optionCount);
-      if (optionIndex === null) return;
+      const place = optionForKey(event.key, options.length);
+      if (place === null) return;
       event.preventDefault();
-      toggleOption(optionIndex);
+      toggleOption(options[place].index);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [optionCount, jumpOpen, toggleOption]);
+  }, [options, jumpOpen, toggleOption]);
 
   const closeJump = (returnFocus: boolean) => {
     setJumpOpen(false);
@@ -632,24 +634,24 @@ function McqQuestion({
                 <legend>
                   {info.multi ? strings.mcq.selectAll : strings.mcq.selectOne}
                 </legend>
-                {(data.options ?? []).map((text, i) => {
-                  const checked = selection.includes(i);
+                {options.map(({ index: option, letter, text }) => {
+                  const checked = selection.includes(option);
                   return (
                     <label
-                      key={i}
+                      key={option}
                       className={`mcq-option${checked ? " mcq-option-on" : ""}`}
                     >
                       <input
                         type={info.multi ? "checkbox" : "radio"}
                         name={`answer-${info.id}`}
                         checked={checked}
-                        onChange={() => toggleOption(i)}
+                        onChange={() => toggleOption(option)}
                       />
                       <span className="mcq-option-letter" aria-hidden="true">
-                        {LETTERS[i]}
+                        {letter}
                       </span>
                       <span className="mcq-option-text">
-                        <span className="sr-only">{LETTERS[i]}. </span>
+                        <span className="sr-only">{letter}. </span>
                         <InlineCode text={text} />
                       </span>
                     </label>

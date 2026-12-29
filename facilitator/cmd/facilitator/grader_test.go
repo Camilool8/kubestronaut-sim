@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"kubestronaut-sim/facilitator/internal/evaluate"
 	"kubestronaut-sim/facilitator/internal/exam"
 	"kubestronaut-sim/facilitator/internal/session"
 )
@@ -282,6 +285,19 @@ func TestPracticeGradeMCQ(t *testing.T) {
 	}
 	if !strings.Contains(string(raw), `"percent":100`) {
 		t.Errorf("practice results = %s, want percent 100", raw)
+	}
+
+	// The review's letters are the exam screen's only if both are given the
+	// same attempt.
+	var res evaluate.Results
+	if err := json.Unmarshal(raw, &res); err != nil {
+		t.Fatalf("unmarshal practice results: %v", err)
+	}
+	for _, q := range res.Questions {
+		want := exam.OptionOrder(mgr.AttemptToken(), q.ID, len(q.Options))
+		if len(want) == 0 || !slices.Equal(q.OptionOrder, want) {
+			t.Errorf("%s: optionOrder = %v, want the attempt's %v", q.ID, q.OptionOrder, want)
+		}
 	}
 	if results, _, graded := mgr.Results(); graded {
 		t.Errorf("practice grade persisted results (%s), want nothing recorded", results)

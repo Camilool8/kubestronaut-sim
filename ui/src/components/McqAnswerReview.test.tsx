@@ -32,6 +32,28 @@ describe("McqAnswerReview", () => {
     ).toBeTruthy();
   });
 
+  test("keeps the order and the letters of the attempt", () => {
+    const { container } = render(
+      <McqAnswerReview
+        question={{
+          ...question,
+          options: ["CNI", "systemd", "CRI"],
+          optionOrder: [2, 1, 0],
+          selected: [0, 1],
+          correct: [0, 2],
+        }}
+      />,
+    );
+
+    const options = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(options[0]).toMatch(/^AA\. CRI/);
+    expect(options[1]).toMatch(/^BB\. systemd/);
+    expect(options[2]).toMatch(/^CC\. CNI/);
+    expect(container.querySelector(".mcq-review-summary")).toHaveTextContent(
+      "Your answer: B, C · Correct answer: A, C",
+    );
+  });
+
   test("a result graded before prompts were kept still reviews", () => {
     const { container } = render(<McqAnswerReview question={question} />);
 

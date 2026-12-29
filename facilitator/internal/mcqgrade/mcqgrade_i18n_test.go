@@ -20,7 +20,7 @@ func TestGradeInWritesTheReviewInTheAttemptLanguage(t *testing.T) {
 	}
 	answers := map[string][]int{"q01": {1}, "q02": {0, 2}}
 
-	res := mcqgrade.GradeIn(ex, ex.Name, answers, []string{"q01", "q02"}, i18nBank, "pt")
+	res := mcqgrade.GradeIn(ex, ex.Name, answers, []string{"q01", "q02"}, i18nBank, "pt", "")
 	if res.Questions[0].Earned != 1 || res.Questions[1].Earned != 1 {
 		t.Fatalf("scoring changed with the language: %+v", res.Questions)
 	}
@@ -30,7 +30,7 @@ func TestGradeInWritesTheReviewInTheAttemptLanguage(t *testing.T) {
 
 	// The base language, asked for explicitly or by omission, is exam.yaml's text.
 	for _, lang := range []string{"", "en"} {
-		res := mcqgrade.GradeIn(ex, ex.Name, answers, []string{"q01"}, i18nBank, lang)
+		res := mcqgrade.GradeIn(ex, ex.Name, answers, []string{"q01"}, i18nBank, lang, "")
 		if got := strings.Join(res.Questions[0].Options, "|"); got != "Alpha|Bravo|Charlie" {
 			t.Errorf("lang %q: q01 options = %q, want exam.yaml's", lang, got)
 		}
@@ -38,7 +38,7 @@ func TestGradeInWritesTheReviewInTheAttemptLanguage(t *testing.T) {
 
 	// A translation that cannot be read must not cost the candidate the
 	// grade: the review falls back to the bank's own text for that question.
-	res = mcqgrade.GradeIn(ex, ex.Name, answers, []string{"q01"}, t.TempDir(), "pt")
+	res = mcqgrade.GradeIn(ex, ex.Name, answers, []string{"q01"}, t.TempDir(), "pt", "")
 	if res.Questions[0].Earned != 1 || res.Questions[0].Options[0] != "Alpha" {
 		t.Errorf("unreadable translation: %+v", res.Questions[0])
 	}
@@ -59,7 +59,7 @@ func TestGradeInCarriesTheQuestionText(t *testing.T) {
 	}
 
 	grade := func(dir, lang string) evaluate.QuestionResult {
-		return mcqgrade.GradeIn(ex, ex.Name, nil, []string{"q01"}, dir, lang).Questions[0]
+		return mcqgrade.GradeIn(ex, ex.Name, nil, []string{"q01"}, dir, lang, "").Questions[0]
 	}
 
 	if q := grade(i18nBank, "pt"); q.Prompt != tr.Question || q.Language != "pt" {

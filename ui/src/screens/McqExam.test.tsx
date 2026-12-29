@@ -47,6 +47,7 @@ const q01JSON = {
   markdown: "Which component persists cluster state?",
   options: ["The kubelet", "etcd", "kube-proxy"],
   multi: false,
+  optionOrder: undefined as number[] | undefined,
 };
 
 const q02JSON = {
@@ -118,6 +119,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   toastStore.clear();
   marksStore.reset();
+  delete q01JSON.optionOrder;
 
   window.sessionStorage.clear();
 });
@@ -252,6 +254,46 @@ describe("McqExam answering", () => {
     await screen.findByText("Which component persists cluster state?");
     expect(await screen.findByRole("button", { name: "Submit exam" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /next question/i })).toBeInTheDocument();
+  });
+});
+
+describe("McqExam option order", () => {
+  const shown = async () => {
+    await screen.findByRole("radio", { name: /etcd/ });
+    return screen.getAllByRole("radio").map((r) => r.closest("label")?.textContent);
+  };
+
+  test("shows the options in the attempt's order, with the letters in place", async () => {
+    q01JSON.optionOrder = [2, 0, 1];
+    stubFetch({ q01: [1] });
+    render(<McqExam session={session} fetchedAt={Date.now()} onSessionChange={() => {}} />);
+
+    expect(await shown()).toEqual(["AA. kube-proxy", "BB. The kubelet", "CC. etcd"]);
+    await waitFor(() => expect(screen.getByRole("radio", { name: /etcd/ })).toBeChecked());
+  });
+
+  test("saves the option that was picked, not the place it stood at", async () => {
+    q01JSON.optionOrder = [2, 0, 1];
+    const log = stubFetch();
+    const user = userEvent.setup();
+    render(<McqExam session={session} fetchedAt={Date.now()} onSessionChange={() => {}} />);
+
+    await user.click(await screen.findByRole("radio", { name: /etcd/ }));
+    await user.keyboard("a");
+
+    await waitFor(() => {
+      const puts = log.filter((e) => e.method === "PUT" && e.url.endsWith("/answer"));
+      expect(puts.map((p) => p.body)).toEqual([{ selected: [1] }, { selected: [2] }]);
+    });
+    expect(screen.getByRole("radio", { name: /kube-proxy/ })).toBeChecked();
+  });
+
+  test("an order that does not fit the options is ignored, so none goes missing", async () => {
+    q01JSON.optionOrder = [2, 2];
+    stubFetch();
+    render(<McqExam session={session} fetchedAt={Date.now()} onSessionChange={() => {}} />);
+
+    expect(await shown()).toEqual(["AA. The kubelet", "BB. etcd", "CC. kube-proxy"]);
   });
 });
 
