@@ -59,14 +59,16 @@ RUN /opt/fetch/fetch.sh "https://raw.githubusercontent.com/kubernetes/ingress-ng
     && sed -i 's|@sha256:[0-9a-f]\{64\}||g' /opt/sim/ingress-nginx.yaml \
     && ! grep -q '@sha256:' /opt/sim/ingress-nginx.yaml
 
-# Three changes to the published manifest. The kubelets of kind sign their own
+# Changes to the published manifest. The kubelets of kind sign their own
 # certificates, which metrics-server refuses unless told otherwise. It belongs on
 # the control plane, the one node no question takes away. And it is asked if it
 # is ready after 2 seconds instead of 20: until it is, every Namespace that is
-# being deleted waits for it.
+# being deleted waits for it. The replica is written down, so that applying the
+# file again also repairs one that somebody scaled to 0.
 RUN /opt/fetch/fetch.sh "https://github.com/kubernetes-sigs/metrics-server/releases/download/${METRICS_SERVER_VERSION}/components.yaml" \
       /opt/sim/metrics-server.yaml \
-    && yq -i '(select(.kind == "Deployment") | .spec.template.spec) |= ( \
+    && yq -i '(select(.kind == "Deployment") | .spec.replicas) = 1 \
+        | (select(.kind == "Deployment") | .spec.template.spec) |= ( \
           .containers[0].args += ["--kubelet-insecure-tls"] \
         | .containers[0].readinessProbe.initialDelaySeconds = 2 \
         | .containers[0].readinessProbe.periodSeconds = 2 \

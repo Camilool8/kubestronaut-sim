@@ -6,15 +6,21 @@ set -euo pipefail
 # a file left by an earlier attempt is wrong already.
 BATCH=(circinus/import circinus/resize triangulum/export triangulum/reindex)
 BOX=(api cache worker)
+# The worker that no other task drains or stops. A Pod that moved would get a new
+# name, and an answer that was right would be wrong.
+NODE=sim-worker
 busy=${BATCH[$(( RANDOM % ${#BATCH[@]} ))]}
 big=${BOX[$(( RANDOM % ${#BOX[@]} ))]}
 
-for ns in circinus triangulum; do
-  kubectl create ns "$ns" --dry-run=client -o yaml | kubectl apply -f -
-done
-kubectl delete deploy -n circinus --all --cascade=foreground --wait >/dev/null
-kubectl delete deploy -n triangulum --all --cascade=foreground --wait >/dev/null
-kubectl delete pod -n circinus inventory --ignore-not-found --wait >/dev/null
+# What this question stands on, repaired if an earlier attempt broke it: the
+# measuring itself, and the node its Pods run on.
+kubectl apply -f /opt/sim/metrics-server.yaml >/dev/null
+kubectl -n kube-system rollout status deploy/metrics-server --timeout=60s >/dev/null
+kubectl uncordon "$NODE" >/dev/null
+
+kubectl delete ns circinus triangulum --ignore-not-found --wait --timeout=60s >/dev/null
+kubectl create ns circinus
+kubectl create ns triangulum
 
 # What the checks compare with. The Pods read the same Secret, so nothing in
 # their spec tells the busy one from the quiet ones.
@@ -23,10 +29,6 @@ for ns in circinus triangulum; do
     --from-literal=busy="${busy#*/}.${busy%/*}" --from-literal=big="$big" \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 done
-
-# sim-worker is the worker that no other task drains or stops. A Pod that moved
-# would get a new name, and an answer that was right would be wrong.
-NODE=sim-worker
 
 # A limit keeps a busy Pod small: 60m is six hundredths of one core. The one
 # without the label gets more, so that it comes out on top when the label is left

@@ -14,6 +14,7 @@
 #
 # API (frozen by the CKA contract; nobody invents an identifier):
 #   aux_up <name> [--config <file>] [--image <ref>] [--ssh-port <port>]
+#   aux_exists <cluster>
 #   aux_delete_all
 
 # The one-minor-older node image for q13 (`aux_up upgrade --image
@@ -88,7 +89,7 @@ _aux_ensure_node_image() {
 # refs under docker.io/, hence the second form.
 _aux_node_has_image() {
   local cluster=$1 img=$2 node out
-  node=$(kind get nodes --name "$cluster" 2>/dev/null | head -1)
+  node=$(kind get nodes --name "$cluster" 2>/dev/null | sed -n 1p)
   [ -n "$node" ] || return 1
   out=$(docker exec "$node" ctr -n k8s.io images ls -q 2>/dev/null || true)
   printf '%s\n' "$out" | grep -qx -- "$img" && return 0
@@ -172,6 +173,11 @@ _aux_kind_create() {
   return 1
 }
 
+# Is there a cluster of this name? kind is read to the end first. In a pipe,
+# `grep -q` leaves at the first match, the next name kind writes then kills it,
+# and under pipefail a cluster that is there counts as missing.
+aux_exists() { grep -qx -- "$1" <<< "$(kind get clusters 2>/dev/null)"; }
+
 # The candidate is root on an aux cluster, so one left from an earlier seed may
 # have no working API: a static Pod manifest with a mistake in it, or a control
 # plane that was reset. Nothing below can use such a cluster, and seeding again
@@ -180,7 +186,7 @@ _aux_kind_create() {
 # answer. AUX_ANSWER_WAIT is for the tests.
 _aux_keep_or_drop() {
   local cluster=$1 node cfg deadline
-  kind get clusters 2>/dev/null | grep -qx "$cluster" || return 0
+  aux_exists "$cluster" || return 0
   for node in $(kind get nodes --name "$cluster" 2>/dev/null || true); do
     if [ "$(docker inspect -f '{{.State.Running}}' "$node" 2>/dev/null)" != "true" ]; then
       docker start "$node" >/dev/null || true
@@ -231,7 +237,7 @@ aux_up() {
   fi
 
   _aux_keep_or_drop "$cluster"
-  if ! kind get clusters 2>/dev/null | grep -qx "$cluster"; then
+  if ! aux_exists "$cluster"; then
     _aux_ensure_node_image "$image"
     local cfg="/tmp/aux-config-${name}.yaml"
     if [ -n "$config" ]; then

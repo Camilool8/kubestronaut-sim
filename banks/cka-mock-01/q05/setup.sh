@@ -45,7 +45,7 @@ kaux() {
 }
 
 aux_node() {
-  kind get nodes --name "$CLUSTER" 2>/dev/null | head -1
+  kind get nodes --name "$CLUSTER" 2>/dev/null | sed -n 1p
 }
 
 manifest_text() {

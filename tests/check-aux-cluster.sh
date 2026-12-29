@@ -73,7 +73,9 @@ cat > "$tmp/bin/kind" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$KIND_CALLS"
 case "$1 $2" in
-  "get clusters")   cat "$KIND_CLUSTERS" ;;
+  # One write per name, as the real one does: a reader that leaves after the
+  # name it looked for makes the next write fail.
+  "get clusters")   while read -r c; do echo "$c"; sleep 0.05; done < "$KIND_CLUSTERS" ;;
   "get nodes")      echo "$4-control-plane" ;;
   "get kubeconfig") [ "$API" = no-admin-conf ] && { echo "ERROR: admin.conf: No such file" >&2; exit 1; }
                     echo "kind: Config" ;;
@@ -96,7 +98,7 @@ keep() { # clusters, node running, api -> the clusters that are left
   : > "$tmp/calls"
   printf '%s' "$1" > "$tmp/clusters"
   NODE_RUNNING=$2 API=$3 AUX_ANSWER_WAIT=1 KIND_CALLS="$tmp/calls" KIND_CLUSTERS="$tmp/clusters" \
-    PATH="$tmp/bin:$PATH" bash -c '. banks/_lib/aux-cluster.sh; _aux_keep_or_drop aux-test' \
+    PATH="$tmp/bin:$PATH" bash -c 'set -euo pipefail; . banks/_lib/aux-cluster.sh; _aux_keep_or_drop aux-test' \
     > "$tmp/out" 2>&1 || return
   tr '\n' ' ' < "$tmp/clusters"
 }
@@ -107,7 +109,12 @@ ok "it was stopped: started"         "$(keep $'aux-test\n' false up; grep -c '^d
 ok "no API: dropped"                 "$(keep $'aux-test\n' true down)" ""
 ok "no API: says so"                 "$(grep -c 'does not answer' "$tmp/out")" "1"
 ok "control plane reset: dropped"    "$(keep $'aux-test\n' true no-admin-conf)" ""
+ok "no API, more clusters after it"  "$(keep $'aux-test\nsim\n' true down)" ""
 ok "no such cluster: nothing to do"  "$(keep $'sim\n' true down; grep -c '^delete' "$tmp/calls")" "sim 0"
+
+# Under pipefail such a pipe fails now and then, and "is it there?" becomes "no".
+ok "nobody stops reading kind halfway" \
+  "$(grep -rnE 'kind get [a-z]+[^|]*\| *(grep -[a-zA-Z]*q|head)' banks images | grep -cv ':[0-9]*: *#')" "0"
 
 echo "aux-cluster: ${PASS} passed, ${FAIL} failed"
 [ "$FAIL" -eq 0 ]

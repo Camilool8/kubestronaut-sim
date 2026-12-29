@@ -238,12 +238,16 @@ mkdir -p "${etcd_dir}"
 
 phase create-cluster "Creating the Kubernetes cluster" 3
 
+# Read to the end before searching: `grep -q` in a pipe can kill kind while it
+# still writes, and pipefail then says that a cluster which is there is not.
+sim_exists() { grep -qx sim <<< "$(kind get clusters 2>/dev/null)"; }
+
 # A cluster created before the data dir moved kept its etcd on a tmpfs that
 # went with the last k8s-env container. Resuming it would start the control
 # plane on an empty etcd — no Namespaces, no RBAC, kubernetes-admin Forbidden —
 # so it is rebuilt instead. That costs the attempt it held, which was already
 # gone with its etcd.
-if kind get clusters 2>/dev/null | grep -qx sim \
+if sim_exists \
    && [ "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/etcd-data"}}{{.Source}}{{end}}{{end}}' sim-control-plane 2>/dev/null)" != "${etcd_dir}" ]; then
   echo "the existing cluster's etcd did not outlive the last container; rebuilding the cluster"
   detail "rebuilding the cluster: its etcd data was not kept"
@@ -251,7 +255,7 @@ if kind get clusters 2>/dev/null | grep -qx sim \
 fi
 
 created=0
-if ! kind get clusters 2>/dev/null | grep -qx sim; then
+if ! sim_exists; then
 
   # A new cluster needs an empty data dir. The directory outlives every cluster
   # built on it: `kind delete cluster` destroys the node containers, but the
@@ -461,7 +465,7 @@ if printf '%s\n' "$addons" | grep -qx 'gateway-api'; then
   kubectl wait --for=condition=Accepted gatewayclass/sim --timeout=120s
 fi
 
-# Not a reason to stop the boot: an exam without it is an exam without
+# Slow is no reason to stop the boot: an exam without it is an exam without
 # `kubectl top`. Waited for all the same, because a Namespace cannot be deleted
 # while an API the cluster has announced does not answer.
 kubectl wait --for=condition=Available --timeout=120s \

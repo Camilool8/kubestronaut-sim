@@ -51,7 +51,7 @@ api_ready() {
 # question would open with its second criterion already satisfied.
 etcd_datadir() {
   local dir='' node _
-  node=$(kind get nodes --name "$CLUSTER" 2>/dev/null | head -1) || return 0
+  node=$(kind get nodes --name "$CLUSTER" 2>/dev/null | sed -n 1p) || return 0
   [ -n "$node" ] || return 0
   for _ in 1 2 3 4 5; do
     dir=$(k -n kube-system get pod "etcd-${node}" \
@@ -69,7 +69,7 @@ etcd_datadir() {
 # actual health probe, because the common warm path (a resume, a Training-mode
 # re-seed of a solved question) must stay fast and must not throw away a working
 # cluster.
-if kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
+if aux_exists "$CLUSTER"; then
   # A resume leaves the node container stopped; that is not a wrecked cluster.
   # Give it its nudge (aux_up's warm path does the same) before judging it.
   for node in $(kind get nodes --name "$CLUSTER" 2>/dev/null || true); do
@@ -105,7 +105,7 @@ fi
 aux_up etcd
 kind get kubeconfig --name "$CLUSTER" > "$KCFG"
 
-node=$(kind get nodes --name "$CLUSTER" 2>/dev/null | head -1) || true
+node=$(kind get nodes --name "$CLUSTER" 2>/dev/null | sed -n 1p) || true
 [ -n "$node" ] || { echo "q26 setup: ${CLUSTER} has no node" >&2; exit 1; }
 
 # 1. The marker, back in place. apply rather than create: the previous attempt

@@ -222,12 +222,14 @@ Conditions:
   AbleToScale     True    ReadyForNewScale
   ScalingActive   True    ValidMetricFound
   ScalingLimited  True    TooFewReplicas
+  ScaledToZero    False   NotScaledToZero
 Events:
   Normal   SuccessfulRescale   New size: 2; reason: All metrics below target
 ```
 
 `ScalingLimited` is True because the controller would go lower and your
-minimum of 2 stops it.
+minimum of 2 stops it. A `FailedGetResourceMetric` event from the first
+seconds is the `<unknown>` you saw.
 
 ## When `<unknown>` does not go away
 
