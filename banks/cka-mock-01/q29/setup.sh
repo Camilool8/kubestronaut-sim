@@ -30,13 +30,8 @@ nodes:
       - {containerPort: 22, hostPort: ${WORKER_SSH}, protocol: TCP}
 YAML
 
-up() {
-  aux_up join --config "$CFG"
-  kind get kubeconfig --name "$CLUSTER" > "$KCFG"
-}
-
-# The starting state: one node in the API, and a machine that has not joined
-# anything and does not start its kubelet.
+# The state the task opens with: one node in the API, and a machine that has not
+# joined anything and does not start its kubelet.
 at_start() {
   [ "$(kaux get nodes -o name 2>/dev/null)" = "node/${CP}" ] || return 1
   docker exec "$WORKER" sh -c '
@@ -59,20 +54,15 @@ take_worker_out() {
     --force --grace-period=0 >/dev/null 2>&1 || true
 }
 
-existed=''
-if kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then existed=1; fi
-up
-
-if ! at_start; then
-  # A joined worker, a second node under another name, a control plane somebody
-  # reset: building again costs about 20 seconds and undoes all of them.
-  if [ -n "$existed" ]; then
-    echo "q29 setup: ${CLUSTER} is not at its starting state — building it again"
-    kind delete cluster --name "$CLUSTER" --kubeconfig "$KCFG" >/dev/null
-    up
-  fi
-  take_worker_out
-fi
+# Always built again, never repaired. The candidate is root on both machines, so
+# there is no short list of what may have changed, and aux_up cannot come back
+# from a control plane that was reset. It costs about 20 seconds.
+# kind also takes the cluster out of this file, and refuses one it cannot read.
+[ -s "$KCFG" ] || printf 'apiVersion: v1\nkind: Config\n' > "$KCFG"
+kind delete cluster --name "$CLUSTER" --kubeconfig "$KCFG" >/dev/null
+aux_up join --config "$CFG"
+kind get kubeconfig --name "$CLUSTER" > "$KCFG"
+take_worker_out
 
 at_start || {
   echo "q29 setup: ${WORKER} is still part of ${CLUSTER}, or its kubelet still starts by itself." >&2
@@ -85,11 +75,9 @@ kaux -n kube-system delete secret --field-selector type=bootstrap.kubernetes.io/
   --ignore-not-found >/dev/null
 
 # relay runs on the new machine, so that is where its image has to be.
-if ! docker exec "$WORKER" ctr -n k8s.io images ls -q | grep -qx "docker.io/library/${IMAGE}"; then
-  _aux_load_image "$CLUSTER" "$IMAGE"
-fi
+_aux_load_image "$CLUSTER" "$IMAGE"
 
-kaux create ns "$NS" --dry-run=client -o yaml | kaux apply -f - >/dev/null
+kaux create ns "$NS" >/dev/null
 kaux apply -f - <<YAML
 apiVersion: apps/v1
 kind: Deployment

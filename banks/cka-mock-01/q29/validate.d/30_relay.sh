@@ -13,7 +13,9 @@ NODE=aux-join-worker
 kaux() { kubectl --kubeconfig "$AUX" --request-timeout=5s "$@" 2>/dev/null; }
 
 deploy=$(kaux -n "$NS" get deploy relay -o json \
-  | jq -c '{replicas: .spec.replicas, nodeSelector: .spec.template.spec.nodeSelector}' 2>/dev/null)
+  | jq -c '.spec.template.spec as $p
+      | {replicas: .spec.replicas, nodeSelector: $p.nodeSelector, nodeName: $p.nodeName,
+         tolerations: $p.tolerations, commands: [$p.containers[].command]}' 2>/dev/null)
 label=$(kaux get node "$NODE" -o json | jq -r '.metadata.labels.site // ""' 2>/dev/null)
 pods=$(kaux -n "$NS" get pod -l app=relay -o json \
   | jq -c '[ .items[]? | select(.metadata.deletionTimestamp == null)
@@ -33,9 +35,9 @@ evidence() {
   exit 1
 }
 
-# With its nodeSelector gone or fewer replicas, relay runs without the label.
-[ "$(printf '%s' "$deploy" | jq -c .)" = '{"replicas":2,"nodeSelector":{"site":"edge"}}' ] || {
-  echo "Deployment relay was changed: want 2 replicas and nodeSelector site=edge"
+# Each of these is a way to get the Pods running without the node the task asks for.
+[ "$deploy" = '{"replicas":2,"nodeSelector":{"site":"edge"},"nodeName":null,"tolerations":null,"commands":[["sleep","infinity"]]}' ] || {
+  echo "Deployment relay was changed: want 2 replicas, nodeSelector site=edge and nothing else about where it runs"
   evidence "The node is what has to fit here, not the Deployment. relay asks for a node with site=edge on purpose."
   exit 1
 }

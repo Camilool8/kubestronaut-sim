@@ -87,8 +87,9 @@ at them again when a node changes, so there is nothing to restart.
 ## When a join goes wrong
 
 - **`/etc/kubernetes/kubelet.conf already exists`**, or port `10250` in use: the
-  machine has joined something before. `kubeadm reset` on that machine clears
-  it, and then the join works.
+  machine has joined something before. To start over, take the node out of the
+  cluster first, with `kubectl delete node aux-join-worker`. Then run
+  `kubeadm reset` on the machine, and join again.
 - **The token is not accepted**: it has expired. Make another one.
 - **The node stays `NotReady`**: look at the kubelet with `systemctl status
   kubelet` and `journalctl -u kubelet`, and check that the network plugin has a
