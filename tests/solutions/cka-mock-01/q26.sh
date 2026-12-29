@@ -78,7 +78,7 @@ test -d "$new/member"
 # not take. volumes: is the last block in the file, so both the read and the
 # write are scoped to it with a sed range (kind nodes ship no yq).
 volume_paths() { sed -n '/^  volumes:/,$p' "$manifest" | grep -E '^ *path:' | awk '{print $2}'; }
-data_dir() { volume_paths | grep -v '^/etc/kubernetes/pki/etcd$' | head -1; }
+data_dir() { volume_paths | grep -v '^/etc/kubernetes/pki/etcd$' | sed -n 1p; }
 above_volumes() { sed -n '1,/^  volumes:/p' "$manifest"; }
 
 cur=$(data_dir)
@@ -175,7 +175,7 @@ done
 "${SSH[@]}" 'bash -s' <<'EOS'
 set -e
 export PATH=/usr/local/bin:$PATH
-id=$(crictl ps --name kube-apiserver -q | head -1)
+id=$(crictl ps --name kube-apiserver -q | sed -n 1p)
 [ -n "$id" ] || { echo "no running kube-apiserver container on the node" >&2; exit 1; }
 crictl rm -f "$id" >/dev/null
 echo "kube-apiserver container removed — the kubelet starts a new one with an empty cache"

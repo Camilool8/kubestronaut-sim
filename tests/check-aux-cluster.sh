@@ -46,6 +46,9 @@ run() {
 creates() { grep -c '^create$' "$tmp/calls"; }
 deletes() { grep -c '^delete$' "$tmp/calls"; }
 
+# q29 publishes its second machine on 2216, so join keeps 2215.
+ok "join: reserved ssh port" "$(_aux_default_ssh_port join)" "2215"
+
 ok "first try: succeeds"        "$(run 0)" "0"
 ok "first try: one create"      "$(creates)" "1"
 ok "first try: nothing deleted" "$(deletes)" "0"

@@ -26,7 +26,7 @@ kubectl -n volans rollout status deploy/orders-api --timeout=180s
 ok=''
 for _ in $(seq 1 30); do
   pod=$(kubectl -n volans get pod -l app=orders-api \
-    -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null | head -1)
+    -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null | sed -n 1p)
   out=''
   if [ -n "$pod" ]; then
     out=$(kubectl -n volans logs "$pod" -c shipper --tail=40 2>/dev/null || true)

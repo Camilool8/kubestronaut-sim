@@ -21,7 +21,7 @@ HARD = [
      "parse YAML with yq (or yaml_api_versions), never grep — indentation is not the candidate's answer"),
     ("get-yaml", re.compile(r"kubectl\b[^|;&]*-o\s+yaml"),
      "read fields with -o jsonpath or -o json | jq — the live object is already normalised, its serialisation is not"),
-    ("kubectl-run", re.compile(r"kubectl\b[^|;&]*\brun\b")," "
+    ("kubectl-run", re.compile(r"kubectl\b[^|;&]*(?<!--dry-)\brun\b")," "
      "do not create a Pod in a check: scheduling eats most of the 30s deadline, and a timed-out check is scored FAILED "
      "(this cost 10 points on a real run). kubectl exec into a workload the question already runs."),
     ("grep-qx", re.compile(r"grep\s+-[a-z]*x")," "
@@ -36,8 +36,8 @@ HARD = [
     ("node-read", re.compile(r"(?<![\w.-])(?:ssh|scp)(?![\w-])"),
      "a check reads the cluster API, not a node's filesystem: ssh/scp from a "
      "grader spends the 30s budget on a login and grades a machine rather than "
-     "the answer. If this really is something no API can see (the etcd snapshot "
-     "file is the one such case), put '# lint: allow-node-read' on this line — "
+     "the answer. If this really is something no API can see (an etcd snapshot "
+     "file, or whether a service starts at boot), put '# lint: allow-node-read' on this line — "
      "the run then lists it as a documented exception. If instead the word is "
      "prose inside an evidence note or a failure message, reword it ('login "
      "alias', 'from the node's own shell'): the match is on the bare token by "

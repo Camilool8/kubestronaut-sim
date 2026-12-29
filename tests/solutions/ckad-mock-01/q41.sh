@@ -2,7 +2,7 @@
 set -euo pipefail
 
 pending=$(kubectl -n columba get pod \
-  -o jsonpath='{range .items[?(@.status.phase=="Pending")]}{.metadata.name}{"\n"}{end}' | head -1)
+  -o jsonpath='{range .items[?(@.status.phase=="Pending")]}{.metadata.name}{"\n"}{end}' | sed -n 1p)
 printf '%s\n' "$pending" > /opt/course/41/pod-name
 
 {

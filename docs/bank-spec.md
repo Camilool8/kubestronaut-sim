@@ -112,7 +112,7 @@ Where the optional keys go:
 | `spec.kubernetesVersion` | Informational; shown on the catalog card |
 | `spec.domainWeights` | The certification's published weights, and a runtime value in three places: `exam.Load` builds `Exam.Domains` from it, `exam.Draw` stratifies a pooled or filtered draw by it, and both graders weight the final score by it. [bank-weights.sh](../tests/bank-weights.sh) still gates it too. Getting it wrong now moves real scores, not just a build check |
 | `spec.difficultyMix` | Optional, hands-on. Opts a **pooled** bank into a second stratification: the percentage of a drawn attempt that should be `quick`, `core` and `deep`. Must sum to 100, must name only those three tiers, and every question in the bank must then declare a `difficulty` and a `targetSeconds`. Absent — every bank in this repo but `ckad-mock-01` and `cka-mock-01` — the draw is stratified by domain alone and nothing changes. See [Mixing a draw by level](#mixing-a-draw-by-level-specdifficultymix) |
-| `spec.examLength` | Optional, **both engines**. Pools the bank: author more questions than one attempt should ask, set this to the smaller per-attempt count, and `exam.Draw` takes a fresh domain-stratified subset every start. Must be positive and no larger than the pool — `exam.Load` rejects both, because an `examLength` typo that silently turns pooling *off* is worse than one that fails the boot. A pooled bank must declare `spec.domainWeights`; the draw stratifies against them and errors without. Absent or `>=` the pool means no pooling; every listable bank in this repo pools — `ckad-mock-01` draws 17 of 45, `cka-mock-01` 16 of 28, `kcna-mock` 60 of 97, `ckne-mock` 75 of 168. **A pooled hands-on bank also changes when its cluster is seeded** — see below |
+| `spec.examLength` | Optional, **both engines**. Pools the bank: author more questions than one attempt should ask, set this to the smaller per-attempt count, and `exam.Draw` takes a fresh domain-stratified subset every start. Must be positive and no larger than the pool — `exam.Load` rejects both, because an `examLength` typo that silently turns pooling *off* is worse than one that fails the boot. A pooled bank must declare `spec.domainWeights`; the draw stratifies against them and errors without. Absent or `>=` the pool means no pooling; every listable bank in this repo pools — `ckad-mock-01` draws 17 of 46, `cka-mock-01` 16 of 29, `kcna-mock` 60 of 97, `ckne-mock` 75 of 168. **A pooled hands-on bank also changes when its cluster is seeded** — see below |
 | `spec.environment.nodes` | **The size of this exam's cluster.** [bootstrap.sh](../images/k8s-env/bootstrap.sh) copies `kind-config.yaml` — which holds the control-plane node and nothing else — and appends one `- role: worker` per extra node before `kind create cluster`. Absent means 2; anything that is not a positive integer fails the boot rather than falling back, because a cluster silently the wrong size is discovered by a drain question grading zero. Also served on `GET /api/exam` so the screens that describe the environment while it builds describe the one being built |
 | `spec.environment.provider` | Informational; `kind` is the only one that exists. Served on `GET /api/exam` beside `nodes` |
 | `spec.environment.addons` | Optional list; only `gateway-api` is recognized. Installs the prebaked Gateway API CRDs and nginx-gateway-fabric controller and seeds GatewayClass `sim`. Absent means no addons ([bootstrap.sh](../images/k8s-env/bootstrap.sh)) |
@@ -216,7 +216,7 @@ For an author:
   moved four minutes of seeding from the boot screen to the moment the
   candidate presses Start, and gained almost no variety for it.
 
-`ckad-mock-01` pools 45 down to 17 for both reasons. **Holding the attempt
+`ckad-mock-01` pools 46 down to 17 for both reasons. **Holding the attempt
 to the right length** comes first: the real CKAD is 15-20 tasks in two
 hours, and 17 is its midpoint.
 
@@ -315,7 +315,7 @@ knowledge problem, and the two want different practice.
 
 Derive them against the **pool**, exactly as an unpooled bank does:
 `domain budget / questions in that domain`, counting every authored
-question. `ckad-mock-01`'s 45 questions total 369 points that way — flat per
+question. `ckad-mock-01`'s 46 questions total 378 points that way — flat per
 domain, 9 or 7 — and every domain's share of them lands within two
 percentage points of its curriculum weight.
 
@@ -625,9 +625,11 @@ always renders as plain text.
 - Reads the cluster API, never a node's disk. `tests/check-lint.sh` fails a
   check containing a bare `ssh` or `scp` for that reason: a login spends most
   of the budget the check is meant to be grading in, and a machine's disk is
-  not what the cluster believes. One carve-out exists — whether an etcd
-  snapshot **file** is a real snapshot is a question no API answers
-  ([q26](../banks/cka-mock-01/q26/validate.d/10_snapshot.sh)). It is marked
+  not what the cluster believes. Two carve-outs exist, both questions no API
+  answers: whether an etcd snapshot **file** is a real snapshot
+  ([q26](../banks/cka-mock-01/q26/validate.d/10_snapshot.sh)), and whether a
+  node's kubelet starts at boot
+  ([q29](../banks/cka-mock-01/q29/validate.d/20_boot.sh)). Each is marked
   per line with `# lint: allow-node-read`, and every marked line is listed at
   the end of a lint run so the set stays small enough to read. A question that
   wants node state for anything else should put the artifact somewhere the API

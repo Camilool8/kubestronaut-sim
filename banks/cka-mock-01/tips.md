@@ -1,5 +1,5 @@
 Two hours is not long for an administrator's exam. Every attempt here
-draws a fresh 16 of the bank's 28 original questions, the clock is
+draws a fresh 16 of the bank's 29 original questions, the clock is
 120 minutes, and you need 66% to pass. Most people who fail knew the
 answers — they spent the time in the wrong places. What follows is
 technique: the habits that decide how many of the sixteen you reach.
@@ -15,7 +15,8 @@ host, as root, no password:
 ssh sim-control-plane     # the main cluster's control plane
 ssh cka-worker1           # main workers: cka-worker1 … cka-worker4
 ssh cka-aux-sched         # the aux clusters, one per disruptive task:
-ssh cka-aux-cni           #   cka-aux-cni, cka-aux-upgrade, cka-aux-etcd
+ssh cka-aux-cni           #   cka-aux-cni, cka-aux-upgrade, cka-aux-etcd, cka-aux-join
+ssh cka-aux-join-worker   # the second machine of aux-join
 ```
 
 `kubectl get nodes` shows the nodes' real names — `sim-worker`,
@@ -32,7 +33,7 @@ Three habits that stop the model costing you points:
   node you forgot to leave targets the wrong cluster, silently.
 - **Aux clusters have their own kubeconfig.** From the instance:
   `kubectl --kubeconfig ~/.kube/aux-sched get nodes` (same pattern for
-  `aux-cni`, `aux-upgrade`, `aux-etcd`). The default kubeconfig always
+  `aux-cni`, `aux-upgrade`, `aux-etcd`, `aux-join`). The default kubeconfig always
   means the main cluster.
 
 ## Imperative first, YAML second

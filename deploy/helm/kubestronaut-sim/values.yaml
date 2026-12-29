@@ -176,7 +176,7 @@ sessions:
     # above.
     #
     # cka-mock-01 builds a five-node main cluster and up to four
-    # single-node aux clusters inside one k8s-env, so its ceiling is
+    # small aux clusters inside one k8s-env, so its ceiling is
     # double the manifest's 6Gi and 2000m. Only the limits are raised:
     # the scheduler-visible requests stay at the manifest's measured
     # 2Gi/300m, the same deliberate overcommitment the base sizing makes
