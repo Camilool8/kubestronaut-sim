@@ -2,12 +2,12 @@
 """Gives the images of a release their tags.
 
 usage: image-tags.py built      lists what was built in built.txt, for signing
-       image-tags.py carried    what was carried over gets the version
+       image-tags.py version    all images get the version, built and carried over
        image-tags.py latest     all of them become `latest`
 
-Built images are signed before anything else can fail, because the next release
-may carry them over, and a carried-over image is not signed again. `latest` moves
-last: it never points at half a release.
+What was built waits under `<version>-index` until it is signed. The next release
+may carry over whatever has a version, and it does not sign that again. `latest`
+moves last: it never points at half a release.
 
 A tag is a name for a list of images that is in the registry already, so giving one
 takes a single read of that list. `docker buildx imagetools create` reads every
@@ -19,6 +19,7 @@ DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.
 """
 import base64
 import hashlib
+import http.client
 import json
 import os
 import pathlib
@@ -53,8 +54,8 @@ def request(url, what, **options):
             why = f"{e.code} {e.read(500).decode(errors='replace')}"
             if e.code < 500 and e.code != 429:
                 break
-        except OSError as e:
-            why = str(e)
+        except (OSError, http.client.HTTPException) as e:
+            why = str(e) or type(e).__name__
         print(f"{what}: {why} (attempt {attempt})", file=sys.stderr)
         time.sleep(int(os.environ.get("RETRY_SECONDS", 10)) * attempt)
     sys.exit(f"{what}: {why}")
@@ -91,28 +92,32 @@ def keep(lists):
 
 
 def built():
-    lists = {image: read(image, os.environ["VERSION"]) for image in json.loads(os.environ["BUILT"])}
+    lists = {image: read(image, os.environ["VERSION"] + "-index") for image in json.loads(os.environ["BUILT"])}
     keep(lists)
     pathlib.Path("built.txt").write_text("".join(
         f"{hashlib.sha256(raw).hexdigest()}  docker.io/{REPO}{image}\n" for image, raw in lists.items()))
 
 
-def carried():
+def everything():
+    images = json.loads(os.environ["BUILT"]) + [r["image"] for r in json.loads(os.environ["REUSE"])]
+    missing = [image for image in images if not (KEPT / image).exists()]
+    if missing:
+        sys.exit("not read yet: " + ", ".join(missing))
+    return {image: (KEPT / image).read_bytes() for image in images}
+
+
+def version():
     # All of them are read before the first gets a tag.
     lists = {r["image"]: read(r["image"], r["from"]) for r in json.loads(os.environ["REUSE"])}
     keep(lists)
-    for image, raw in lists.items():
+    for image, raw in everything().items():
         name(image, os.environ["VERSION"], raw)
 
 
 def latest():
-    images = json.loads(os.environ["BUILT"]) + [r["image"] for r in json.loads(os.environ["REUSE"])]
-    missing = [image for image in images if not (KEPT / image).exists()]
-    if missing:
-        sys.exit("not published yet: " + ", ".join(missing))
-    for image in images:
-        name(image, "latest", (KEPT / image).read_bytes())
+    for image, raw in everything().items():
+        name(image, "latest", raw)
 
 
 if __name__ == "__main__":
-    {"built": built, "carried": carried, "latest": latest}[sys.argv[1]]()
+    {"built": built, "version": version, "latest": latest}[sys.argv[1]]()

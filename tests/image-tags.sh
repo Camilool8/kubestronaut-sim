@@ -45,6 +45,9 @@ class H(http.server.BaseHTTPRequestHandler):
         if os.path.exists(os.path.join(d, "limit")): return self.answer(429, b"toomanyrequests")
         if not os.path.exists(self.file(name, tag)): return self.answer(404)
         raw = open(self.file(name, tag), "rb").read()
+        if os.path.exists(os.path.join(d, "cut")):
+            os.remove(os.path.join(d, "cut"))
+            self.send_response(200); self.send_header("Content-Length", str(len(raw) + 9)); self.end_headers(); self.wfile.write(raw); return
         self.answer(200, raw, Content_Type=json.loads(raw)["mediaType"])
     def do_PUT(self):
         name, tag = self.parts()
@@ -79,19 +82,25 @@ run() {
 fresh() {
   rm -rf "${tmp:?}/work"; mkdir "$tmp/work"
   find "$tmp/reg" -type f ! -name port -delete; : > "$tmp/reg/log"
-  index hub v2.0.0 amd64 arm64 unknown; index desktop v1.9.0 amd64 arm64; index k8s-env v1.8.0 arm64 amd64
+  index hub v2.0.0-index amd64 arm64 unknown; index desktop v1.9.0 amd64 arm64; index k8s-env v1.8.0 arm64 amd64
 }
 same() { if cmp -s "$tmp/reg/$1" "$tmp/reg/$2"; then echo same; else echo different; fi; }
 
 fresh; index k8s-env v1.8.0 amd64
 out=$(run built); ok "listing what was built succeeds" "$?" 0
-sum=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$tmp/reg/hub@v2.0.0")
+sum=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$tmp/reg/hub@v2.0.0-index")
 ok "it is listed for signing, and only that" "$(cat "$tmp/work/built.txt")" "$sum  docker.io/cjoga/kubestronaut-sim-hub"
-ok "before anything about the others can fail" "$(cat "$tmp/reg/log")" "read hub:v2.0.0"
+ok "before anything about the others can fail" "$(cat "$tmp/reg/log")" "read hub:v2.0.0-index"
+
+ok "and the version does not exist until it is signed" "$(find "$tmp/reg" -name '*v2.0.0' | wc -l | tr -d ' ')" 0
+
+fresh; touch "$tmp/reg/cut"
+out=$(run built); ok "an answer cut short is asked for again" "$?" 0
 
 fresh; run built >/dev/null
-out=$(run carried); ok "naming the carried-over ones succeeds" "$?" 0
-ok "they get the version's tag, unchanged" "$(same desktop@v1.9.0 desktop@v2.0.0) $(same k8s-env@v1.8.0 k8s-env@v2.0.0)" "same same"
+out=$(run version); ok "naming the version succeeds" "$?" 0
+ok "what was signed gets it" "$(same hub@v2.0.0-index hub@v2.0.0)" same
+ok "what was carried over gets it, unchanged" "$(same desktop@v1.9.0 desktop@v2.0.0) $(same k8s-env@v1.8.0 k8s-env@v2.0.0)" "same same"
 ok "latest is not touched yet" "$(find "$tmp/reg" -name '*latest' | wc -l | tr -d ' ')" 0
 ok "each image is read once" "$(grep -c read "$tmp/reg/log")" 3
 touch "$tmp/reg/hiccup"
@@ -100,7 +109,7 @@ ok "latest is the version" "$(same hub@latest hub@v2.0.0) $(same desktop@latest 
 ok "and nothing is read again for it" "$(grep -c read "$tmp/reg/log")" 3
 
 fresh; index k8s-env v1.8.0 amd64; run built >/dev/null
-out=$(run carried); ok "an image without arm64 stops the release" "$?" 1
+out=$(run version); ok "an image without arm64 stops the release" "$?" 1
 case "$out" in *"k8s-env:v1.8.0 has no arm64 image"*) ok "and it says which" 1 1 ;; *) ok "and it says which" "$out" "" ;; esac
 ok "before any tag is given" "$(grep -c name "$tmp/reg/log")" 0
 out=$(run latest); ok "and latest does not move to a part of it" "$?" 1

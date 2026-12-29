@@ -164,11 +164,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # Not under the version yet: that has to wait for the signature.
       - name: One tag for both processor types
         run: |
           set -euo pipefail
           for image in $(jq -r '.[]' <<<"$BUILT"); do
-            docker buildx imagetools create -t "$REPO$image:$VERSION" \
+            docker buildx imagetools create -t "$REPO$image:$VERSION-index" \
               "$REPO$image:$VERSION-amd64" "$REPO$image:$VERSION-arm64"
           done
 
@@ -178,8 +179,6 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: python3 .github/scripts/image-tags.py built
 
-      # Before anything else can fail: the next release may carry these over, and
-      # it signs only what it built.
       # Lets anyone check that an image was built here:
       #   gh attestation verify oci://docker.io/cjoga/kubestronaut-sim-hub:<version> -R <this repository>
       - name: Sign where they came from
@@ -188,11 +187,11 @@ jobs:
         with:
           subject-checksums: built.txt
 
-      - name: The others are carried over under the new version
+      - name: Every image gets the version
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: python3 .github/scripts/image-tags.py carried
+        run: python3 .github/scripts/image-tags.py version
 
       # Last, and only once all of them are published and signed: `latest` never
       # points at half a release. Publishing an older version again leaves it alone.
