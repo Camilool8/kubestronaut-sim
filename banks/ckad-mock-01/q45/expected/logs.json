@@ -1,0 +1,12 @@
+{
+  "/host/log inside the Pod on": {
+    "sim-control-plane": {
+      "is the /var/log of this node": true,
+      "read only": true
+    },
+    "sim-worker": {
+      "is the /var/log of this node": true,
+      "read only": true
+    }
+  }
+}

@@ -329,3 +329,29 @@ spec:
       docs:
         - label: Operating etcd clusters for Kubernetes
           url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    - id: q27
+      title: Undo a bad release, then move its settings out
+      instance: instance-1
+      domain: Workloads and Scheduling
+      weight: 9
+      targetSeconds: 480
+      difficulty: core
+      docs:
+        - label: Deployments
+          url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+        - label: ConfigMaps
+          url: https://kubernetes.io/docs/concepts/configuration/configmap/
+        - label: Secrets
+          url: https://kubernetes.io/docs/concepts/configuration/secret/
+    - id: q28
+      title: Find what a container said before it restarted
+      instance: instance-2
+      domain: Troubleshooting
+      weight: 6
+      targetSeconds: 210
+      difficulty: quick
+      docs:
+        - label: Debug running Pods
+          url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+        - label: Logging architecture
+          url: https://kubernetes.io/docs/concepts/cluster-administration/logging/

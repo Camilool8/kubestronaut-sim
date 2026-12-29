@@ -381,7 +381,7 @@ The [solutions gate](#the-session-gates-are-not-security) is therefore a
 fidelity control here, exactly as it is locally: it keeps the answer out
 of the *app* until the attempt ends. It is not a boundary, and a hosted
 deployment should not be sold as one. `./tests` is correctly absent from
-the hosted manifest, which is why the 44 worked solution scripts do not
+the hosted manifest, which is why the 45 worked solution scripts do not
 ship with it.
 
 The MCQ flavour has none of this: no cluster, no shell, no privilege.
