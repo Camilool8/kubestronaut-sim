@@ -1,4 +1,4 @@
-<!-- options-digest: f767ae090c66 -->
+<!-- options-digest: 97b96e1ea3d0 -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - Utilizar únicamente GPU NVIDIA
-- Enviar a réplicas que ya tienen cargado el adaptador LoRA
+- Preferir réplicas con el adaptador cargado
 - Comprimir las respuestas
 - Balancear por hash del prompt entre todas las réplicas
 
 ## Solution
 
-**Enviar a réplicas que ya tienen cargado el adaptador LoRA** es la respuesta correcta: Servidores como vLLM exponen qué adaptadores LoRA están cargados. Endpoint Picker prioriza réplicas con el adaptador ya activo; cambiar adaptadores consume tiempo de GPU y degrada la latencia de todos los elementos de la cola.
+**Preferir réplicas con el adaptador cargado** es la respuesta correcta: Servidores como vLLM exponen qué adaptadores LoRA están cargados. Endpoint Picker prioriza réplicas con el adaptador ya activo; cambiar adaptadores consume tiempo de GPU y degrada la latencia de todos los elementos de la cola.

@@ -1,4 +1,4 @@
-<!-- options-digest: 84407b5c6c17 -->
+<!-- options-digest: 45d9c7f9b4d2 -->
 
 ## Question
 
@@ -7,10 +7,10 @@ In einer Istio-Multi-Cluster-Topologie mit getrennten Netzen (kein direktes Pod-
 ## Options
 
 - Ein NodePort pro Service, in allen Clustern geöffnet
-- Ein dediziertes East-West-Gateway exponiert Services zwischen Clustern (mTLS)
+- Ein dediziertes East-West-Gateway
 - Dauerhaftes kubectl port-forward
 - VPN auf den Entwickler-Laptops
 
 ## Solution
 
-**Ein dediziertes East-West-Gateway exponiert Services zwischen Clustern (mTLS)** ist die richtige Antwort: Wenn sich Pods verschiedener Cluster nicht direkt erreichen, routet Istio den Cross-Cluster-Traffic über East-West-Gateways (dedizierter LoadBalancer) — mit durchgehendem mTLS und einheitlicher Endpoint-Discovery über Netze hinweg.
+**Ein dediziertes East-West-Gateway** ist die richtige Antwort: Wenn sich Pods verschiedener Cluster nicht direkt erreichen, routet Istio den Cross-Cluster-Traffic über East-West-Gateways (dedizierter LoadBalancer) — mit durchgehendem mTLS und einheitlicher Endpoint-Discovery über Netze hinweg.

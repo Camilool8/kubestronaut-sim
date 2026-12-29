@@ -1,4 +1,4 @@
-<!-- options-digest: fab0192812bd -->
+<!-- options-digest: 20f03c798731 -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - Dos réplicas de kube-proxy
 - Aumentar los requests de CPU
 - hostPort + NodePort combinados en el mismo puerto físico
-- Multus + SR-IOV CNI + device plugin, entregando VFs de la NIC al pod
+- Multus con el SR-IOV CNI y device plugin
 
 ## Solution
 
-**Multus + SR-IOV CNI + device plugin, entregando VFs de la NIC al pod** es la respuesta correcta: SR-IOV divide la NIC física en Virtual Functions (VF) entregadas directamente al pod, evitando la pila del host; el device plugin administra la asignación y Multus conecta la interfaz. Es el patrón habitual en telco/NFV y workloads de baja latencia.
+**Multus con el SR-IOV CNI y device plugin** es la respuesta correcta: SR-IOV divide la NIC física en Virtual Functions (VF) entregadas directamente al pod, evitando la pila del host; el device plugin administra la asignación y Multus conecta la interfaz. Es el patrón habitual en telco/NFV y workloads de baja latencia.

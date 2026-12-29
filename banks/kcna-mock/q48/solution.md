@@ -1,4 +1,4 @@
-**In a container registry such as an OCI-compliant artifact registry** is correct: the final step of a CI build for a containerized application is pushing the image to a registry (for example Docker Hub, Harbor, or a cloud provider registry). Kubernetes nodes then pull the image from that registry by its tag or digest whenever a Pod referencing it is scheduled.
+**In an OCI-compliant container registry** is correct: the final step of a CI build for a containerized application is pushing the image to a registry (for example Docker Hub, Harbor, or a cloud provider registry). Kubernetes nodes then pull the image from that registry by its tag or digest whenever a Pod referencing it is scheduled.
 
 Why the others are wrong:
 

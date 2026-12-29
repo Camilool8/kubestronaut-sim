@@ -1,4 +1,4 @@
-<!-- options-digest: d36af7ccfe60 -->
+<!-- options-digest: 3e7a79ade530 -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Welche Istio-Ressource und welcher Modus erzwingen, dass ALLER von Workloads ein
 
 - NetworkPolicy mit einem tls-Feld
 - Gateway mit allowInsecure: false
-- PeerAuthentication mit mtls.mode: STRICT
+- PeerAuthentication im STRICT-Modus
 - DestinationRule mit tls: DISABLE
 
 ## Solution
 
-**PeerAuthentication mit mtls.mode: STRICT** ist die richtige Antwort: `PeerAuthentication STRICT` (pro Namespace oder mesh-weit) lässt Sidecars/ztunnel nur mTLS akzeptieren. PERMISSIVE (Default) akzeptiert beides — gut für Migration, in Produktion aber zu schließen.
+**PeerAuthentication im STRICT-Modus** ist die richtige Antwort: `PeerAuthentication STRICT` (pro Namespace oder mesh-weit) lässt Sidecars/ztunnel nur mTLS akzeptieren. PERMISSIVE (Default) akzeptiert beides — gut für Migration, in Produktion aber zu schließen.

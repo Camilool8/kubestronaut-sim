@@ -1,4 +1,4 @@
-<!-- options-digest: 2e13586639a5 -->
+<!-- options-digest: d0d78cabbd42 -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - CNAME-запись на kube-apiserver
 - ClusterIP Service
 - Всегда NXDOMAIN
-- A/AAAA-записи с IP каждого готового pod, соответствующего selector
+- A/AAAA-записи готовых pod
 
 ## Solution
 
-**A/AAAA-записи с IP каждого готового pod, соответствующего selector** — правильный ответ: У headless Services нет VIP: CoreDNS отвечает IP-адресами pods. В StatefulSets каждый pod также получает стабильную запись `pod.service.ns.svc.cluster.local`, что важно для баз данных и обнаружения по идентичности.
+**A/AAAA-записи готовых pod** — правильный ответ: У headless Services нет VIP: CoreDNS отвечает IP-адресами готовых pods, соответствующих selector. В StatefulSets каждый pod также получает стабильную запись `pod.service.ns.svc.cluster.local`, что важно для баз данных и обнаружения по идентичности.

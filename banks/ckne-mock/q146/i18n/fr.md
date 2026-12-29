@@ -1,4 +1,4 @@
-<!-- options-digest: ffe91524c3bd -->
+<!-- options-digest: 2f7da49f885c -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Vous avez un canary pondéré (90/10) ET une règle routant le header x-beta: tr
 
 - Le navigateur retire les headers
 - La Gateway API ne supporte pas les matches de headers
-- Si le match de header est dans la MÊME règle que les poids
+- Si header et poids partagent une règle
 - Les poids battent toujours les headers
 
 ## Solution
 
-**Si le match de header est dans la MÊME règle que les poids** est la bonne réponse : Piège de structure : le canary par header exige une règle séparée (header match) évaluée comme plus spécifique ; la règle à poids seuls reste le fallback. Tout mélanger dans une règle produit une loterie pondérée pour tous.
+**Si header et poids partagent une règle** est la bonne réponse : Piège de structure : le canary par header exige une règle séparée (header match) évaluée comme plus spécifique ; la règle à poids seuls reste le fallback. Tout mélanger dans une règle produit une loterie pondérée pour tous.

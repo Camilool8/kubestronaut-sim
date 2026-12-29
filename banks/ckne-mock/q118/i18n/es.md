@@ -1,4 +1,4 @@
-<!-- options-digest: 2509f8c414a7 -->
+<!-- options-digest: c2cb01abf1ee -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - Eliminar todos los Services
 - Solo policyTypes: [Ingress] con podSelector: {}
-- podSelector: {} con policyTypes: [Ingress, Egress] y sin reglas ingress/egress
+- podSelector: {}, policyTypes: [Ingress, Egress], sin reglas
 - podSelector: {} con ingress: [{}] y egress: [{}] declarados
 
 ## Solution
 
-**podSelector: {} con policyTypes: [Ingress, Egress] y sin reglas ingress/egress** es la respuesta correcta: Seleccionar todo y declarar ambos policyTypes sin reglas = default deny total. La variante con `[{}]` permite todo, porque una regla vacía coincide con cualquier origen/destino: la clásica trampa de examen. A partir de ahí, cada acceso se concede mediante policies adicionales.
+**podSelector: {}, policyTypes: [Ingress, Egress], sin reglas** es la respuesta correcta: Seleccionar todo y declarar ambos policyTypes sin reglas = default deny total. La variante con `[{}]` permite todo, porque una regla vacía coincide con cualquier origen/destino: la clásica trampa de examen. A partir de ahí, cada acceso se concede mediante policies adicionales.

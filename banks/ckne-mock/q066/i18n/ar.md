@@ -1,4 +1,4 @@
-<!-- options-digest: e0af7cd19bc9 -->
+<!-- options-digest: 345e409cfe0d -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - ping 8.8.8.8 من جهازك
 - kubectl get nodes -o wide مع فحص INTERNAL-IP والإصدار
-- kubectl run test --rm -it --image=busybox:1.36 -- nslookup kubernetes.default.svc.cluster.local
+- nslookup لـ Service ‏kubernetes من pod
 - kubectl top pods --containers على kube-system
 
 ## Solution
 
-**kubectl run test --rm -it --image=busybox:1.36 -- nslookup kubernetes.default.svc.cluster.local** هي الإجابة الصحيحة: ينشئ الأمر pod مؤقتاً ويحل `kubernetes.default.svc.cluster.local`، فيختبر resolv.conf وCoreDNS وخدمة kube-dns ثم يحذف pod. الفشل يوجه مباشرة إلى DNS أو CNI.
+**nslookup لـ Service ‏kubernetes من pod** هي الإجابة الصحيحة: ينشئ الأمر `kubectl run test --rm -it --image=busybox:1.36 -- nslookup kubernetes.default.svc.cluster.local` ‏pod مؤقتاً ويحل `kubernetes.default.svc.cluster.local`، فيختبر resolv.conf وCoreDNS وخدمة kube-dns ثم يحذف pod. الفشل يوجه مباشرة إلى DNS أو CNI.

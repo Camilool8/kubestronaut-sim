@@ -1,4 +1,4 @@
-<!-- options-digest: a62f9ed69bf6 -->
+<!-- options-digest: 6763a7f87df7 -->
 
 ## Question
 
@@ -6,11 +6,11 @@ Bei VXLAN mit Node-Interfaces auf MTU 1500 — welche Einstellung vermeidet Frag
 
 ## Options
 
-- Die CNI-MTU abzüglich des Tunnel-Overheads (z. B. 1450)
+- Die CNI-MTU auf etwa 1450 setzen
 - Die Replikazahl reduzieren
 - Die Pod-MTU auf 9000 heben
 - TCP deaktivieren und in den Pods nur UDP verwenden
 
 ## Solution
 
-**Die CNI-MTU abzüglich des Tunnel-Overheads (z. B. 1450)** ist die richtige Antwort: Der VXLAN-Header kostet ~50 Bytes; sendet der Pod 1500-Byte-Frames, überschreitet das gekapselte Paket die physische MTU und wird verworfen. CNI-MTU auf 1450 setzen (Feld `mtu`/Auto-Detection) oder Jumbo Frames (9000) im physischen Netz aktivieren.
+**Die CNI-MTU auf etwa 1450 setzen** ist die richtige Antwort: Der VXLAN-Header kostet ~50 Bytes; sendet der Pod 1500-Byte-Frames, überschreitet das gekapselte Paket die physische MTU und wird verworfen. CNI-MTU auf 1450 setzen (Feld `mtu`/Auto-Detection) oder Jumbo Frames (9000) im physischen Netz aktivieren.

@@ -1,4 +1,4 @@
-<!-- options-digest: ffe91524c3bd -->
+<!-- options-digest: 2f7da49f885c -->
 
 ## Question
 
@@ -8,9 +8,9 @@ Você configurou canary por peso (90/10) E uma rule que roteia o header x-beta: 
 
 - O navegador remove headers
 - O Gateway API não suporta match de headers
-- Se o match de header está na MESMA rule dos pesos
+- Se header e pesos dividem uma rule
 - Pesos sempre vencem headers
 
 ## Solution
 
-**Se o match de header está na MESMA rule dos pesos** é a resposta correta: Pegadinha de estrutura: canary por header exige uma rule separada (match de header) avaliada como mais específica; a rule só com pesos fica como fallback. Misturar tudo numa rule produz sorteio ponderado para todos.
+**Se header e pesos dividem uma rule** é a resposta correta: Pegadinha de estrutura: canary por header exige uma rule separada (match de header) avaliada como mais específica; a rule só com pesos fica como fallback. Misturar tudo numa rule produz sorteio ponderado para todos.

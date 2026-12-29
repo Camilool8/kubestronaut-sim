@@ -1,4 +1,4 @@
-<!-- options-digest: fab0192812bd -->
+<!-- options-digest: 20f03c798731 -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - Два экземпляра kube-proxy
 - Увеличение CPU requests
 - hostPort + NodePort на одном физическом порту
-- Multus + SR-IOV CNI + device plugin, передающие VFs NIC непосредственно pod
+- Multus с SR-IOV CNI и device plugin
 
 ## Solution
 
-**Multus + SR-IOV CNI + device plugin, передающие VFs NIC непосредственно pod** — правильный ответ: SR-IOV делит физическую NIC на Virtual Functions (VFs), которые передаются pod напрямую в обход network stack хоста; device plugin управляет распределением, а Multus подключает интерфейс. Это стандарт для telco/NFV и workloads с низкой задержкой.
+**Multus с SR-IOV CNI и device plugin** — правильный ответ: SR-IOV делит физическую NIC на Virtual Functions (VFs), которые передаются pod напрямую в обход network stack хоста; device plugin управляет распределением, а Multus подключает интерфейс. Это стандарт для telco/NFV и workloads с низкой задержкой.

@@ -1,4 +1,4 @@
-**Desired state is described declaratively and versioned in Git** and **An automated agent continuously reconciles the cluster toward the state defined in Git** are correct: GitOps rests on these two pillars. Everything the cluster should run is expressed as declarative configuration committed to Git, giving an auditable, reviewable history, and a controller such as Argo CD or Flux continuously compares live state to that declared state and corrects any drift automatically.
+**Desired state is described declaratively and versioned in Git** and **An automated agent reconciles the cluster toward the state in Git** are correct: GitOps rests on these two pillars. Everything the cluster should run is expressed as declarative configuration committed to Git, giving an auditable, reviewable history, and a controller such as Argo CD or Flux continuously compares live state to that declared state and corrects any drift automatically.
 
 Why the others are wrong:
 

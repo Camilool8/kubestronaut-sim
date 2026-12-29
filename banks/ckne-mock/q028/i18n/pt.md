@@ -1,4 +1,4 @@
-<!-- options-digest: bc5abbdf20f2 -->
+<!-- options-digest: 645fa61f16e6 -->
 
 ## Question
 
@@ -7,7 +7,7 @@ Qual API padroniza descoberta de serviços entre múltiplos clusters (Multi-Clus
 ## Options
 
 - ExternalDNS, com external.local
-- ClusterFederation v1, com federated.local
+- A API ClusterFederation v1, com federated.local
 - ServiceExport/ServiceImport, com clusterset.local
 - NodePort compartilhado, com nodes.local
 

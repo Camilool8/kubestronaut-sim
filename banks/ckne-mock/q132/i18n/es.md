@@ -1,4 +1,4 @@
-<!-- options-digest: 42d4f462dafc -->
+<!-- options-digest: 1d6b4015f3d3 -->
 
 ## Question
 
@@ -8,9 +8,9 @@ El CNI utiliza MTU 1450 en las interfaces de los pods y la red física admite ju
 
 - Deshabilitar VXLAN
 - MTU 65535 en los pods
-- Aumentar la MTU física a 9000 y configurar los pods en 8950
+- Subir la MTU: 9000 física, 8950 pods
 - Mantener 1450: es obligatorio con cualquier VXLAN
 
 ## Solution
 
-**Aumentar la MTU física a 9000 y configurar los pods en 8950** es la respuesta correcta: El límite del pod siempre es MTU física − overhead (unos 50 bytes para VXLAN). Con jumbo frames end-to-end, 8950 en los pods multiplica el throughput de workloads de datos. El error común es aumentar solo un lado.
+**Subir la MTU: 9000 física, 8950 pods** es la respuesta correcta: El límite del pod siempre es MTU física − overhead (unos 50 bytes para VXLAN). Con jumbo frames end-to-end, 8950 en los pods multiplica el throughput de workloads de datos. El error común es aumentar solo un lado.

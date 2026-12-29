@@ -1,4 +1,4 @@
-<!-- options-digest: 2f26693ecfa1 -->
+<!-- options-digest: ea4181c91a14 -->
 
 ## Question
 
@@ -7,7 +7,7 @@ Welches offizielle Projekt erweitert die Gateway API, um das Routing von LLM-Inf
 ## Options
 
 - Gateway API Inference Extension
-- der CNCF LLMProxy Operator
+- das Projekt CNCF LLMProxy Operator
 - MetalLB AI mode
 - Kubeflow Pipelines Serving
 

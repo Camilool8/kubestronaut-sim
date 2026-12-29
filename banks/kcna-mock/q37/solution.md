@@ -1,4 +1,4 @@
-**All traffic is allowed; restrictions only apply once a NetworkPolicy selects a pod** is correct: Kubernetes networking is default-allow — pods are non-isolated and accept traffic from any source until a NetworkPolicy selects them. Once a pod is selected by any policy, it only accepts traffic that some policy explicitly allows, which is why teams often start with a default-deny policy and add allowances on top.
+**All traffic is allowed until a NetworkPolicy selects a pod** is correct: Kubernetes networking is default-allow — pods are non-isolated and accept traffic from any source until a NetworkPolicy selects them. Once a pod is selected by any policy, it only accepts traffic that some policy explicitly allows, which is why teams often start with a default-deny policy and add allowances on top.
 
 Why the others are wrong:
 

@@ -1,4 +1,4 @@
-<!-- options-digest: 2e13586639a5 -->
+<!-- options-digest: d0d78cabbd42 -->
 
 ## Question
 
@@ -9,8 +9,8 @@
 - سجل CNAME إلى kube-apiserver
 - ClusterIP الخاص بالخدمة
 - NXDOMAIN دائماً
-- سجلات A/AAAA بعناوين IP لكل pod جاهز يطابق selector
+- سجلات A/AAAA للـ pods الجاهزة
 
 ## Solution
 
-**سجلات A/AAAA بعناوين IP لكل pod جاهز يطابق selector** هي الإجابة الصحيحة: لا يملك headless Service عنوان VIP؛ يجيب CoreDNS بعناوين pods. في StatefulSet يحصل كل pod أيضاً على سجل ثابت مثل `pod.service.ns.svc.cluster.local`، وهو مهم لقواعد البيانات والاكتشاف القائم على الهوية.
+**سجلات A/AAAA للـ pods الجاهزة** هي الإجابة الصحيحة: لا يملك headless Service عنوان VIP؛ يجيب CoreDNS بعناوين pods الجاهزة التي تطابق selector. في StatefulSet يحصل كل pod أيضاً على سجل ثابت مثل `pod.service.ns.svc.cluster.local`، وهو مهم لقواعد البيانات والاكتشاف القائم على الهوية.

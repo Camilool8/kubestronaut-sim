@@ -1,4 +1,4 @@
-**To set expected standards of behavior for contributors and maintainers, so the community stays welcoming and collaboration stays healthy** is correct: a Code of Conduct is a community-governance document. CNCF projects adopt one (commonly the Contributor Covenant) to make explicit what respectful, harassment-free participation looks like, how to report violations, and how those reports are handled — the same kind of governance maturity the TOC looks for when evaluating a project for incubation or graduation.
+**To set standards of behavior for the people who take part in the project** is correct: a Code of Conduct is a community-governance document. CNCF projects adopt one (commonly the Contributor Covenant) to make explicit what respectful, harassment-free participation looks like, how to report violations, and how those reports are handled — the same kind of governance maturity the TOC looks for when evaluating a project for incubation or graduation.
 
 Why the others are wrong:
 

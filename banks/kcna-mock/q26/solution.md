@@ -1,4 +1,4 @@
-**A Role grants permissions within a single namespace, while a ClusterRole can cover cluster-scoped resources or be reused across namespaces** is correct: a Role is a namespaced object whose rules only apply inside that namespace. A ClusterRole is cluster-scoped: it can grant access to non-namespaced resources such as nodes, and via RoleBindings the same ClusterRole can be reused to grant identical permissions in many namespaces.
+**A Role is namespaced, while a ClusterRole is a cluster-scoped object** is correct: a Role is a namespaced object whose rules only apply inside that namespace. A ClusterRole is cluster-scoped: it can grant access to non-namespaced resources such as nodes, and via RoleBindings the same ClusterRole can be reused to grant identical permissions in many namespaces.
 
 Why the others are wrong:
 

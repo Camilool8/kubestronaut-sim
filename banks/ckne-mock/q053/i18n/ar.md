@@ -1,4 +1,4 @@
-<!-- options-digest: ffe324657114 -->
+<!-- options-digest: c826caed7328 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- فقد packets في المسار بسبب MTU أو الطوابير أو رابط سيئ، ما يفرض TCP retransmissions
+- فقد packets في المسار
 - DNS بطيء
 - يحتاج etcd إلى compaction
 - Deployment يفتقد replicas
 
 ## Solution
 
-**فقد packets في المسار بسبب MTU أو الطوابير أو رابط سيئ، ما يفرض TCP retransmissions** هي الإجابة الصحيحة: زيادة TCP retransmissions تعني فقداً في packets. سبب شائع هو MTU غير صحيحة مع overlay مثل VXLAN. تحقق عبر `ping -M do -s 1472` و`tcpdump` وإعداد MTU في CNI.
+**فقد packets في المسار** هي الإجابة الصحيحة: زيادة TCP retransmissions تعني فقداً في packets في المسار (MTU أو fragmentation أو طوابير ممتلئة أو رابط سيئ). سبب شائع هو MTU غير صحيحة مع overlay مثل VXLAN. تحقق عبر `ping -M do -s 1472` و`tcpdump` وإعداد MTU في CNI.

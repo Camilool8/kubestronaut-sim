@@ -1,4 +1,4 @@
-<!-- options-digest: ace972a5a821 -->
+<!-- options-digest: 90d8f40f6e46 -->
 
 ## Question
 
@@ -6,11 +6,11 @@
 
 ## Options
 
-- Одинаковые name/namespace + annotation service.cilium.io/global
+- Annotation service.cilium.io/global
 - Опубликовать через NodePort на всех узлах
 - Вручную скопировать ClusterIP
 - Только через общий для кластеров Ingress
 
 ## Solution
 
-**Одинаковые name/namespace + annotation service.cilium.io/global** — правильный ответ: С global annotation Cilium объединяет backends всех кластеров в балансировку. Дополнительно `service.cilium.io/affinity: local` предпочитает endpoints локального кластера и автоматически переключается на удалённые при отказе локальных.
+**Annotation service.cilium.io/global** — правильный ответ: При одинаковых name и namespace во всех кластерах и global annotation Cilium объединяет backends всех кластеров в балансировку. Дополнительно `service.cilium.io/affinity: local` предпочитает endpoints локального кластера и автоматически переключается на удалённые при отказе локальных.

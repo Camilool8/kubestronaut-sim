@@ -1,4 +1,4 @@
-<!-- options-digest: a9b6859995e5 -->
+<!-- options-digest: 77c69b826b8e -->
 
 ## Question
 
@@ -9,7 +9,7 @@ Quel filtre HTTPRoute permet d'ajouter un header (ex. X-Env: prod) à toutes les
 - requestHeaderModifier
 - corsPolicy
 - urlRewrite
-- requestMirror
+- responseHeaderModifier
 
 ## Solution
 

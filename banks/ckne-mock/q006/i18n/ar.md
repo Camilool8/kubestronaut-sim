@@ -1,4 +1,4 @@
-<!-- options-digest: 2de98712ce92 -->
+<!-- options-digest: 083d2b15f743 -->
 
 ## Question
 
@@ -7,10 +7,10 @@
 ## Options
 
 - إنشاء خدمتين تشيران إلى pod نفسه
-- Multus CNI مع NetworkAttachmentDefinition وannotation ‏k8s.v1.cni.cncf.io/networks على pod
+- Multus وNetworkAttachmentDefinition
 - تفعيل hostNetwork: true
 - kubectl expose مع --interfaces=2
 
 ## Solution
 
-**Multus CNI مع NetworkAttachmentDefinition وannotation ‏k8s.v1.cni.cncf.io/networks على pod** هي الإجابة الصحيحة: يعمل `Multus` كـ meta-plugin لـ CNI: يحافظ على الشبكة الافتراضية ويضيف واجهات مثل net1 وnet2 معرفة عبر CRD باسم `NetworkAttachmentDefinition` ويتم اختيارها من annotation على pod.
+**Multus وNetworkAttachmentDefinition** هي الإجابة الصحيحة: يعمل `Multus` كـ meta-plugin لـ CNI: يحافظ على الشبكة الافتراضية ويضيف واجهات مثل net1 وnet2 معرفة عبر CRD باسم `NetworkAttachmentDefinition` ويتم اختيارها من annotation ‏`k8s.v1.cni.cncf.io/networks` على pod.

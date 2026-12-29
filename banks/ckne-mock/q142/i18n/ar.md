@@ -1,4 +1,4 @@
-<!-- options-digest: 680442628fde -->
+<!-- options-digest: d03ac7007a7b -->
 
 ## Question
 
@@ -6,7 +6,7 @@
 
 ## Options
 
-- pod-name.cluster.local
+- اسم pod نفسه: my-web-pod.default.pod.cluster.local
 - عنوان IP بشرطات مثل 10-244-1-5.default.pod.cluster.local
 - pods.default.svc
 - لا تُنشأ أي سجلات لـ pods

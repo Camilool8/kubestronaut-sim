@@ -1,4 +1,4 @@
-**Use a PersistentVolumeClaim backed by a CSI-provisioned PersistentVolume, so the storage follows the pod independently of the node** is correct: `emptyDir` is ephemeral storage tied to the pod's lifetime on a particular node, so its contents vanish when the pod goes away. A PersistentVolumeClaim bound to a network-attached volume provisioned through a CSI driver decouples the data from any single node, so when the pod is rescheduled the volume is attached and mounted on the new node with the data intact.
+**Use a PersistentVolumeClaim backed by a network-attached CSI volume** is correct: `emptyDir` is ephemeral storage tied to the pod's lifetime on a particular node, so its contents vanish when the pod goes away. A PersistentVolumeClaim bound to a network-attached volume provisioned through a CSI driver decouples the data from any single node, so when the pod is rescheduled the volume is attached and mounted on the new node with the data intact.
 
 Why the others are wrong:
 

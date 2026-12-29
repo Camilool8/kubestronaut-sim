@@ -1,4 +1,4 @@
-<!-- options-digest: 99ec7f6ad2f7 -->
+<!-- options-digest: 35ebc56a22f8 -->
 
 ## Question
 
@@ -8,9 +8,9 @@
 
 - Para ahorrar espacio en disco en los nodos
 - Para obligar a reiniciar los pods diariamente
-- Una ventana de exposición corta para certificados comprometidos, sin depender de revocación
+- Limita cuánto tiempo sirve un cert robado
 - Porque TLS exige una caducidad de 24 h según una regla de IETF
 
 ## Solution
 
-**Una ventana de exposición corta para certificados comprometidos, sin depender de revocación** es la respuesta correcta: Vida corta = exposición corta: un certificado filtrado vale durante horas, no años, y la revocación —históricamente problemática— deja de ser necesaria. istio-agent/SPIRE renuevan los SVID automáticamente antes de que caduquen, sin reiniciar los workloads.
+**Limita cuánto tiempo sirve un cert robado** es la respuesta correcta: Vida corta = exposición corta: un certificado filtrado vale durante horas, no años, y la revocación —históricamente problemática— deja de ser necesaria. istio-agent/SPIRE renuevan los SVID automáticamente antes de que caduquen, sin reiniciar los workloads.

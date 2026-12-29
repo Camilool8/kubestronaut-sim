@@ -1,4 +1,4 @@
-<!-- options-digest: 95d57df659d8 -->
+<!-- options-digest: 968116eeddb2 -->
 
 ## Question
 
@@ -8,9 +8,9 @@ kube-proxy läuft im iptables-Modus. Sie pingen den ClusterIP eines Service ohne
 
 - ICMP verlangt NodePort
 - Der Service ist kaputt und curl nutzt einen Cache
-- VIPs sind DNAT-Regeln, ohne Interface, das ICMP beantwortet
+- Den VIP gibt es nur als DNAT-Regeln
 - Die Firewall blockiert curl
 
 ## Solution
 
-**VIPs sind DNAT-Regeln, ohne Interface, das ICMP beantwortet** ist die richtige Antwort: Troubleshooting-Falle: In diesem Modus hängt der VIP an keinem Interface; die iptables-Regeln übersetzen nur `VIP:port`. Im IPVS-Modus liegt der VIP auf einem Dummy-Interface und kann daher antworten. Services mit `nc -zv`/`curl` testen, nie mit ping.
+**Den VIP gibt es nur als DNAT-Regeln** ist die richtige Antwort: Troubleshooting-Falle: In diesem Modus hängt der VIP an keinem Interface; die iptables-Regeln übersetzen nur `VIP:port`. Im IPVS-Modus liegt der VIP auf einem Dummy-Interface und kann daher antworten. Services mit `nc -zv`/`curl` testen, nie mit ping.
