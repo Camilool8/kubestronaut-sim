@@ -23,3 +23,9 @@ export function sidebar() {
   }
   return [{ label: "Overview", link: "/" }, ...groups];
 }
+
+/** What the sidebar calls each page, by its address: { "/kubestronaut-sim/docs/install/": "Install", ... } */
+export function pageNames() {
+  const items = sidebar().flatMap((entry) => entry.items ?? []);
+  return Object.fromEntries(items.filter((i) => !i.link.includes("#")).map((i) => [BASE + i.link, i.label]));
+}

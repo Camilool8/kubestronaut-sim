@@ -17,6 +17,11 @@
       document.documentElement.dataset.theme =
         choice === "system" ? (light.matches ? "light" : "dark") : choice;
       document.documentElement.dataset.themeChoice = choice;
+      // The browser's own bar follows the choice, as on the landing page.
+      for (const m of document.querySelectorAll('meta[name="theme-color"]')) {
+        m.dataset.own ??= m.content;
+        m.content = choice === "system" ? m.dataset.own : choice === "dark" ? "#101728" : "#f6f8fc";
+      }
       for (const b of document.querySelectorAll("[data-set-theme]")) {
         b.setAttribute("aria-pressed", String(b.dataset.setTheme === choice));
       }

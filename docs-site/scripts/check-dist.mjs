@@ -1,5 +1,6 @@
-// Fails the build when the built site has a broken internal link or anchor, or
-// asks another host for anything. Runs as part of `npm run build`.
+// Fails the build when the built site has a broken internal link or anchor,
+// asks another host for anything, or has another theme switch than the landing
+// page. Runs as part of `npm run build`.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -65,6 +66,28 @@ for (const page of pages) {
 for (const css of files.filter((f) => f.endsWith(".css"))) {
   if (/url\(\s*["']?(https?:)?\/\//.test(readFileSync(join(dist, css), "utf8"))) {
     failures.push(`${relative(dist, join(dist, css))}: a stylesheet loads from another host`);
+  }
+}
+
+// The theme switch is the landing page's: same choices, names and drawings.
+const shapes = (html) =>
+  [...html.matchAll(/<button\b([^>]*\sdata-set-theme="(\w+)"[^>]*)>([\s\S]*?)<\/button>/g)].map(([, attrs, value, inside]) =>
+    [
+      value,
+      attrs.match(/\saria-label="([^"]*)"/)?.[1] ?? inside.replace(/<[^>]*>/g, "").trim(),
+      ...[...inside.matchAll(/\s(d|points|cx|cy|r|x|y|rx|width|height)="([^"]*)"/g)].map((m) => m[1] + m[2]),
+    ].join(" "),
+  );
+const wanted = [...new Set(shapes(read(join(landing, "index.html"))))].sort();
+const shown = [...new Set(shapes(read(join(dist, "index.html"))))].sort();
+if (wanted.length !== 6 || wanted.join("\n") !== shown.join("\n")) {
+  failures.push(`the theme switch differs from the landing page:\n  landing: ${wanted.join(" | ")}\n  docs:    ${shown.join(" | ")}`);
+}
+
+// On GitHub a link may be named after the file it goes to. A page has a name.
+for (const page of pages) {
+  for (const [, slug, name] of read(join(dist, page)).matchAll(/<a\b[^>]*href="\/kubestronaut-sim\/docs\/([\w-]+)\/[^>]*>(?:<code[^>]*>)?([\w./-]+\.md)</g)) {
+    if (name.split("/").pop().toLowerCase() === `${slug}.md`) failures.push(`${page}: a link to a page is named after a file: ${name}`);
   }
 }
 
