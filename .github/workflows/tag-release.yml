@@ -58,10 +58,10 @@ jobs:
         run: |
           set -euo pipefail
           subject=$(git log -1 --format=%s)
-          # Defence in depth. A commit pushed with GITHUB_TOKEN does not trigger
-          # workflows, so this job's own chart bump cannot re-enter here — but it
-          # would the day someone swaps in a PAT, and [skip release] is also the
-          # escape hatch for a push that should not ship.
+          # Defence in depth. The chart bump is pushed with a deploy key, which
+          # does trigger workflows. [skip ci] in its message stops them, and
+          # [skip release] stops this one a second time. [skip release] is also
+          # the escape hatch for a push that should not ship.
           case "$subject" in
             *"[skip release]"*|*"[release skip]"*)
               echo "skip=true" >>"$GITHUB_OUTPUT"
@@ -124,6 +124,7 @@ jobs:
         if: steps.gate.outputs.skip == 'false' && steps.next.outputs.skip == 'false'
         env:
           VERSION: ${{ steps.next.outputs.version }}
+          RELEASE_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
         run: |
           set -euo pipefail
           chart=deploy/helm/kubestronaut-sim/Chart.yaml
@@ -149,13 +150,26 @@ jobs:
             echo "chart already on $VERSION"
             exit 0
           fi
+          # main only takes commits whose checks have passed, and this one is made
+          # here. The deploy key is the one thing that rule lets through, and this
+          # push is the only one that uses it: a tag pushed with it would start
+          # release.yml a second time.
+          : "${RELEASE_KEY:?the secret RELEASE_DEPLOY_KEY is missing}"
+          keys=$(mktemp -d)
+          trap 'rm -f "$keys/key"' EXIT
+          (umask 077; printf '%s\n' "$RELEASE_KEY" > "$keys/key")
+          # From https://api.github.com/meta, so that nothing else can answer.
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$keys/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $keys/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$keys/known_hosts"
+          main="git@github.com:$GITHUB_REPOSITORY.git"
+
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$chart"
-          git commit -m "chore(release): $VERSION [skip release]"
+          git commit -m "chore(release): $VERSION [skip release] [skip ci]"
           # Something may have landed since the checkout. It then belongs to this
           # release: its own run, if it has one, finds nothing left to release.
-          git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
+          git push "$main" HEAD:main || { git pull --rebase origin main && git push "$main" HEAD:main; }
 
       - name: Tag it
         if: steps.gate.outputs.skip == 'false' && steps.next.outputs.skip == 'false'
