@@ -59,7 +59,7 @@ what creates its cluster, and the page shows each phase as it completes.
 
 | Bank | Engine | Questions | Per attempt | Time | Pass |
 |---|---|---|---|---|---|
-| CKA Mock Exam | Hands-on | 29 | 16 drawn | 120 min | 66% |
+| CKA Mock Exam | Hands-on | 30 | 16 drawn | 120 min | 66% |
 | CKAD Mock Exam | Hands-on | 46 | 17 drawn | 120 min | 66% |
 | KCNA Mock Exam | Multiple choice | 97 | 60 drawn | 90 min | 75% |
 | CKNE Theory Practice | Multiple choice | 168 | 75 drawn | 90 min | 67% |
@@ -130,6 +130,8 @@ A kind cluster sized by the exam you picked
   retired controller is not an exam change — see
   [SECURITY.md](SECURITY.md#ingress-nginx-is-retired-upstream) for why
   that is acceptable here and what would force a migration.
+- metrics-server, so `kubectl top` shows real numbers and autoscalers
+  scale.
 - Gateway API CRDs and a real Gateway controller, when the bank asks
   for them (`spec.environment.addons` — the CKA bank does), so Gateway
   and HTTPRoute questions are graded on routes that actually serve.

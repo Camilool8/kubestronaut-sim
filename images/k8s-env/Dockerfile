@@ -14,6 +14,7 @@ ARG KUBECTL_VERSION=v1.37.1
 ARG HELM_VERSION=v3.22.0
 ARG CALICO_VERSION=v3.33.0
 ARG INGRESS_NGINX_VERSION=controller-v1.15.1
+ARG METRICS_SERVER_VERSION=v0.9.2
 # The gateway-api addon: nginx-gateway-fabric, its data-plane nginx image, and
 # the Gateway API CRD release NGF pins (config/crd/gateway-api in the NGF repo
 # at this tag references v1.5.1). Bump all four together.
@@ -57,6 +58,26 @@ RUN /opt/fetch/fetch.sh "https://raw.githubusercontent.com/kubernetes/ingress-ng
     && grep -q 'ingress-ready: "true"' /opt/sim/ingress-nginx.yaml \
     && sed -i 's|@sha256:[0-9a-f]\{64\}||g' /opt/sim/ingress-nginx.yaml \
     && ! grep -q '@sha256:' /opt/sim/ingress-nginx.yaml
+
+# Changes to the published manifest. The kubelets of kind sign their own
+# certificates, which metrics-server refuses unless told otherwise. It belongs on
+# the control plane, the one node no question takes away. And it is asked if it
+# is ready after 2 seconds instead of 20: until it is, every Namespace that is
+# being deleted waits for it. The replica is written down, so that applying the
+# file again also repairs one that somebody scaled to 0.
+RUN /opt/fetch/fetch.sh "https://github.com/kubernetes-sigs/metrics-server/releases/download/${METRICS_SERVER_VERSION}/components.yaml" \
+      /opt/sim/metrics-server.yaml \
+    && yq -i '(select(.kind == "Deployment") | .spec.replicas) = 1 \
+        | (select(.kind == "Deployment") | .spec.template.spec) |= ( \
+          .containers[0].args += ["--kubelet-insecure-tls"] \
+        | .containers[0].readinessProbe.initialDelaySeconds = 2 \
+        | .containers[0].readinessProbe.periodSeconds = 2 \
+        | .nodeSelector."kubernetes.io/hostname" = "sim-control-plane" \
+        | .tolerations = [{"key": "node-role.kubernetes.io/control-plane", "operator": "Exists", "effect": "NoSchedule"}])' \
+        /opt/sim/metrics-server.yaml \
+    && grep -q -- '--kubelet-insecure-tls' /opt/sim/metrics-server.yaml \
+    && grep -q 'kubernetes.io/hostname: sim-control-plane' /opt/sim/metrics-server.yaml \
+    && grep -q "metrics-server:${METRICS_SERVER_VERSION}" /opt/sim/metrics-server.yaml
 
 # The gateway-api addon manifests, staged at build time like Calico so a boot
 # never reaches the network. Three patches, each verified so a drifted upstream
@@ -177,6 +198,7 @@ RUN mkdir -p /out && \
     if [ "$PRELOAD" = "none" ]; then echo "prebaking disabled"; else \
       { yq -r '[.. | select(has("image")) | .image] | .[]' /opt/sim/calico.yaml; \
         yq -r '[.. | select(has("image")) | .image] | .[]' /opt/sim/ingress-nginx.yaml; \
+        yq -r '[.. | select(has("image")) | .image] | .[]' /opt/sim/metrics-server.yaml; \
         grep -v '^[[:space:]]*#' /opt/sim/preload.txt; \
         cat /opt/sim/gateway-images.txt; \
         cat /tmp/upgrade-images.txt; } \

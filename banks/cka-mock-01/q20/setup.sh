@@ -14,10 +14,9 @@ kubectl create ns "$NS" --dry-run=client -o yaml | kubectl apply -f -
 # own would have handed the candidate requests.cpu for free and dissolved the
 # question. Leaving CPU out of both is what keeps requests.cpu genuinely absent.
 #
-# replicas is 3, inside the 2..6 the question asks for, so a correct HPA has no
-# reason to move it and the graded state stays still. Nothing here depends on a
-# scaling event: this cluster runs no metrics-server, so the autoscaler has no
-# utilization to read and will not act on one.
+# replicas is 3, inside the 2..6 the question asks for. The Pods are idle, so a
+# correct HPA takes it to 2 once its window of 60 seconds is over. No check reads
+# the replica count: whether that has happened yet is a matter of timing.
 kubectl apply -f - <<EOF
 apiVersion: apps/v1
 kind: Deployment

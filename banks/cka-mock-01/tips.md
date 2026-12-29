@@ -1,5 +1,5 @@
 Two hours is not long for an administrator's exam. Every attempt here
-draws a fresh 16 of the bank's 29 original questions, the clock is
+draws a fresh 16 of the bank's 30 original questions, the clock is
 120 minutes, and you need 66% to pass. Most people who fail knew the
 answers — they spent the time in the wrong places. What follows is
 technique: the habits that decide how many of the sixteen you reach.

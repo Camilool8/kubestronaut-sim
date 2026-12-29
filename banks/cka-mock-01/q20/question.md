@@ -25,8 +25,7 @@ an autoscaler instead of by hand.
 The Deployment's own `spec.replicas` is not part of this task — from here
 on, sizing is the autoscaler's job.
 
-One thing to expect rather than debug: this cluster runs no
-metrics-server, so `kubectl get hpa` will report the target as
-`<unknown>/50%` and the autoscaler will not move the replica count. That
-is the environment, not a fault in your answer. What is graded is the
-configuration you leave behind.
+For the first half minute `kubectl get hpa` may show the target as
+`<unknown>/50%`, until the new Pods have been measured. They have almost
+nothing to do, so about a minute later the autoscaler goes down to 2
+replicas. What is graded is the configuration you leave behind.

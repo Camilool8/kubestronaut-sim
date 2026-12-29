@@ -9,6 +9,7 @@ f14e804dfee240f55525b667488fe9adca349e63e00c9af634c0beb1421ac310  https://get.he
 3a3679bc51a4ee9d30bccea1da7cd4fe62c6fc1d2ca1255068d2c53bf3026135  https://github.com/etcd-io/etcd/releases/download/v3.7.2/etcd-v3.7.2-linux-amd64.tar.gz
 5e3ff99d428fabfcefdc95348f6560d1efe835f7b2d1ab3334fe0831076966b7  https://github.com/etcd-io/etcd/releases/download/v3.7.2/etcd-v3.7.2-linux-arm64.tar.gz
 751002b3b91a87f7ae3bd2517c79a47a8d7ed6702901808a1cf9bd97d284f9b8  https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.5.1/standard-install.yaml
+2c8b89d78dadd8e0b73c8d00a684d5e5e067f622616ef0f6af9b0278638cf504  https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.2/components.yaml
 aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d  https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
 20022bee6cfcd5086cb7234d218e3454e6090022f2a8f55d1fa7fcf42c3867a2  https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-arm64
 2a3ae008c8786431115502644e77ab398fdebfb721a5d1195ed3089cde3299df  https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/kind/deploy.yaml

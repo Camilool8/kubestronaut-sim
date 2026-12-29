@@ -367,3 +367,15 @@ spec:
           url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/adding-linux-nodes/
         - label: kubeadm join
           url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/
+    - id: q30
+      title: Find what uses the CPU and the memory
+      instance: instance-2
+      domain: Troubleshooting
+      weight: 6
+      targetSeconds: 180
+      difficulty: quick
+      docs:
+        - label: Resource metrics pipeline
+          url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+        - label: kubectl top pod
+          url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/

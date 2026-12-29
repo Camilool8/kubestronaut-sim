@@ -56,7 +56,7 @@ fi
 # cluster still sitting at its starting version is left exactly where it is,
 # which is what makes a warm re-run cheap.
 reason=''
-if kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
+if aux_exists "$CLUSTER"; then
   # kind lists a cluster by its container, running or not. After an inner-dockerd
   # restart a node that did not come back on its own has to be nudged before it
   # can answer anything about itself.
