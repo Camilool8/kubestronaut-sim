@@ -89,9 +89,10 @@ downloads. Use `--build` if you changed it.
 about the common causes, and where the rest is: `.sim/last-run.log`, which
 starts empty on every run. It exits 1.
 
-**While an attempt is in progress,** `up` only starts what is stopped. It
-replaces no container, so a new version or setting waits until the attempt
-ends. Another exam does not load either. End the attempt in the browser first.
+**While an attempt is prepared or in progress,** `up` only starts what is
+stopped, also after a restart of the computer. It replaces no container, so a
+new version, port or setting waits until the attempt ends. After `./sim down`
+the containers are gone, and `up` makes new ones for the same attempt. Another exam does not load either. End the attempt in the browser first.
 
 **Use `./sim up`, not `docker compose up`.** Compose alone does not know which
 images `up` chose, and builds its own.

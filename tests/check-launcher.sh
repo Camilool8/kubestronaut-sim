@@ -51,7 +51,9 @@ case "$*" in
   "image inspect"*) is images here || exit 1
     shift 4; for i in "$@"; do echo "sha256:$i"; done ;;
   "image ls"*) cat "$T/old-images" 2>/dev/null ;;
-  "compose ps"*) is running no || echo abc123 ;;
+  "compose ps -a"*) { [ -f "$T/listening" ] || is running stopped; } && echo abc123 ;;
+  "compose ps"*) is running no || { is running stopped && [ ! -f "$T/listening" ]; } || echo abc123 ;;
+  "compose port"*) [ ! -f "$T/listening" ] || echo "127.0.0.1:$(cat "$T/port")" ;;
   "compose pull"*)
     echo "pulling from the registry"
     is pull unpublished && { echo "Error: manifest unknown: manifest unknown" >&2; exit 1; }
@@ -67,6 +69,7 @@ case "$*" in
     is pull full && { echo "write /var/lib/docker: no space left on device" >&2; exit 1; }
     ;;
   "compose build"*) echo "compiling something"; is build broken && { echo "the compiler gave up" >&2; exit 1; } ;;
+  "compose start"*) : > "$T/listen"; while [ ! -f "$T/listening" ]; do sleep 0.1; done ;;
   "compose up"*) is up broken && { echo "driver failed: port is already allocated" >&2; exit 1; }
     : > "$T/listen"; while [ ! -f "$T/listening" ]; do sleep 0.1; done ;;
 esac
@@ -113,7 +116,7 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.answer(200, {"state": read("session", "idle")})
         if self.path == "/api/control/status":
             if self.count("polls") < 1:
-                return self.answer(200, {"busy": True, "job": {"phases": [
+                return self.answer(200, {"busy": True, "job": {"id": "job-1", "bank": read("target"), "phases": [
                     {"id": "a", "label": "First part", "state": "done"},
                     {"id": "b", "label": "Recreate Kubernetes cluster", "state": "running", "detail": "Preparing nodes"}]}})
             if read("lost"):
@@ -134,6 +137,8 @@ class H(http.server.BaseHTTPRequestHandler):
             self.send_response(502); self.send_header("Content-Length", "0"); self.end_headers(); return
         if read("session") == "running":
             return self.answer(409, {"error": "an exam is running; end it first"})
+        if read("target"):
+            return self.answer(409, {"error": "another control operation is in flight"})
         write("target", bank)
         self.answer(202, {"job": {"id": "job-1"}})
 s = None
@@ -187,7 +192,7 @@ begin() { # name, then file=value pairs of the world it runs in
   name=$1; shift
   if [ -f "$T/listening" ]; then : > "$T/stop"; while [ -f "$T/listening" ]; do sleep 0.05; done; fi
   rm -f "${T:?}"/*
-  : > "$T/calls"; echo 16000000000 > "$T/mem"; give_port=$port
+  : > "$T/calls"; echo 16000000000 > "$T/mem"; echo "$port" > "$T/port"; give_port=$port
   local pair
   for pair in "$@"; do echo "${pair#*=}" > "$T/${pair%%=*}"; done
   new_project
@@ -251,6 +256,22 @@ scenarios() {
   launch up
   exits 0; calls "compose pull [SIM_VERSION=v9.8.7]"; never "compose build"
 
+  begin "git refuses to read the copy" images=here
+  echo two > "$project/conductor/main.go"
+  export GIT_TEST_ASSUME_DIFFERENT_OWNER=1
+  launch up
+  unset GIT_TEST_ASSUME_DIFFERENT_OWNER
+  exits 0; never "compose pull"; calls "compose build [SIM_VERSION=local]"
+
+  begin "a ZIP copy inside another repository"
+  rm -rf "${project:?}/.git"
+  ( cd "$tmp" && git init -q )
+  launch up
+  exits 0; calls "compose pull"; never "compose build"
+  launch update
+  exits 1; says "not made with git"
+  rm -rf "${tmp:?}/.git"
+
   begin "disk full" pull=full
   launch up
   exits 1; says "no space left on device"; says "docker system df"; says "last-run.log"; never "compose up"; never "compose build"
@@ -312,6 +333,33 @@ scenarios() {
   exits 0; says "An attempt is in progress"; calls "compose start"; never "compose up"; never "compose pull"
   says "ckad-mock-01 is ready"
 
+  begin "another port during an attempt" active=ckad-mock-01 session=running
+  listen
+  give_port=1$port; [ ${#give_port} -le 5 ] && [ "$give_port" -le 65535 ] || give_port=$((port - 1))
+  launch up
+  exits 0; says "An attempt is in progress"; never "compose up"; says "ckad-mock-01 is ready at http://localhost:$port"
+
+  begin "the computer was restarted during an attempt" running=stopped active=ckad-mock-01 session=running
+  launch up
+  exits 0; says "An attempt is in progress"; calls "compose start"; never "compose up"; never "compose pull"
+
+  begin "stopped, with no attempt" images=here running=stopped active=ckad-mock-01
+  launch up
+  exits 0; calls "compose up"; silent "attempt"
+
+  begin "an attempt that is ready to start" active=ckad-mock-01 session=ready
+  listen
+  launch up
+  exits 0; says "An attempt is in progress"; never "compose up"
+
+  begin "the exam is already being loaded" images=here target=ckad-mock-01
+  launch up ckad
+  exits 0; says "ckad-mock-01 loaded"
+
+  begin "another exam is being loaded" images=here target=cka-mock-01
+  launch up ckad
+  exits 1; says "another control operation is in flight"
+
   begin "the exam is asked for too early" images=here refuse=2
   launch up ckad
   exits 0; calls "switch to ckad-mock-01"; says "ckad-mock-01 loaded"
@@ -341,6 +389,38 @@ scenarios() {
   launch up --nope
   exits 1; says "unknown option: --nope"; never "compose"
 
+  if [ "$which_one" = sim.ps1 ]; then
+    begin "nothing is left behind in the session"
+    out=$(cd "$project" && SIM_PORT="" "$psh" -NoProfile -ExecutionPolicy Bypass -Command './sim.ps1 status | Out-Null; "left: [$env:SIM_PORT]"' 2>&1 </dev/null)
+    says "left: []"
+  fi
+
+  if [ "$which_one" = sim ] && [ -z "$windows" ]; then
+    begin "a narrow window" images=here
+    out=$(cd "$project" && PATH="$bin:$PATH" SIM_PORT=$port "$python" - 2>&1 <<'PY'
+import fcntl, os, pty, re, struct, termios
+pid, fd = pty.fork()
+if pid == 0:
+    fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 44, 0, 0))
+    os.execvp("bash", ["bash", "./sim", "up", "ckad"])
+raw = b""
+while True:
+    try:
+        part = os.read(fd, 4096)
+    except OSError:
+        break
+    if not part:
+        break
+    raw += part
+text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw.decode())
+redrawn = [line for line in re.split(r"[\r\n]+", text) if "..." in line]
+print("redrawn", len(redrawn), "widest fits", max(map(len, redrawn), default=99) <= 44)
+print(max(redrawn, key=len, default=text))
+PY
+    )
+    says "widest fits True"
+  fi
+
   if [ "$which_one" = sim ]; then
     begin "no python3"
     printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/python3"; chmod +x "$tmp/bin/python3"
@@ -356,7 +436,7 @@ scenarios() {
   begin "update during an attempt" session=running
   listen
   launch update
-  exits 1; says "attempt is in progress"; never "compose"
+  exits 1; says "attempt is in progress"; never "compose up"; never "compose pull"
 
   begin "update" "old-images=cjoga/kubestronaut-sim-hub:v9.8.6"
   printf 'cjoga/kubestronaut-sim-%s\n' hub:v9.8.8 facilitator:dev k8s-env:my-fix desktop:v9.8.5-arm64 >> "$T/old-images"
@@ -371,6 +451,10 @@ scenarios() {
   calls "image rm cjoga/kubestronaut-sim-hub:v9.8.6"; never "image rm cjoga/kubestronaut-sim-hub:v9.8.8"
   calls "image rm cjoga/kubestronaut-sim-desktop:v9.8.5-arm64"
   never "image rm cjoga/kubestronaut-sim-facilitator:dev"; never "image rm cjoga/kubestronaut-sim-k8s-env:my-fix"
+
+  begin "update after the computer was restarted during an attempt" running=stopped session=running
+  launch update
+  exits 1; says "attempt is in progress"; never "compose up"
 
   begin "update without git"
   mv "$project/.git" "$project/not-git"

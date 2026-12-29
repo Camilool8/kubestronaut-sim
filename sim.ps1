@@ -280,7 +280,7 @@ function Read-New([string]$Path, [hashtable]$At) {
   try {
     $null = $file.Seek([int64]$At[$Path], 'Begin')
     $text = (New-Object System.IO.StreamReader($file)).ReadToEnd()
-    $At[$Path] = $file.Length
+    $At[$Path] = $file.Position
     return $text
   } finally { $file.Dispose() }
 }
@@ -338,17 +338,20 @@ function Get-ImagesHere {
 # Published images belong to the release this checkout is on. Files changed since
 # then are only in images built here.
 function Test-SourcesChanged([string]$Version) {
-  $null = Invoke-GitSafe rev-parse --is-inside-work-tree
-  if ($LASTEXITCODE -ne 0) { return $false }
+  # Its own .git: a copy from a ZIP file may lie inside another repository.
+  if (-not (Test-Path -LiteralPath '.git')) { return $false }
   $tag = "refs/tags/$Version"
   $null = Invoke-GitSafe rev-parse -q --verify $tag
   if ($LASTEXITCODE -ne 0) {
     # A shallow clone has no tags. Ask for this one, without a question and
     # without waiting for a connection that has stalled.
     $before = @{}
-    foreach ($name in 'GIT_TERMINAL_PROMPT', 'GCM_INTERACTIVE') { $before[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
+    foreach ($name in 'GIT_TERMINAL_PROMPT', 'GCM_INTERACTIVE', 'GIT_SSH_COMMAND') { $before[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
     Set-Env 'GIT_TERMINAL_PROMPT' '0'
     Set-Env 'GCM_INTERACTIVE' 'never'
+    if (-not $env:GIT_SSH_COMMAND -and -not (Invoke-GitSafe config core.sshCommand)) {
+      Set-Env 'GIT_SSH_COMMAND' 'ssh -o BatchMode=yes -o ConnectTimeout=10'
+    }
     $null = Invoke-GitSafe -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=20 fetch --quiet --no-tags origin "${tag}:$tag"
     foreach ($name in @($before.Keys)) { Set-Env $name $before[$name] }
     $null = Invoke-GitSafe rev-parse -q --verify $tag
@@ -469,6 +472,32 @@ function Stop-Waiting([int]$Seconds, [string]$Name) {
 function Get-ActiveExam { return Get-Field (Get-Json '/api/catalog') 'active' }
 function Get-Attempt { return Get-Field (Get-Json '/api/session') 'state' }
 
+# Whether the containers hold an attempt, prepared or running: replacing them
+# would replace the machines being worked on. Moves $UI to where it is.
+function Test-AttemptHere {
+  if (-not (Invoke-DockerSafe compose ps -a -q)) { return $false }
+  # Stopped but not removed, as after a restart of the computer. Only the
+  # simulator itself knows what they hold.
+  if (-not (Invoke-DockerSafe compose ps -q --status running)) {
+    $null = Invoke-DockerSafe compose start
+    if ($LASTEXITCODE -ne 0) { return $false }
+  }
+  $address = @(Invoke-DockerSafe compose port facilitator 8080)[0]
+  if ("$address" -notmatch ':([0-9]+)\s*$') { return $false }
+  $port = $Matches[1]
+  $session = $null
+  for ($try = 0; $try -lt 15; $try++) {
+    try { $session = Invoke-RestMethod -Uri "http://localhost:$port/api/session" -TimeoutSec 5 -ErrorAction Stop; break }
+    catch { Start-Sleep -Seconds 1 }
+  }
+  $state = Get-Field $session 'state'
+  if (-not $state -or $state -ceq 'idle' -or $state -ceq 'ended') { return $false }
+  $script:PORT = $port
+  $script:UI = "http://localhost:$port"
+  Set-Env 'SIM_PORT' $port
+  return $true
+}
+
 # Waits until the stack is up: `idle` with no exam loaded, `ready` with one.
 function Wait-Boot {
   $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -522,6 +551,12 @@ function Invoke-LoadExam([string]$Exam) {
         -Body (@{ bank = $Exam } | ConvertTo-Json -Compress) -TimeoutSec 30 -ErrorAction Stop
       $jobId = Get-Field $answer.job 'id'
     } catch { $said = Get-Refusal $_ }
+    if ($said) {
+      # Refused because it is loading this exam already: the answer to an earlier
+      # request got lost, or an earlier `up` was stopped.
+      $now = Get-Json '/api/control/status'
+      if ($null -ne $now -and (Get-Field $now.job 'bank') -ceq $Exam) { $jobId = Get-Field $now.job 'id' }
+    }
     if ($jobId) { break }
     if (-not $said -and $sw.Elapsed.TotalSeconds -ge 60) { $said = 'the simulator did not take the request' }
     if ($said) {
@@ -613,9 +648,7 @@ function Invoke-Up([string[]]$Words) {
   if ($repaired -gt 0) {
     Write-Host "  Repaired CRLF line endings in $repaired script(s) - they cannot run inside the containers."
   }
-  Set-Env 'SIM_PORT' $PORT
-  if ((Get-Attempt) -ceq 'running') {
-    # Another image, or another setting, would replace the machines being worked on.
+  if (Test-AttemptHere) {
     Write-Host '  An attempt is in progress, so nothing is replaced.'
     $start = @('compose', 'start')
   } else {
@@ -663,13 +696,12 @@ function Remove-OldImages([string]$Keep) {
 }
 
 function Invoke-Update {
-  $null = Invoke-GitSafe rev-parse --is-inside-work-tree
-  if ($LASTEXITCODE -ne 0) {
+  if (-not (Test-Path -LiteralPath '.git')) {
     Write-Host 'This copy was not made with git, so it cannot update itself.'
     Write-Host 'Download the new version from https://github.com/Camilool8/kubestronaut-sim'
     exit 1
   }
-  if ((Get-Attempt) -ceq 'running') {
+  if (Test-AttemptHere) {
     Write-Host "An attempt is in progress. Finish or end it at $UI, then update."
     exit 1
   }
@@ -962,6 +994,11 @@ if ($COMMANDS -cnotcontains $Command) {
 # quietly re-open dispatch on `PURGE`/`DOWN`/`RESET` on its own. Every arm
 # below is a lowercase literal drawn from $COMMANDS, so case-sensitive
 # matching can never fall through to no arm at all.
+# These belong to this run, not to the PowerShell session it was started from.
+$mine = @{}
+foreach ($name in 'SIM_PORT', 'SIM_BIND', 'SIM_VERSION') { $mine[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
+Set-Env 'SIM_PORT' $PORT
+try {
 switch -casesensitive ($Command) {
   'up'     { Invoke-Up $Rest; exit 0 }
   'open'   { Invoke-Open }
@@ -982,4 +1019,7 @@ switch -casesensitive ($Command) {
   'status' { & docker compose ps; exit $LASTEXITCODE }
   'grade'  { & docker compose exec facilitator /entrypoint.sh grade; exit $LASTEXITCODE }
   'help'   { Show-Help; exit 0 }
+}
+} finally {
+  foreach ($name in @($mine.Keys)) { Set-Env $name $mine[$name] }
 }
