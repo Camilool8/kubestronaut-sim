@@ -118,6 +118,18 @@ describe("Preparing notification", () => {
     expect(button()).toBeNull();
   });
 
+  // Closing the prompt, or a browser that quietly suppresses it, answers "default".
+  test("says so when the prompt is closed without an answer", async () => {
+    stubNotification("default", "default");
+    const user = userEvent.setup();
+    render(<Preparing preparing={preparing()} />);
+
+    await user.click(button()!);
+
+    expect(await screen.findByText(strings.preparing.notifyDismissed)).toBeTruthy();
+    expect(button()).toBeNull();
+  });
+
   test.each(["granted", "denied"])("offers nothing when permission is already %s", (permission) => {
     stubNotification(permission, permission);
     render(<Preparing preparing={preparing()} />);
