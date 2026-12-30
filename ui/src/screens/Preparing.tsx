@@ -59,7 +59,8 @@ function NotifyMe() {
       </p>
     );
   }
-  if (!asked) return null;
+  // A choice made on an earlier attempt still applies; say what it means.
+  if (permission === null) return null;
   return (
     <p className="preparing-notify" role="status">
       {permission === "granted"

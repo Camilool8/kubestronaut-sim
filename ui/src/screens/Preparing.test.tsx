@@ -130,10 +130,16 @@ describe("Preparing notification", () => {
     expect(button()).toBeNull();
   });
 
-  test.each(["granted", "denied"])("offers nothing when permission is already %s", (permission) => {
-    stubNotification(permission, permission);
+  // The choice is per site, so a later exam inherits it and should say so.
+  test.each([
+    ["granted", strings.preparing.notifyGranted],
+    ["denied", strings.preparing.notifyDenied],
+  ])("says what to expect when permission is already %s", (permission, text) => {
+    const request = stubNotification(permission, permission);
     render(<Preparing preparing={preparing()} />);
     expect(button()).toBeNull();
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(request).not.toHaveBeenCalled();
   });
 
   // Android Chrome has the API and permission, but its constructor throws.
