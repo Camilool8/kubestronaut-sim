@@ -50,7 +50,7 @@ function NotifyMe() {
     setAsked(true);
   };
 
-  if (permission === "default") {
+  if (permission === "default" && !asked) {
     return (
       <p className="preparing-notify">
         <button type="button" className="btn" onClick={() => void ask()}>
@@ -59,10 +59,15 @@ function NotifyMe() {
       </p>
     );
   }
-  if (!asked) return null;
+  // A choice made on an earlier attempt still applies; say what it means.
+  if (permission === null) return null;
   return (
     <p className="preparing-notify" role="status">
-      {permission === "granted" ? strings.preparing.notifyGranted : strings.preparing.notifyDenied}
+      {permission === "granted"
+        ? strings.preparing.notifyGranted
+        : permission === "denied"
+          ? strings.preparing.notifyDenied
+          : strings.preparing.notifyDismissed}
     </p>
   );
 }

@@ -118,10 +118,28 @@ describe("Preparing notification", () => {
     expect(button()).toBeNull();
   });
 
-  test.each(["granted", "denied"])("offers nothing when permission is already %s", (permission) => {
-    stubNotification(permission, permission);
+  // Closing the prompt, or a browser that quietly suppresses it, answers "default".
+  test("says so when the prompt is closed without an answer", async () => {
+    stubNotification("default", "default");
+    const user = userEvent.setup();
+    render(<Preparing preparing={preparing()} />);
+
+    await user.click(button()!);
+
+    expect(await screen.findByText(strings.preparing.notifyDismissed)).toBeTruthy();
+    expect(button()).toBeNull();
+  });
+
+  // The choice is per site, so a later exam inherits it and should say so.
+  test.each([
+    ["granted", strings.preparing.notifyGranted],
+    ["denied", strings.preparing.notifyDenied],
+  ])("says what to expect when permission is already %s", (permission, text) => {
+    const request = stubNotification(permission, permission);
     render(<Preparing preparing={preparing()} />);
     expect(button()).toBeNull();
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(request).not.toHaveBeenCalled();
   });
 
   // Android Chrome has the API and permission, but its constructor throws.

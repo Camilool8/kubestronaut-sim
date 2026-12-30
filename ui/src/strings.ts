@@ -816,6 +816,8 @@ export const strings = {
     notify: "Notify me when it is ready",
     notifyGranted: "You will get a notification when it is ready.",
     notifyDenied: "Notifications are blocked. The tab title will change when it is ready instead.",
+    notifyDismissed:
+      "Your browser did not allow notifications. The tab title will change when it is ready instead.",
 
     elapsed: (span: string) => `Elapsed ${span}`,
   },
