@@ -257,10 +257,10 @@
               </span>
             </div>
             <div class="term-body">
-              <div class="term-cmds"><div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-clone">git clone https://github.com/Camilool8/kubestronaut-sim.git</span><span class="t-note" id="note-clone"></span></div>
-                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-cd">cd kubestronaut-sim</span></div>
-                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-doctor">./sim doctor</span></div>
-                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-up">./sim up ckad</span></div></div>
+              <div class="term-cmds"><div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-clone"><span class="t-key">git</span> clone https://github.com/Camilool8/kubestronaut-sim.git</span><span class="t-note" id="note-clone"></span></div>
+                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-cd"><span class="t-key">cd</span> kubestronaut-sim</span></div>
+                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-doctor"><span class="t-key">./sim</span> doctor</span></div>
+                <div class="term-line"><span class="t-prompt">$ </span><span class="t-cmd" id="cmd-up"><span class="t-key">./sim</span> up ckad</span></div></div>
               <pre class="term-out">Kubestronaut Simulator
   <span class="t-ok">✓</span> Docker is running
   <span class="t-ok">✓</span> Images downloaded (4m 10s)
@@ -362,16 +362,16 @@ ckad-mock-01 is ready at <span class="t-url">http://localhost:8080</span></pre>
               <div class="verdict-diff">
                 <div class="verdict-col">
                   <div class="verdict-label verdict-label-bad">YOUR CLUSTER STATE</div>
-                  <pre class="verdict-pre">kind: Service
-spec:
-  selector:
+                  <pre class="verdict-pre"><span class="t-key">kind</span>: <span class="t-string">Service</span>
+<span class="t-key">spec</span>:
+  <span class="t-key">selector</span>:
     <span class="verdict-hl-bad">app: inventory-api</span></pre>
                 </div>
                 <div class="verdict-col">
                   <div class="verdict-label verdict-label-good">EXPECTED</div>
-                  <pre class="verdict-pre">kind: Service
-spec:
-  selector:
+                  <pre class="verdict-pre"><span class="t-key">kind</span>: <span class="t-string">Service</span>
+<span class="t-key">spec</span>:
+  <span class="t-key">selector</span>:
     <span class="verdict-hl-good">app: inventory</span></pre>
                 </div>
               </div>
@@ -456,12 +456,12 @@ spec:
         <div class="inner">
           <h2>Commands you will use</h2>
           <dl class="cli-grid">
-            <div><dt>./sim up ckad</dt><dd>Start it and load an exam.</dd></div>
-            <div><dt>./sim update</dt><dd>Get the newest version and start it.</dd></div>
-            <div><dt>./sim down</dt><dd>Stop it. Your attempt is kept.</dd></div>
-            <div><dt>./sim reset</dt><dd>Rebuild for a fresh attempt.</dd></div>
-            <div><dt>./sim doctor</dt><dd>Check that your computer can run it.</dd></div>
-            <div><dt>./sim purge</dt><dd>Delete its data. Attempt history is kept.</dd></div>
+            <div><dt><span class="cmd-name">./sim</span> up ckad</dt><dd>Start it and load an exam.</dd></div>
+            <div><dt><span class="cmd-name">./sim</span> update</dt><dd>Get the newest version and start it.</dd></div>
+            <div><dt><span class="cmd-name">./sim</span> down</dt><dd>Stop it. Your attempt is kept.</dd></div>
+            <div><dt><span class="cmd-name">./sim</span> reset</dt><dd>Rebuild for a fresh attempt.</dd></div>
+            <div><dt><span class="cmd-name">./sim</span> doctor</dt><dd>Check that your computer can run it.</dd></div>
+            <div><dt><span class="cmd-name">./sim</span> purge</dt><dd>Delete its data. Attempt history is kept.</dd></div>
           </dl>
           <p class="section-more">On Windows, type <code>.\sim.ps1</code> instead of <code>./sim</code>. <a href="https://camilool8.github.io/kubestronaut-sim/docs/cli/">All commands</a></p>
         </div>
@@ -600,14 +600,21 @@ spec:
         };
         let os = /Windows/i.test(navigator.userAgent) ? "win"
           : /Mac|iPhone|iPad/i.test(navigator.userAgent) ? "mac" : "linux";
+        /* The program's name has its own colour, as in the app and the docs. */
+        const showCommand = (el, line) => {
+          const name = document.createElement("span");
+          name.className = "t-key";
+          name.textContent = line.split(" ", 1)[0];
+          el.replaceChildren(name, line.slice(name.textContent.length));
+        };
         const applyOs = () => {
           const o = OS[os];
           $$(".t-prompt").forEach((el) => (el.textContent = o.prompt));
-          $("#cmd-clone").textContent = o.clone;
+          showCommand($("#cmd-clone"), o.clone);
           $("#note-clone").textContent = os === "win" ? " # in WSL, clone inside the Linux filesystem" : "";
-          $("#cmd-cd").textContent = o.cd;
-          $("#cmd-doctor").textContent = o.doctor;
-          $("#cmd-up").textContent = o.up;
+          showCommand($("#cmd-cd"), o.cd);
+          showCommand($("#cmd-doctor"), o.doctor);
+          showCommand($("#cmd-up"), o.up);
           $$("[data-set-os]").forEach((b) =>
             b.setAttribute("aria-pressed", String(b.dataset.setOs === os)));
         };

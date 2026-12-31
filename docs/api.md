@@ -134,10 +134,13 @@ either; all of them must keep working unchanged. Like the session-state
 gates above, this is UX fidelity rather than security — it stops a mobile
 browser starting an exam it cannot sit, and claims nothing stronger.
 
-```console
-$ curl -s -X POST localhost:8080/api/session/start \
-    -H 'Content-Type: application/json' -H 'X-Sim-Pointer: coarse' \
-    -d '{"mode":"exam"}'
+```bash
+curl -s -X POST localhost:8080/api/session/start \
+  -H 'Content-Type: application/json' -H 'X-Sim-Pointer: coarse' \
+  -d '{"mode":"exam"}'
+```
+
+```json
 {"code":"desktop_required","error":"this exam runs a Linux desktop beside the questions, so it needs a desktop browser and a keyboard"}
 ```
 

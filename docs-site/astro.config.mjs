@@ -3,6 +3,7 @@ import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import { readFileSync } from "node:fs";
 import { copyFile } from "node:fs/promises";
+import { codeColours, codeThemes } from "./src/code-colours.mjs";
 import { sidebar } from "./src/nav.mjs";
 import { BASE, LANDING, REPO, SITE } from "./src/paths.mjs";
 
@@ -34,11 +35,12 @@ export default defineConfig({
       markdown: { processedDirs: [".."] },
       customCss: ["./src/styles/theme.css"],
       expressiveCode: {
-        themes: ["github-dark", "github-light"],
+        themes: codeThemes,
         // No window chrome around commands.
         defaultProps: { frame: "code" },
-        // The Markdown grammar asks for languages Shiki does not ship, and warns.
-        shiki: { langAlias: { markdown: "text" } },
+        // The app's tokenizer colours the code, not Shiki.
+        shiki: false,
+        plugins: [codeColours],
         styleOverrides: {
           borderRadius: "8px",
           borderColor: "var(--ks-border)",

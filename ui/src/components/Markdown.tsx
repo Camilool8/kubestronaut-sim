@@ -1,11 +1,12 @@
 import type { ReactElement, ReactNode } from "react";
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Fragment, Suspense, lazy, useCallback, useMemo, useState } from "react";
 import type { MarkdownComponents } from "./MarkdownRenderer";
 import { desktopClipboard } from "../lib/desktopClipboard";
 import { pasteChordLabel } from "../lib/desktopKeymap";
-import { highlightTo } from "../lib/highlight";
+import { codeTokens } from "../lib/highlight";
 import { strings } from "../strings";
 import { toastStore } from "./toastStore";
+import { CodeTokens } from "./CodeTokens";
 import { ErrorBoundary, PaneFallback } from "./ErrorBoundary";
 
 function CopyableCode({ children }: { children: ReactNode }) {
@@ -56,16 +57,7 @@ function CodeBlock({ className, children }: { className?: string; children?: Rea
     });
   };
 
-  const [html, setHtml] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    highlightTo(language, body).then((result) => {
-      if (!cancelled) setHtml(result);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [language, body]);
+  const lines = useMemo(() => codeTokens(language, body), [language, body]);
 
   return (
     <figure className="code-block">
@@ -82,11 +74,14 @@ function CodeBlock({ className, children }: { className?: string; children?: Rea
         </button>
       </figcaption>
       <pre tabIndex={0} aria-label={strings.focus.codeBlockLabel(displayLanguage)}>
-        {html === null ? (
-          <code className={className}>{body}</code>
-        ) : (
-          <code className={className} dangerouslySetInnerHTML={{ __html: html }} />
-        )}
+        <code className={className}>
+          {lines.map((tokens, i) => (
+            <Fragment key={i}>
+              {i > 0 && "\n"}
+              <CodeTokens tokens={tokens} />
+            </Fragment>
+          ))}
+        </code>
       </pre>
     </figure>
   );

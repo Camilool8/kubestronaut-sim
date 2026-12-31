@@ -386,9 +386,11 @@ need(re.search(r"dataset\.courseUrl", html),
 
 term = re.search(r'<div class="term-body">(.*?)</div>\s*</div>', html, re.S)
 tb = term.group(1) if term else ""
-need('id="cmd-clone"' in tb and "git clone https://github.com/Camilool8/kubestronaut-sim.git" in tb,
+# A command's name has a tag of its own, for its colour. This is the text a reader sees.
+shown = re.sub(r"<[^>]*>", "", tb)
+need('id="cmd-clone"' in tb and "$ git clone https://github.com/Camilool8/kubestronaut-sim.git\n" in shown,
      "terminal must start with the clone command")
-need('id="cmd-cd"' in tb and "cd kubestronaut-sim" in tb,
+need('id="cmd-cd"' in tb and "$ cd kubestronaut-sim\n" in shown,
      "terminal must cd into the clone")
 need(tb.find("cmd-clone") < tb.find("cmd-cd") < tb.find("cmd-doctor") < tb.find("cmd-up"),
      "terminal order is clone, cd, doctor, up")

@@ -28,6 +28,17 @@ describe("Markdown", () => {
     expect(screen.queryByRole("button", { name: /kind: Pod/ })).not.toBeInTheDocument();
   });
 
+  test("a command and a manifest show their parts in colour", async () => {
+    const { container } = render(<Markdown>{"```bash\nkubectl get pods -A\n```\n\n```yaml\nkind: Pod\nreplicas: 2\n```"}</Markdown>);
+
+    await screen.findByText("yaml");
+    const [command, manifest] = [...container.querySelectorAll("pre code")];
+    const parts = (el: Element) => [...el.querySelectorAll("span")].map((s) => [s.className, s.textContent]);
+    expect(parts(command)).toEqual([["tok-key", "kubectl"], ["tok-dash", "-A"]]);
+    expect(parts(manifest)).toEqual([["tok-key", "kind"], ["tok-string", "Pod"], ["tok-key", "replicas"], ["tok-literal", "2"]]);
+    expect(manifest.textContent).toBe("kind: Pod\nreplicas: 2");
+  });
+
   test("a fenced block copies its whole body to the desktop", async () => {
     const user = userEvent.setup();
     const copy = vi.spyOn(desktopClipboard, "copy").mockResolvedValue("desktop");
