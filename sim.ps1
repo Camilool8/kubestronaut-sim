@@ -34,6 +34,13 @@ if (-not $Command) { $Command = 'help' }
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
+# Podman is what ./sim supports. Ignoring the variable would run another engine
+# than the one asked for.
+if ($env:SIM_ENGINE -and $env:SIM_ENGINE -cne 'docker') {
+  Write-Host "sim.ps1 runs on Docker only, not: $($env:SIM_ENGINE). For Podman, use ./sim on macOS or Linux."
+  exit 1
+}
+
 $COMMANDS = @('up', 'open', 'down', 'update', 'purge', 'doctor', 'reset', 'logs', 'ssh', 'status', 'grade', 'help')
 
 # The port of the last `up` counts until another one is given.

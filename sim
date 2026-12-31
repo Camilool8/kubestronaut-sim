@@ -10,6 +10,70 @@ UI=http://localhost:$SIM_PORT
 LOG=.sim/last-run.log
 VERSION=$(sed -n 's/^appVersion:[[:space:]]*"\{0,1\}\([^"[:space:]]*\).*/\1/p' deploy/helm/kubestronaut-sim/Chart.yaml)
 
+# ------------------------------------------------------------------- engine
+#
+# Docker, or Podman when SIM_ENGINE=podman or when it is the only one installed.
+# The podman-docker package installs a docker command that is Podman. It says
+# "docker version", or "podman version", where Docker says "Docker version".
+# With Podman, `docker` below is a function that runs podman instead, so every
+# command in this file is written once.
+engine=${SIM_ENGINE:-}
+case "$engine" in
+  docker|podman) ;;
+  "") engine=docker
+    if command -v podman >/dev/null 2>&1 \
+      && { ! command -v docker >/dev/null 2>&1 || ! docker --version 2>/dev/null | grep -q '^Docker version'; }; then engine=podman; fi ;;
+  *) echo "SIM_ENGINE is docker or podman, not: $engine" >&2; exit 1 ;;
+esac
+ENGINE=Docker
+if [ "$engine" = podman ]; then
+  ENGINE=Podman
+  export COMPOSE_FILE=docker-compose.yaml:docker-compose.podman.yaml COMPOSE_PATH_SEPARATOR=:
+  export PODMAN_COMPOSE_WARNING_LOGS=false
+  docker() { command podman "$@"; }
+fi
+
+# The same facts under the names each engine gives them.
+info_format() { # memory|os|cgroup
+  case "$engine:$1" in
+    docker:memory) echo '{{.MemTotal}}' ;;
+    docker:os)     echo '{{.OSType}}' ;;
+    docker:cgroup) echo '{{.CgroupVersion}}' ;;
+    podman:memory) echo '{{.Host.MemTotal}}' ;;
+    podman:os)     echo '{{.Host.OS}}' ;;
+    podman:cgroup) echo '{{.Host.CgroupsVersion}}' ;;
+  esac
+}
+
+# Why this Podman cannot run the simulator, or nothing when it can.
+podman_problem() {
+  [ "$engine" = podman ] || return 0
+  local rootless compose
+  rootless=$(limited 20 podman info --format '{{.Host.Security.Rootless}}' 2>/dev/null | tail -n1) || true
+  if [ "$rootless" != false ]; then
+    if [ "$rootless" != true ]; then echo "Podman is not answering, or does not say whether it is rootless."
+    elif [ "$(uname -s)" = Darwin ]; then
+      echo "Podman is rootless, and the cluster needs root. Change the machine, which restarts it:"
+      echo "  podman machine stop && podman machine set --rootful && podman machine start"
+    else
+      echo "Podman is rootless, and the cluster needs root. Run ./sim with sudo."
+    fi
+    return 0
+  fi
+  # podman-compose labels volumes its own way, and purge finds them by label.
+  compose=$(limited 20 podman compose version --short 2>/dev/null | tail -n1) || true
+  case "$compose" in
+    v[2-9].*|[2-9].*|v[1-9][0-9].*|[1-9][0-9].*) ;;
+    *) echo "podman compose needs Docker Compose v2 as its provider, and found: ${compose:-nothing}"
+       echo "Install docker-compose. podman-compose is not a substitute." ;;
+  esac
+}
+require_engine() {
+  local problem
+  problem=$(podman_problem)
+  [ -z "$problem" ] || { echo "$problem" >&2; echo "See docs/install.md" >&2; exit 1; }
+}
+
 json_field() { python3 -c "import json,sys; print(json.load(sys.stdin).get('$1',''))" 2>/dev/null || true; }
 
 # One interpreter per poll, not one per field. `up` reads state, label and
@@ -436,8 +500,8 @@ bring_up() { # exam or ""
   : > "$LOG"
   echo "Kubestronaut Simulator $VERSION"
 
-  if ! command -v docker >/dev/null 2>&1; then
-    failed_step "Docker is not installed"; echo; echo "See docs/install.md"; exit 1
+  if ! command -v "$engine" >/dev/null 2>&1; then
+    failed_step "$ENGINE is not installed"; echo; echo "See docs/install.md"; exit 1
   fi
   # Asked to run something: macOS has a python3 that only offers to install one.
   local tool
@@ -447,17 +511,29 @@ bring_up() { # exam or ""
       failed_step "${tool%% *} is missing, and ./sim needs it"; echo; echo "See docs/install.md"; exit 1
     fi
   done
-  mem=$(limited 20 docker info --format '{{.MemTotal}}' 2>>"$LOG" | tail -n1) || true
+  mem=$(limited 20 docker info --format "$(info_format memory)" 2>>"$LOG" | tail -n1) || true
   case "$mem" in ''|0|*[!0-9]*)
-    failed_step "Docker is not answering"; echo
+    failed_step "$ENGINE is not answering"; echo
     if grep -qi 'permission denied' "$LOG"; then
       grep -i 'permission denied' "$LOG" | tail -n 1 | cut -c1-240 | sed 's/^/    /'; echo
       echo "This user may not use docker. The steps after installing it on Linux change that:"
       echo "https://docs.docker.com/engine/install/linux-postinstall/"; exit 1
     fi
+    if [ "$engine" = podman ]; then
+      if [ "$(uname -s)" = Darwin ]; then echo "Start it with 'podman machine start', then run ./sim up again."
+      else echo "Start it with 'sudo systemctl start podman.socket', then run ./sim up again."; fi
+      exit 1
+    fi
     echo "Start Docker, wait until it says it is running, then run ./sim up again."; exit 1 ;;
   esac
-  done_step "Docker is running" 0
+  # The docker command can be pointed at Podman, which would skip what Podman
+  # needs: the exam desktop would then have internet access.
+  if [ "$engine" = docker ] && limited 20 docker version --format '{{range .Server.Components}}{{.Name}} {{end}}' 2>/dev/null | grep -qi podman; then
+    failed_step "This docker command talks to Podman"; echo
+    echo "Run it as Podman instead:  SIM_ENGINE=podman ./sim up"; exit 1
+  fi
+  done_step "$ENGINE is running" 0
+  require_engine
   normalize_line_endings
   local held=0
   attempt_here || held=$?
@@ -565,6 +641,7 @@ case "$cmd" in
       echo "Download the new version from https://github.com/Camilool8/kubestronaut-sim"
       exit 1
     fi
+    require_engine
     held=0
     attempt_here || held=$?
     [ "$held" != 2 ] || nothing_replaced
@@ -583,6 +660,7 @@ case "$cmd" in
     case "${2:-}" in
       "")
 
+        require_engine
         project=$(docker compose config --format json 2>/dev/null | json_field name)
         if [ -z "$project" ]; then
           echo "Could not determine the compose project name; refusing to guess which"
@@ -616,6 +694,7 @@ case "$cmd" in
           echo "Purged. There was no attempt history to keep."
         fi ;;
       --all)
+        require_engine
         echo "Removing EVERY volume, including attempt history: every attempt graded on"
         echo "this machine is deleted, there is no backup, and there is no undo."
         echo "(Export it first from the app if you want to keep it.)"
@@ -637,12 +716,16 @@ case "$cmd" in
       *) host="$os" ;;
     esac
     printf 'host              : %s\n' "$host"
-    dver=$(docker version --format '{{.Server.Version}}' 2>/dev/null | tail -n1 || true)
-    printf 'docker            : %s\n' "${dver:-NOT REACHABLE}"
+    dver=$({ if [ "$engine" = podman ]; then docker info --format '{{.Version.Version}}'; else docker version --format '{{.Server.Version}}'; fi; } 2>/dev/null | tail -n1 || true)
+    printf '%-18s: %s\n' "$engine" "${dver:-NOT REACHABLE}"
     cver=$(docker compose version --short 2>/dev/null | tail -n1 || true)
     printf 'compose           : %s\n' "${cver:-MISSING}"
+    if [ -n "$dver" ] && [ "$engine" = podman ]; then
+      problem=$(podman_problem)
+      printf 'podman setup      : %s\n' "${problem:-rootful   ok}"
+    fi
     printf 'container OS      : '
-    ostype=$(docker_info_field '{{.OSType}}')
+    ostype=$(docker_info_field "$(info_format os)")
     [ -n "$ostype" ] || ostype=unknown
     if [ "$ostype" = "linux" ]; then
       echo "linux   ok"
@@ -661,12 +744,12 @@ case "$cmd" in
       echo "${crlf} script(s) have CRLF   << they cannot run in the containers; ./sim up repairs them"
     fi
 
-    mem=$(docker_info_field '{{.MemTotal}}')
+    mem=$(docker_info_field "$(info_format memory)")
     case "$mem" in
       ''|*[!0-9]*) mem=0 ;;
     esac
     memgb=$(( (mem + 536870912) / 1073741824 ))
-    printf 'RAM to docker     : %sGB' "$memgb"
+    printf 'RAM to %-11s: %sGB' "$engine" "$memgb"
     if [ "$memgb" -lt 4 ]; then
       case "$host" in
         WSL) echo "   << LOW: raise it in %UserProfile%\\.wslconfig (memory=4GB, or 8GB for CKA), then wsl --shutdown" ;;
@@ -688,7 +771,8 @@ case "$cmd" in
     else echo "   ok"; fi
 
     printf 'cgroup version    : '
-    cg=$(docker_info_field '{{.CgroupVersion}}')
+    cg=$(docker_info_field "$(info_format cgroup)")
+    cg=${cg#v}
     [ -n "$cg" ] || cg=unknown
     if [ "$cg" = "1" ]; then
       echo "1   << the instances need cgroup v2 (compose sets cgroup: host)"
@@ -714,7 +798,7 @@ case "$cmd" in
         *)      echo "WSL filesystem   ok" ;;
       esac
     fi
-    if [ "$host" = "Linux" ]; then
+    if [ "$host" = "Linux" ] && [ "$engine" = docker ]; then
       printf 'docker access     : '
       if docker info >/dev/null 2>&1; then
         echo "ok"

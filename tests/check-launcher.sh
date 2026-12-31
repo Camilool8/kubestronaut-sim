@@ -48,6 +48,8 @@ case "$*" in
   "info --format {{.MemTotal}}") is docker down && { echo 0; exit 1; }
     is docker denied && { echo 0; echo "permission denied while trying to connect to the Docker daemon socket" >&2; exit 1; }
     cat "$T/mem" ;;
+  "--version") cat "$T/client" 2>/dev/null || echo "Docker version 29.0.0" ;;
+  "version --format {{range"*) cat "$T/components" 2>/dev/null ;;
   "run --rm"*) cat "$T/disk" 2>/dev/null || echo 99 ;;
   "image inspect"*) is images here || exit 1
     shift 4; for i in "$@"; do echo "sha256:$i"; done ;;
@@ -82,6 +84,19 @@ exit 0
 STUB
 chmod +x "$tmp/bin/docker"
 [ -z "$windows" ] || printf '@set MSYS=noglob\r\n@"%s" "%%~dp0docker" %%*\r\n' "$(cygpath -w "$(command -v bash)")" > "$tmp/bin/docker.cmd"
+
+# Podman answers the same, but for the facts it has other names for.
+cat > "$tmp/bin/podman" <<'STUB'
+#!/bin/sh
+echo "podman $* [COMPOSE_FILE=${COMPOSE_FILE:-}]" >> "$T/calls"
+case "$*" in
+  "info --format {{.Host.MemTotal}}") exec docker info --format '{{.MemTotal}}' ;;
+  "info --format {{.Host.Security.Rootless}}") cat "$T/rootless" 2>/dev/null || echo false ;;
+  "compose version --short") cat "$T/provider" 2>/dev/null || echo 5.8.0 ;;
+  *) exec docker "$@" ;;
+esac
+STUB
+chmod +x "$tmp/bin/podman"
 
 # Listens once the containers are "started", so the port is free before.
 cat > "$tmp/server.py" <<'PY'
@@ -174,7 +189,7 @@ new_project() {
   runs=$((runs + 1))
   project="$tmp/project-$runs"
   mkdir -p "$project/deploy/helm/kubestronaut-sim" "$project/conductor"
-  cp sim sim.ps1 docker-compose.yaml .gitignore "$project/"
+  cp sim sim.ps1 docker-compose.yaml docker-compose.podman.yaml .gitignore "$project/"
   printf 'version: 9.8.7\nappVersion: "v9.8.7"\n' > "$project/deploy/helm/kubestronaut-sim/Chart.yaml"
   echo one > "$project/conductor/main.go"
   local b
@@ -512,6 +527,53 @@ PY
     )
     says "widest fits True"
   fi
+
+  begin "the docker command talks to Podman" images=here "components=Podman Engine Conmon"
+  if [ "$which_one" = sim ]; then
+    launch up
+    exits 1; says "SIM_ENGINE=podman"; never "compose up"
+  fi
+
+  if [ "$which_one" = sim ]; then
+    begin "the docker command is Podman" images=here "client=docker version 5.5.2"
+    launch up
+    exits 0; says "Podman is running"; calls "podman compose up"
+  fi
+
+  export SIM_ENGINE=podman
+  if [ "$which_one" = sim ]; then
+    begin "podman" images=here
+    launch up
+    exits 0; says "Podman is running"; calls "compose up -d --no-build"
+    calls "[COMPOSE_FILE=docker-compose.yaml:docker-compose.podman.yaml]"
+
+    begin "rootless podman" images=here rootless=true
+    launch up
+    exits 1; says "Podman is rootless"; never "compose up"
+    launch purge
+    exits 1; says "Podman is rootless"; never "compose down"; never "volume rm"
+
+    begin "podman is not running" docker=down rootless=
+    launch up
+    exits 1; says "Podman is not answering"; says "podman"; never "compose up"
+    launch purge
+    exits 1; says "Podman is not answering"; never "compose down"
+
+    begin "podman-compose is the provider" images=here provider=1.3.0
+    launch up
+    exits 1; says "podman-compose is not a substitute"; never "compose up"
+    launch purge --all
+    exits 1; never "compose down"
+  else
+    begin "podman is refused" images=here
+    launch up
+    exits 1; says "Docker only"; never "compose up"
+  fi
+  SIM_ENGINE=containerd
+  begin "an engine nobody knows" images=here
+  launch up
+  exits 1; says "containerd"; never "compose"
+  unset SIM_ENGINE
 
   if [ "$which_one" = sim ]; then
     begin "no python3"

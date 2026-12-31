@@ -1,0 +1,46 @@
+# What Podman needs on top of docker-compose.yaml. ./sim adds this file when the
+# engine is Podman; Docker never reads it.
+services:
+  k8s-env:
+    volumes:
+      - ./banks:/banks:ro,z
+  # sshd's PAM session writes an audit record. Docker grants AUDIT_WRITE by
+  # default and Podman does not. SELinux's default type refuses the mounts of the
+  # podman in here, and container_engine_t, which allows them, refuses logins.
+  # The health check is the one in docker-compose.yaml as a single string: Podman
+  # splits the arguments of the other form at every space.
+  instance-1:
+    cap_add: [AUDIT_WRITE]
+    security_opt: ["label=disable"]
+    volumes:
+      - ./banks:/banks:ro,z
+      - ./tests:/tests:ro,z
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'test -f /run/instance-idle || { test -f /home/candidate/.kube/config && exec 3<>/dev/tcp/127.0.0.1/22; }'"]
+  instance-2:
+    cap_add: [AUDIT_WRITE]
+    security_opt: ["label=disable"]
+    volumes:
+      - ./banks:/banks:ro,z
+      - ./tests:/tests:ro,z
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'test -f /run/instance-idle || { test -f /home/candidate/.kube/config && exec 3<>/dev/tcp/127.0.0.1/22; }'"]
+  docs-proxy:
+    volumes:
+      - ./banks:/banks:ro,z
+  # SELinux keeps a confined container from the engine's socket.
+  conductor:
+    security_opt: ["label=disable"]
+    volumes:
+      - /run/podman/podman.sock:/var/run/docker.sock
+      - ./banks:/banks:ro,z
+  # Podman does not forward a published port into an internal network.
+  facilitator:
+    networks: [default, examnet, controlnet]
+    volumes:
+      - ./banks:/banks:ro,z
+networks:
+  # Podman ignores the masquerade options, which would leave the exam desktop
+  # with full internet access.
+  examnet:
+    internal: true

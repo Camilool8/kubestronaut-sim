@@ -21,7 +21,8 @@ locally on your own machine.
 
 ## Quickstart
 
-**Requirements:** Docker Desktop (or docker + compose v2) with 4 GB of
+**Requirements:** Docker Desktop (or docker + compose v2, or rootful
+[Podman](docs/install.md#podman)) with 4 GB of
 memory and 25 GB of disk, or 8 GB and 40 GB for the CKA exam (see
 [The exams](#the-exams)). Full per-OS steps are in
 [docs/install.md](docs/install.md).

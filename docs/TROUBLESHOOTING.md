@@ -20,6 +20,10 @@ doctor before a first boot on a new machine.
 |---|---|---|
 | `docker : NOT REACHABLE` | Daemon not running, or your user cannot reach its socket | Start Docker Desktop, or add yourself to the `docker` group |
 | `compose : MISSING` | Compose v2 absent. The v1 `docker-compose` binary is not a substitute | Install the Compose v2 plugin |
+| `podman setup : Podman is rootless` | The cluster runs in a privileged container, which rootless Podman cannot give it | macOS: `podman machine set --rootful` on a stopped machine. Linux: run `./sim` with `sudo`. See [Podman](install.md#podman) |
+| `podman setup : podman compose needs Docker Compose v2` | `podman-compose` is the provider, or none is installed | Install `docker-compose` |
+| macOS runs out of disk with Podman, also after `./sim purge` | The Podman machine does not hand freed space back right away | `podman machine ssh 'sudo fstrim /var'` |
+| `This docker command talks to Podman` | The `docker` command is pointed at Podman's socket. The simulator would start, but the exam desktop would have internet access | `SIM_ENGINE=podman ./sim up` |
 | `python3 : MISSING` | `./sim` reads JSON with `python3`. Bash launcher only — `.\sim.ps1 doctor` has no such check, since it parses JSON natively | Install `python3`. `up` stops and says so without it |
 | `RAM to docker : NGB << LOW` | Under 4 GB reaches Docker. CKAD needs that much, and CKA needs 8 GB | Raise the memory limit in Docker Desktop → Resources |
 | `disk for images : NGB << LOW` | Under 25 GB free. CKAD needs that much, and CKA needs 40 GB | Free space, or `./sim purge` to drop an old install's volumes |

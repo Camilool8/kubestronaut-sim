@@ -9,7 +9,7 @@ reaches Docker, and whether `python3` is needed at all.
 
 | Requirement | Why |
 |---|---|
-| Docker Engine or Docker Desktop | Every service is a container |
+| Docker Engine or Docker Desktop, or rootful [Podman](#podman) on macOS and Linux | Every service is a container |
 | Docker Compose v2 (`docker compose`) | The stack is one compose project |
 | 4 GB of memory for Docker, **8 GB for CKA** | The exam cluster. [What was measured](#how-much-an-exam-uses) |
 | 25 GB of free disk, **40 GB for CKA** | The images and the clusters. [What was measured](#how-much-an-exam-uses) |
@@ -204,6 +204,47 @@ cd kubestronaut-sim
 ```
 
 Then open <http://localhost:8080>.
+
+## Podman
+
+`./sim` runs on Podman on macOS and Linux. It uses Podman when that is the only
+engine installed. When Docker is installed too, choose it for every command:
+
+```bash
+export SIM_ENGINE=podman
+```
+
+Two things are required, and `./sim doctor` checks both:
+
+- **Rootful Podman.** `k8s-env` is a privileged container, so rootless Podman
+  cannot run this stack.
+- **Docker Compose v2** as the provider of `podman compose`. `podman-compose`
+  is not a substitute.
+
+On macOS:
+
+```bash
+brew install docker-compose
+podman machine init --rootful --cpus 4 --memory 8192 --disk-size 60
+podman machine start
+./sim doctor
+./sim up
+```
+
+A machine you already have is changed with `podman machine stop`, then
+`podman machine set --rootful --memory 8192`. A rootful machine shows other
+containers and images than a rootless one, so the ones you had seem to be gone
+until you set it back with `--rootful=false`.
+
+On Linux, start the socket and run every command with `sudo`:
+
+```bash
+sudo systemctl enable --now podman.socket
+sudo ./sim doctor
+sudo ./sim up
+```
+
+`.\sim.ps1` on Windows runs on Docker only.
 
 ## Updating
 
