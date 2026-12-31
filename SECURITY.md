@@ -148,6 +148,21 @@ The instances hold `SYS_ADMIN`, `SYS_CHROOT`, `MKNOD`, `SETFCAP` and
 `SYS_RESOURCE`. Read that set as *meaningfully less than root on the
 host, but not a strong boundary*.
 
+**On Podman** these things differ, all in
+[docker-compose.podman.yaml](docker-compose.podman.yaml), which Docker never
+reads:
+
+- The instances also hold `AUDIT_WRITE`, which Docker grants every container,
+  and run with `label=disable`. SELinux's default type refuses the mounts their
+  own Podman makes, and `container_engine_t` refuses logins. On a host with
+  SELinux this removes a layer that Docker users there keep.
+- `conductor` runs with `label=disable`. SELinux otherwise keeps it from the
+  engine's socket, and that socket already is root on the host.
+- `examnet` is an `internal` network, because Podman ignores the option that
+  keeps the desktop off the internet on Docker. Podman forwards no published
+  port into such a network, so `facilitator` also joins the default one and,
+  unlike on Docker, can reach the internet.
+
 **Root ssh to the kind nodes is not a new privilege.** The candidate
 gets a root shell on every node of the cluster — the main control plane
 included — because CKA-style tasks are node surgery: static-pod

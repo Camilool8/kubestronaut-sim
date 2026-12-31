@@ -1,6 +1,6 @@
 # CLI and configuration
 
-`./sim` is a bash wrapper around `docker compose`. `.\sim.ps1` is the same
+`./sim` is a bash wrapper around `docker compose`, or `podman compose`. `.\sim.ps1` is the same
 in PowerShell for Windows — see [install.md](install.md). CI holds the two to
 the same commands, the same usage string, and the same exit code for argv
 either one refuses, `purge --all` and its casing included
@@ -162,6 +162,7 @@ machine pulls that image.
 
 | Variable | Default | `sim.ps1` flag | Purpose |
 |---|---|---|---|
+| `SIM_ENGINE` | `docker`, or `podman` when only that is installed | — | The container engine. `sim.ps1` accepts `docker` only. See [Podman](install.md#podman) |
 | `SIM_BIND` | `127.0.0.1` | `up -Bind <address>` | Host interface every published port binds to |
 | `SIM_PORT` | `8080` | — | Port of the exam page. `up` remembers it for every later command. `SIM_PORT=8080 ./sim up` goes back |
 | `SIM_ALLOWED_HOSTS` | unset | — | Extra host names the UI on `8080` answers to |
