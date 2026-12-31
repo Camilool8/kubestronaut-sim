@@ -66,6 +66,20 @@ describe("mirror: the exam terminal palette", () => {
   });
 });
 
+describe("mirror: the code colours on a dark surface", () => {
+  const roles = { key: "key", string: "green", number: "amber", comment: "comment", flag: "flag", variable: "variable" };
+
+  it.each(Object.entries(roles))("--machine colour for %s is the dark theme's", (role, machine) => {
+    expect(light[`machine-${machine}`]).toBe(dark[`syntax-${role}`]);
+  });
+
+  it.each(["key", "string", "comment"])("the landing page's terminal uses the same %s", async (role) => {
+    const site = await readSrcFile(...REPO, "site", "styles.css");
+    expect(site).toContain(`--code-${role}: ${dark[`syntax-${role}`]};`);
+    expect(site).toContain(`--cmd-name: ${light["syntax-key"]};`);
+  });
+});
+
 describe("mirror: the Go locked-desktop page", () => {
   const subset = ["bg", "surface", "border", "text", "text-muted"];
 

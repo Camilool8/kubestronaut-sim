@@ -56,6 +56,10 @@
 
   --syntax-string: #146c43;
   --syntax-number: #8a5200;
+  --syntax-key: #0a5cad;
+  --syntax-comment: #3a6a72;
+  --syntax-flag: #a8382c;
+  --syntax-variable: #7a3db8;
 
   --focus-ring: #2b5fd9;
 
@@ -150,6 +154,10 @@
   --machine-green-soft: #8fd6a8;
   --machine-blue: #6f9cf8;
   --machine-amber: #e8c46a;
+  --machine-key: #79c0ff;
+  --machine-comment: #7ec8c8;
+  --machine-flag: #f6b8af;
+  --machine-variable: #e0b9fb;
 
   --diff-add-bg: rgba(99, 214, 138, 0.14);
   --diff-add-fg: #8fd6a8;
@@ -227,6 +235,10 @@
 
   --syntax-string: #63d68a;
   --syntax-number: #e8c46a;
+  --syntax-key: #79c0ff;
+  --syntax-comment: #7ec8c8;
+  --syntax-flag: #f6b8af;
+  --syntax-variable: #e0b9fb;
 
   --focus-ring: #7ba3f8;
 
@@ -291,6 +303,10 @@
 
     --syntax-string: #63d68a;
     --syntax-number: #e8c46a;
+    --syntax-key: #79c0ff;
+    --syntax-comment: #7ec8c8;
+    --syntax-flag: #f6b8af;
+    --syntax-variable: #e0b9fb;
 
     --focus-ring: #7ba3f8;
 

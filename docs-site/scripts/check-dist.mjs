@@ -91,6 +91,13 @@ for (const page of pages) {
   }
 }
 
+// Commands and files have the app's colours: a block with none came out plain.
+for (const page of pages) {
+  for (const [, language, code] of read(join(dist, page)).matchAll(/<pre\b[^>]*data-language="(bash|sh|powershell|yaml|json|ini)"[^>]*>([\s\S]*?)<\/pre>/g)) {
+    if (!/style="--0:#/.test(code)) failures.push(`${page}: a ${language} block has no colours: ${code.replace(/<[^>]*>/g, "").slice(0, 60)}`);
+  }
+}
+
 if (failures.length) {
   for (const f of failures) console.error(`check-dist: ${f}`);
   process.exit(1);

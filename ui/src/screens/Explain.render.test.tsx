@@ -105,6 +105,14 @@ describe("Explain evidence diffing", () => {
     expect(diffSpy).toHaveBeenCalledTimes(2);
   });
 
+  test("the documents are coloured, and a changed line keeps the colour of the change", async () => {
+    render(<Explain results={twoBlocks} questionId="q19" />);
+
+    await screen.findByText(/Apply the Service with/);
+    expect(document.querySelector(".explain-line:not(.is-added, .is-removed) .tok-key")).toBeInTheDocument();
+    expect(document.querySelectorAll(".is-added [class^=tok-], .is-removed [class^=tok-]")).toHaveLength(0);
+  });
+
   test("a solution that fails to load does not buy extra diff passes either", async () => {
     vi.stubGlobal(
       "fetch",

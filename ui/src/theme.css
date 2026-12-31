@@ -4933,27 +4933,30 @@ h2[tabindex="-1"]:focus {
   border-radius: 0;
 }
 
-.md .hljs-attr,
-.md .hljs-attribute,
-.md .hljs-keyword,
-.md .hljs-built_in {
-  color: var(--accent-strong);
+/* Code and commands. The parts come from lib/syntax.ts, and the course uses the same names and colours. */
+.tok-key {
+  color: var(--syntax-key);
 }
 
-.md .hljs-string,
-.md .hljs-literal {
+.tok-string {
   color: var(--syntax-string);
 }
 
-.md .hljs-number,
-.md .hljs-bullet {
+.tok-literal {
   color: var(--syntax-number);
 }
 
-.md .hljs-comment,
-.md .hljs-meta {
-  color: var(--text-muted);
-  font-style: italic;
+.tok-comment {
+  color: var(--syntax-comment);
+}
+
+.tok-dash,
+.tok-doc {
+  color: var(--syntax-flag);
+}
+
+.tok-anchor {
+  color: var(--syntax-variable);
 }
 
 .mcq-layout {
@@ -5947,6 +5950,13 @@ h2[tabindex="-1"]:focus {
 }
 
 .explain-pane-body {
+  /* This surface is dark in both themes. */
+  --syntax-key: var(--machine-key);
+  --syntax-string: var(--machine-green);
+  --syntax-number: var(--machine-amber);
+  --syntax-comment: var(--machine-comment);
+  --syntax-flag: var(--machine-flag);
+  --syntax-variable: var(--machine-variable);
   margin: 0;
   padding: var(--space-3) 0;
   border-radius: var(--radius-m);

@@ -105,6 +105,10 @@ const ON_MACHINE = [
   "machine-green-soft",
   "machine-blue",
   "machine-amber",
+  "machine-key",
+  "machine-comment",
+  "machine-flag",
+  "machine-variable",
   "diff-add-fg",
   "diff-del-fg",
 ];
@@ -137,7 +141,7 @@ describe.each([
     expect(contrast(t["accent-contrast"], t.accent)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(["syntax-string", "syntax-number"])("--%s reads in a code block", (token) => {
+  it.each(["string", "number", "key", "comment", "flag", "variable"].map((k) => `syntax-${k}`))("--%s reads in a code block", (token) => {
     const ratio = contrast(t[token], t["surface-raised"]);
     expect(ratio, `--${token} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
   });

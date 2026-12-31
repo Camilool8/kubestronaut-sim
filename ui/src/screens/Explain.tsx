@@ -9,12 +9,14 @@ import {
   type SolutionDoc,
 } from "../api";
 import { CheckList } from "../components/CheckList";
+import { CodeTokens } from "../components/CodeTokens";
 import { Icon } from "../components/Icon";
 import { Markdown } from "../components/Markdown";
 import { McqAnswerReview } from "../components/McqAnswerReview";
 import { verdictOf } from "../components/resultsModel";
 import { VERDICT_WORD } from "../components/TaskVerdicts";
 import { diffDocuments, toLines, type DiffLine } from "../lib/explainDiff";
+import { codeTokens } from "../lib/highlight";
 import { formatDuration, formatElapsed } from "../lib/format";
 import { strings } from "../strings";
 
@@ -369,6 +371,7 @@ interface DocumentPaneProps {
 }
 
 function DocumentPane({ title, artifact, lines, marker }: DocumentPaneProps) {
+  const tokens = codeTokens(artifact.lang ?? "", lines.map((line) => line.text).join("\n"));
   return (
     <figure className="explain-pane">
       <figcaption className="explain-pane-head">
@@ -392,7 +395,8 @@ function DocumentPane({ title, artifact, lines, marker }: DocumentPaneProps) {
                 {line.changed ? marker : " "}
               </span>
               {line.changed && <span className="sr-only">{strings.explain.lineChanged} </span>}
-              {line.text}
+              {/* A changed line keeps the one colour that says so. */}
+              {line.changed ? line.text : <CodeTokens tokens={tokens[i]} />}
             </span>
           ))}
         </code>
