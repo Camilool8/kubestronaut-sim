@@ -50,7 +50,7 @@ k -n lacerta patch svc checkout --type=merge -p '{"spec":{"selector":{"app":"che
 
 and this quietly selects *both* releases:
 
-```bash
+```yaml
 # WRONG: a selector matching both means traffic is split across versions
 selector:
   app: checkout

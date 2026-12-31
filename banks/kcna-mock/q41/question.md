@@ -1,6 +1,6 @@
 A pod has been stuck in the `Pending` state for ten minutes. Describing the pod shows this event:
 
-```bash
+```text
 Warning  FailedScheduling  0/3 nodes are available: 3 Insufficient cpu.
 ```
 

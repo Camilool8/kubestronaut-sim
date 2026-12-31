@@ -92,8 +92,14 @@ for (const page of pages) {
 }
 
 // Commands and files have the app's colours: a block with none came out plain.
+// The dark theme's colour is the first of the two.
+const tokensCss = readFileSync(new URL("../../ui/src/styles/tokens.css", import.meta.url), "utf8");
+const [lightKey, darkKey] = [...tokensCss.matchAll(/--syntax-key: (#\w+);/g)].map((m) => m[1]);
+if (!read(join(dist, "install/index.html")).includes(`style="--0:${darkKey};--1:${lightKey}"`)) {
+  failures.push(`a command's name is not ${darkKey} in the dark theme and ${lightKey} in the light one`);
+}
 for (const page of pages) {
-  for (const [, language, code] of read(join(dist, page)).matchAll(/<pre\b[^>]*data-language="(bash|sh|powershell|yaml|json|ini)"[^>]*>([\s\S]*?)<\/pre>/g)) {
+  for (const [, language, code] of read(join(dist, page)).matchAll(/<pre\b[^>]*data-language="(bash|sh|powershell|yaml|json|ini|js)"[^>]*>([\s\S]*?)<\/pre>/g)) {
     if (!/style="--0:#/.test(code)) failures.push(`${page}: a ${language} block has no colours: ${code.replace(/<[^>]*>/g, "").slice(0, 60)}`);
   }
 }

@@ -58,64 +58,85 @@ const continues = (s: string) => /\\\s*$/.test(s);
 
 /* ---------------------------------------------------------------------------------------------------------- shell */
 
-const SHELL_PREFIX = new Set(["sudo", "then", "do", "else", "elif", "if", "while", "until", "time", "exec", "!"]);
+const SHELL_PREFIX = new Set(["sudo", "env", "xargs", "then", "do", "else", "elif", "if", "while", "until", "time", "exec", "!"]);
+/** The rest of a quoted text that began on a line above, with its closing quote when it is on this line. */
+const QUOTE_END: Record<string, RegExp> = { '"': /^(?:[^"\\]|\\.)*"/, "'": /^[^']*'/ };
 
-/**
- * One shell line from `i`. `command` says whether the next bare word is a command name; the return value says the same
- * for the line after, when this one ends with a backslash (`a && \` leaves the next line starting with a command).
- */
-function shell(s: string, i: number, out: Token[], command: boolean): boolean {
+/** What a shell line leaves to the line below it. */
+interface ShellState {
+  /** Whether the next bare word is a command's name (`a && \` ends a line that way). */
+  command: boolean;
+  /** The quote that is still open. */
+  quote?: string;
+  /** The end mark of a file written in place: `cat > pod.yaml <<'EOF'`. */
+  mark?: string;
+}
+
+/** One shell line from `i`; `state` is read and then set for the line below. */
+function shell(s: string, i: number, out: Token[], state: ShellState): void {
+  delete state.quote;
+  delete state.mark;
+  const quoted = (text: string): Tok => {
+    if (text.length < 2 || !QUOTE_END[text[0]!]!.test(text.slice(1))) state.quote = text[0]!;
+    return "string";
+  };
   const rules: Rule[] = [
     [HASH, "comment"],
-    [DQ, "string"],
-    [SQ, "string"],
+    [/<<<|\(\(/y, null], // a here-string, and arithmetic with its own <<
+    [/<<-?\s*(['"]?)[A-Za-z_]\w*\1/y, (text) => ((state.mark = /\w+/.exec(text)![0]), null)],
+    [DQ, quoted],
+    [SQ, quoted],
     [VAR, "anchor"],
-    [/\|\||&&|\$\(|[|;(]/y, () => ((command = true), null)],
-    [/[{}](?=\s|;|$)/y, null], // around a function's lines
+    [/\|\||&&|\$\(|[|;(]|(?<![>&<])&(?![>&\d])/y, () => ((state.command = true), null)],
+    [/[{}]+(?=\s|;|$)/y, null], // around a function's lines, and xargs' {}
     [/\\\s*$/y, null], // the backslash that continues the line is not a command
     [FLAG, "dash"],
     [/[A-Za-z_]\w*=[^\s|;&"'$]*/y, null], // an assignment (VAR=value): not the command, and its value is not one either
+    [/\w+\((?!\))/y, () => ((state.command = false), null)], // a function of a query language: rate(requests[5m])
     [
-      /[^\s|;&()<>"'$#=]+/y,
+      /(?:\\.|[^\s|;&()<>"'$#=\\])+/y,
       (word) => {
-        if (!command) return null;
-        command = SHELL_PREFIX.has(word);
+        if (!state.command) return null;
+        state.command = SHELL_PREFIX.has(word);
         return "key";
       },
     ],
   ];
   scan(s, i, rules, out);
-  return command;
 }
 
-/** `cat > pod.yaml <<'EOF'`: the lines below it, up to EOF, are the text of pod.yaml. */
-const HEREDOC = /<<-?\s*(['"]?)(\w+)\1/;
-
 function shellLines(lines: readonly string[]): Token[][] {
-  let command = true; // false on a line that continues a command's arguments
-  let file: { end: number; tokens: Token[][]; start: number } | undefined; // the file a command writes in place
-  return lines.map((s, n) => {
-    const out: Token[] = [];
-    if (file && n < file.end) return file.tokens[n - file.start]!;
-    if (file) {
-      file = undefined;
-      push(out, s, "doc");
-      return out;
+  const out: Token[][] = [];
+  const state: ShellState = { command: true };
+  for (let n = 0; n < lines.length; n++) {
+    const s = lines[n]!;
+    const line: Token[] = [];
+    let i = leading(s);
+    // A quote that closes nowhere below is a stray one, and ends with its line.
+    const { quote } = state;
+    const end = quote ? QUOTE_END[quote]!.exec(s)?.[0].length : 0;
+    if (quote && (end !== undefined || lines.slice(n + 1).some((l) => l.includes(quote)))) {
+      push(line, s.slice(0, end), "string");
+      out.push(line);
+      if (end === undefined) continue;
+      i = end;
+    } else {
+      push(line, s.slice(0, i), null);
+      out.push(line);
+      if (quote) state.command = true;
     }
-    const mark = HEREDOC.exec(s)?.[2];
-    const end = mark ? lines.findIndex((l, i) => i > n && l.trim() === mark) : -1;
-    if (end > 0 || (mark && n + 1 < lines.length)) {
-      const name = />\s*([^\s<>|&]+)/.exec(s)?.[1];
-      const last = end > 0 ? end : lines.length;
-      const language = name ? languageOf(name) : /\s-f\s*-(\s|$)/.test(s) ? "yaml" : "text";
-      file = { start: n + 1, end: last, tokens: tokensFor(language, lines.slice(n + 1, last)) };
-    }
-    const i = leading(s);
-    push(out, s.slice(0, i), null);
-    const after = shell(s, i, out, command);
-    command = continues(s) ? after : true;
-    return out;
-  });
+    shell(s, i, line, state);
+    if (!state.quote && !continues(s)) state.command = true;
+
+    const last = state.mark ? lines.findIndex((l, k) => k > n && l.trim() === state.mark) : -1;
+    if (last < 0) continue;
+    // The lines up to the end mark are the text of the file.
+    const name = />\s*([^\s<>|&]+)/.exec(s)?.[1];
+    const language = name ? languageOf(name) : /\s-f\s*-(\s|$)/.test(s) ? "yaml" : "text";
+    out.push(...tokensFor(language, lines.slice(n + 1, last)), [{ text: lines[last]!, tok: "doc" }]);
+    n = last;
+  }
+  return out;
 }
 
 /* ----------------------------------------------------------------------------------------------------- dockerfile */
@@ -132,7 +153,7 @@ const DOCKER_SHELL = /^(RUN|CMD|ENTRYPOINT|HEALTHCHECK|SHELL)$/i;
 
 function dockerfileLines(lines: readonly string[]): Token[][] {
   let cont: "shell" | "args" | null = null; // the instruction a trailing backslash carried onto this line
-  let command = true; // in a continued RUN: whether this line starts with a command
+  const state: ShellState = { command: true }; // in a continued RUN: whether this line starts with a command
   return lines.map((s) => {
     const out: Token[] = [];
     let i = leading(s);
@@ -149,8 +170,10 @@ function dockerfileLines(lines: readonly string[]): Token[][] {
       mode = DOCKER_SHELL.test(word) ? "shell" : "args";
     }
     // The exec form (CMD ["nginx", "-g"]) is a JSON array, not a shell line.
-    if (mode === "shell" && !/^\s*\[/.test(s.slice(i))) command = shell(s, i, out, cont ? command : true);
-    else scan(s, i, DOCKER_ARGS, out);
+    if (mode === "shell" && !/^\s*\[/.test(s.slice(i))) {
+      if (!cont) state.command = true;
+      shell(s, i, out, state);
+    } else scan(s, i, DOCKER_ARGS, out);
     cont = continues(s) ? mode : null;
     return out;
   });
@@ -196,14 +219,16 @@ function iniLines(lines: readonly string[]): Token[][] {
     const i = leading(s);
     push(out, s.slice(0, i), null);
     const rest = s.slice(i);
-    const kv = /^([^=\s][^=]*?)(\s*=\s*)(.*)$/.exec(rest);
+    const eq = rest.indexOf("=");
+    const name = rest.slice(0, eq).trimEnd();
+    const text = rest.slice(eq + 1).trimStart();
     if (rest[0] === "#" || rest[0] === ";") push(out, rest, "comment");
     else if (cont) push(out, rest, "string");
     else if (/^\[[^\]]*\]\s*$/.test(rest)) push(out, rest, "doc");
-    else if (kv) {
-      push(out, kv[1]!, "key");
-      push(out, kv[2]!, null);
-      push(out, kv[3]!, INI_LITERAL.test(kv[3]!.trim()) ? "literal" : "string");
+    else if (eq > 0) {
+      push(out, name, "key");
+      push(out, rest.slice(name.length, rest.length - text.length), null);
+      push(out, text, INI_LITERAL.test(text.trim()) ? "literal" : "string");
     } else push(out, rest, null);
     cont = rest[0] !== "#" && rest[0] !== ";" && continues(s);
     return out;

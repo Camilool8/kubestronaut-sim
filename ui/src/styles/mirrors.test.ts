@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readSrcFile, readTokensCss } from "../test/readCss";
+import { readSrcFile, readThemeCss, readTokensCss, ruleBody } from "../test/readCss";
 
 const REPO = ["..", ".."];
 
@@ -77,6 +77,25 @@ describe("mirror: the code colours on a dark surface", () => {
     const site = await readSrcFile(...REPO, "site", "styles.css");
     expect(site).toContain(`--code-${role}: ${dark[`syntax-${role}`]};`);
     expect(site).toContain(`--cmd-name: ${light["syntax-key"]};`);
+  });
+});
+
+describe("the parts of a file or a command", async () => {
+  const theme = await readThemeCss();
+  const parts = { key: "key", string: "string", literal: "number", comment: "comment", anchor: "variable" };
+
+  it.each(Object.entries(parts))(".tok-%s has its colour", (tok, role) => {
+    expect(ruleBody(theme, `.tok-${tok}`)).toContain(`color: var(--syntax-${role});`);
+  });
+
+  it("flags and list dashes have theirs", () => {
+    expect(theme).toMatch(/\.tok-dash,\s*\.tok-doc \{\s*color: var\(--syntax-flag\);/);
+  });
+
+  it("the results screen's documents are dark in both themes, and so are their colours", () => {
+    const pane = ruleBody(theme, ".explain-pane-body");
+    const machine = { key: "key", string: "green", number: "amber", comment: "comment", flag: "flag", variable: "variable" };
+    for (const [role, name] of Object.entries(machine)) expect(pane).toContain(`--syntax-${role}: var(--machine-${name});`);
   });
 });
 

@@ -1,6 +1,6 @@
 `kubectl get pods` shows the following:
 
-```bash
+```text
 NAME          READY   STATUS             RESTARTS   AGE
 web-7f9c8b6   0/1     ImagePullBackOff   0          2m
 ```

@@ -1,6 +1,6 @@
 A container keeps restarting. `kubectl describe pod` shows:
 
-```bash
+```text
 Last State:   Terminated
   Reason:     OOMKilled
   Exit Code:  137
